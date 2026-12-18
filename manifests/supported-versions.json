@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "app": "1189490",
+  "workshop": "3800759391",
+  "edition": "standalone-integrated",
+  "coreVersion": "1.50.3",
+  "worldVersion": "2.58.2",
+  "bepinex": "5.4.17",
+  "harmony": "2.5.5.0",
+  "game": {
+    "file": "Assembly-CSharp.dll",
+    "sha256": "b21484ea3764de825dcdc2cac27d72246d625a189b139137656bd4642cad36af",
+    "mvid": "8e743e72-3fa9-4e41-a334-f42d8cff4e75",
+    "size": 6268928
+  },
+  "manifest": {
+    "file": "release-manifest.json",
+    "sha256": "2082e25ab9e9c439ed93edb6131094370efa886395fb3f7666faa3f6013b989c",
+    "size": 38514
+  },
+  "embedded": {
+    "UpperDao.json": "1a12e7bd77506b181eafa4afed970a8b1ab9cee3049cac93c729c7b203d4f50e",
+    "NativeAlchemyRecipes.json": "6a5932309c6d9ad6c688348e8330f3dfe1337e1b5370cba32ab693787bf9a27b",
+    "NativeSkillGrowth.json": "37c18f123135a07c0e553f7303ef343053d6d20558826b5b126c1ddcd76272d8",
+    "NativeTechniqueGrowth.json": "516b43b911c2cf88cec40cee34d4c19bae32bd3e44b0ed0c3f38267f23886066"
+  },
+  "core": {
+    "file": "plugins/XianTi.dll",
+    "sha256": "94a844b8d456d463802912d4777ae8686be39b73346c0ab0c18fc48b71d5bbf8",
+    "mvid": "7d7b9e6d-c3c9-4fa1-aaa5-5e1a5f0da0dd",
+    "assemblyVersion": "1.49.2.0",
+    "size": 14063616
+  },
+  "world": {
+    "file": "plugins/XianTi.HeTi.dll",
+    "sha256": "7057bf078be122b6f502a8bef144e74c8d860e01cdf8bdc11fd33340d108ca5f",
+    "mvid": "80a177f6-584f-4bcb-bdbe-b275c15396e1",
+    "assemblyVersion": "2.57.1.0",
+    "size": 1328128
+  }
+}

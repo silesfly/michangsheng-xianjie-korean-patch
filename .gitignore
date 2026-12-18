@@ -1,0 +1,15 @@
+# Source ledgers, extracted assets and derived previews stay local.
+.local/
+localization/workbatches/
+localization/templates/*.local.json
+localization/translated/*.json
+**/__pycache__/
+*.pyc
+*.dll
+*.exe
+*.pdb
+bin/
+obj/
+dist/
+raw_*/
+decompiled/

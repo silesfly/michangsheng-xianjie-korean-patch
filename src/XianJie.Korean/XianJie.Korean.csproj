@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <Version>0.1.0</Version>
+    <DebugType>none</DebugType>
+    <XjData Condition="'$(XjData)' == ''">$(MSBuildThisFileDirectory)../../../무협위키/.local/graph/michangsheng-xianjie-data</XjData>
+    <Bep>$(XjData)/raw_bepinex/BepInEx</Bep>
+    <Managed Condition="'$(Managed)' == ''">$(Bep)/DumpedAssemblies/觅长生</Managed>
+    <Mod>$(XjData)/raw_mod/plugins</Mod>
+    <!-- The pinned mod assemblies declare net48. They are inspected, not statically invoked. -->
+    <ResolveAssemblyReferenceIgnoreTargetFrameworkAttributeVersionMismatch>true</ResolveAssemblyReferenceIgnoreTargetFrameworkAttributeVersionMismatch>
+    <NuGetAudit>false</NuGetAudit>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="BepInEx" HintPath="$(Bep)/core/BepInEx.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(Bep)/core/0Harmony.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(Managed)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(Managed)/UnityEngine.dll" Private="false" Condition="Exists('$(Managed)/UnityEngine.dll')" />
+    <ProjectReference Include="../UnityEngine.Forwarder/UnityEngine.Forwarder.csproj"
+                      Private="false" AdditionalProperties="Managed=$(Managed)"
+                      Condition="!Exists('$(Managed)/UnityEngine.dll')" />
+    <Reference Include="LitJson" HintPath="$(Mod)/LitJson.dll" Private="false" />
+    <Reference Include="XianTi" HintPath="$(Mod)/XianTi.dll" Private="false" />
+    <Reference Include="XianTi.HeTi" HintPath="$(Mod)/XianTi.HeTi.dll" Private="false" />
+  </ItemGroup>
+</Project>

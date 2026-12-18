@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <XjData Condition="'$(XjData)' == ''">$(MSBuildThisFileDirectory)../../../무협위키/.local/graph/michangsheng-xianjie-data</XjData>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="0Harmony" HintPath="$(XjData)/raw_bepinex/BepInEx/core/0Harmony.dll" Private="false" />
+    <Reference Include="Mono.Cecil" HintPath="$(XjData)/raw_bepinex/BepInEx/core/Mono.Cecil.dll" Private="false" />
+  </ItemGroup>
+</Project>
