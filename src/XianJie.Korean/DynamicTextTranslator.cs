@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+
+namespace XianJie.Korean
+{
+    // For display arguments with known provenance only. Never use on an arbitrary tree or saved name.
+    internal static class DynamicTextTranslator
+    {
+        private static readonly Dictionary<string, string> Terms = new Dictionary<string, string>
+        {
+            ["主线"]="주선", ["支线"]="지선", ["仙界委托"]="선계 의뢰", ["仙路长明"]="선로장명",
+            ["听岚客栈大堂重新择宗"]="청람객잔 대청에서 종문 다시 선택", ["确认备战，守住东门。"]="전투 준비를 마치고 동문을 지키세요.",
+            ["回城向沈青禾复命。"]="성으로 돌아가 심청화에게 보고하세요.", ["返回山门核验入门记录。"]="산문으로 돌아가 입문 기록을 확인하세요.",
+            ["返回山门向执事复命。"]="산문으로 돌아가 집사에게 보고하세요.", ["从灵界登仙阵前往太初仙域。"]="영계 등선진에서 태초선역으로 이동하세요.",
+            ["地点"]="장소", ["目标"]="목표", ["已到访"]="방문 완료", ["前往"]="이동", ["已击败"]="처치 완료",
+            ["击败"]="처치", ["万灵石"]="만영석", ["交付丹药"]="단약 전달", ["交付"]="전달",
+            ["询问委托"]="의뢰 문의", ["告示"]="게시판", ["拜访道友"]="도우 방문", ["委托"]="의뢰",
+            ["所择宗门"]="선택한 종문", ["进场自动触发，取消后重进或点告示续办。"]="입장하면 자동으로 시작합니다. 취소했다면 다시 입장하거나 게시판에서 이어가세요.",
+            ["境界"]="경지", ["年龄"]="나이", ["寿元"]="수명", ["灵体上限"]="영체 상한", ["仙体上限"]="선체 상한",
+            ["气血上限"]="기혈 상한", ["资质"]="자질", ["悟性"]="오성", ["遁速"]="둔속", ["神识"]="신식",
+            ["行动"]="행동", ["状态"]="상태", ["好感"]="호감", ["关系"]="관계", ["性格"]="성격",
+            ["身份"]="신분", ["标签"]="태그", ["种族"]="종족", ["性别"]="성별", ["灵根"]="영근",
+            ["鬼"]="귀", ["魔"]="마", ["妖"]="요", ["人"]="인간", ["未知"]="불명", ["女"]="여", ["男"]="남",
+            ["灵石"]="영석", ["金"]="금", ["木"]="목", ["水"]="수", ["火"]="화", ["土"]="토", ["剑"]="검", ["任意"]="모든",
+            ["正常"]="정상", ["相识"]="안면이 있는 사이", ["正道"]="정도", ["邪道"]="사도", ["散修"]="산수",
+            ["驻地"]="주둔지", ["驻地道友"]="주둔지 도우", ["驻地 도우"]="주둔지 도우", ["驻地도우"]="주둔지 도우",
+            ["修士"]="수사", ["引灵使"]="인령사", ["道侣"]="도려", ["结义"]="의형제", ["师父"]="사부", ["徒弟"]="제자",
+            ["引路与城中联络"]="길 안내 및 성내 연락", ["主持拍卖"]="경매 진행", ["照看商铺"]="상점 관리",
+            ["不限时"]="기한 없음", ["已完成"]="완료", ["任务进度"]="임무 진행도", ["任务描述"]="임무 설명",
+            ["剩余时间"]="남은 시간", ["传闻时间"]="소문 기한", ["传闻描述"]="소문 설명", ["事件状态"]="사건 상태",
+            ["返回宁州"]="영주로 돌아가기", ["界环阵槽"]="계환진 홈", ["静修处"]="정수처",
+            ["所需境界"]="필요 경지", ["需要境界"]="필요 경지", ["消耗"]="소모", ["已领悟"]="이미 깨달음",
+            ["功法"]="공법", ["神通"]="신통", ["是否领悟？"]="깨닫겠습니까?", ["敌方"]="적", ["自身"]="자신",
+            ["尘"]="진", ["灼烧"]="작열", ["中毒"]="중독", ["凝神"]="응신", ["葵水"]="계수", ["剑气"]="검기",
+            ["聚气"]="취기", ["霜冻"]="빙결", ["蓄力"]="축력"
+        };
+
+        private static readonly Regex Parts = new Regex(
+            @"(</?(?:b|i|color|size|material)(?:=[^<>]*)?>|\r?\n| {2,}| · | → | / |[：:（）()·；])",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex Chapter = new Regex(
+            @"^主线 *· *(?:([^·]+?) *· *)?第([0-9零〇一二三四五六七八九十百千两]+)章 *· *(.+)$");
+        private static readonly Regex Han = new Regex(@"[\u3400-\u9fff]");
+        private static readonly Regex Unit = new Regex(@"(?<=[0-9亿万억만])[亿万年月层阶日]");
+        private static string Token(string context, string s, Func<string,string,string> lookup)
+        {
+            if (string.IsNullOrEmpty(s) || !Han.IsMatch(s)) return s;
+            string ko = lookup(context, s);
+            if (ko != s) return ko;
+            if (Terms.TryGetValue(s, out ko)) return ko;
+            if (Regex.IsMatch(s, @"^\d+灵石。是否领悟？$"))
+                return s.Substring(0, s.IndexOf('灵')) + " " + Token(context, "灵石", lookup) + ". " + Token(context, "是否领悟？", lookup);
+            if (s.StartsWith("先修至", StringComparison.Ordinal))
+            {
+                int end = s.IndexOf('。');
+                if (end > 3) return "먼저 " + Token(context, s.Substring(3, end - 3), lookup) +
+                    "까지 수련하세요. " + lookup(context, s.Substring(end + 1));
+            }
+            if (Regex.IsMatch(s, @"^交付万灵石 \d+$")) return "만영석 전달 " + s.Substring(6);
+            if (s.EndsWith("上限", StringComparison.Ordinal) && s.Length > 2)
+            {
+                string stat = s.Substring(0, s.Length - 2);
+                string translated = lookup(context, stat);
+                if (stat != translated) return translated + " 상한";
+            }
+            if (Regex.IsMatch(s, @"^[金木水火土]\d+$"))
+                return Token(context, s.Substring(0, 1), lookup) + s.Substring(1);
+            return Unit.Replace(s, m => "억만년월층단일"["亿万年月层阶日".IndexOf(m.Value[0])].ToString());
+        }
+
+        internal static string Format(string context, string source, Func<string,string,string> lookup)
+        {
+            if (string.IsNullOrEmpty(source) || !Han.IsMatch(source)) return source;
+            string full = lookup(context, source);
+            if (full != source) return full;
+            var lines = source.Split('\n');
+            for (int i = 0; i < lines.Length; ++i)
+            {
+                string line = lines[i];
+                string exact = lookup(context, line);
+                if (exact != line) { lines[i] = exact; continue; }
+                var chapter = context == "task" ? Chapter.Match(line) : Match.Empty;
+                if (chapter.Success)
+                {
+                    string realm = chapter.Groups[1].Value;
+                    string number = chapter.Groups[2].Value;
+                    string name = chapter.Groups[3].Value;
+                    string key = "第" + number + "章·" + name;
+                    string title = lookup(context, key);
+                    if (title == key)
+                    {
+                        string digits = Regex.Replace(number, "[^0-9]", m =>
+                            "영영일이삼사오육칠팔구십백천이"["零〇一二三四五六七八九十百千两".IndexOf(m.Value[0])].ToString());
+                        title = "제" + digits + "장 · " + Token(context, name, lookup);
+                    }
+                    else title = title.Replace("·", " · ");
+                    lines[i] = Token(context, "主线", lookup) + " · " +
+                        (realm.Length == 0 ? "" : Token(context, realm, lookup) + " · ") + title;
+                    continue;
+                }
+                var parts = Parts.Split(line);
+                for (int j = 0; j < parts.Length; j += 2)
+                {
+                    string value = parts[j].Trim();
+                    if (value.Length == 0) continue;
+                    string translated = Token(context, value, lookup);
+                    if (translated != value) parts[j] = parts[j].Replace(value, translated);
+                }
+                lines[i] = string.Concat(parts);
+            }
+            return string.Join("\n", lines);
+        }
+
+        internal static string Show(string context, string source)
+        {
+            if (string.IsNullOrEmpty(source) || !Han.IsMatch(source)) return source;
+            try { return Format(context, TemplateFormatter.Lines(context, source), Plugin.Show); }
+            catch (Exception) { return source; }
+        }
+
+        // RealmTechniqueTable.Apply{Technique,Ability}Level: translate only published descriptions.
+        // Preserve the actual numbers (including the mod's own rounding and compact notation).
+        internal static string Realm(string source, Func<string,string,string> lookup)
+        {
+            const string context = "RealmTechniques.description";
+            string T(string s) => Token(context, s, lookup);
+            string full = lookup(context, source);
+            if (full != source) return full;
+            if (!Regex.IsMatch(source, @"^第[1-5]层。")) return Format(context, source, lookup);
+            string result = Regex.Replace(source, @"^第([1-5])层。", "$1층. ");
+            result = Regex.Replace(result, @"主修修炼速度：(\d+)/月。装备后", "주 수련 속도: 월 $1. 장착 시 ");
+            result = Regex.Replace(result, @"受到的伤害降低(\d+)%", "받는 피해 $1% 감소");
+            result = Regex.Replace(result, @"高阶神通伤害提高(\d+)%", "고위 신통 피해 $1% 증가");
+            result = Regex.Replace(result, @"高阶神通气血与仙体回复提高(\d+)%", "고위 신통의 기혈 및 선체 회복량 $1% 증가");
+            result = Regex.Replace(result, @"施展有灵气消耗的(任意|[金木水火土剑]系)神通后，(敌方|自身)获得【([^】]+)】×(\d+)（本功法最多补至(\d+)层；同状态功法取最高值；原版神通同样生效）",
+                m => "영기를 소모하는 " + (m.Groups[1].Value == "任意" ? T("任意") : T(m.Groups[1].Value.Substring(0,1)) + "계") +
+                     " 신통 시전 후 " + T(m.Groups[2].Value) + "에게 【" + T(m.Groups[3].Value) + "】×" +
+                     m.Groups[4].Value + " 부여(최대 " + m.Groups[5].Value + "층까지 보충, 같은 상태는 가장 높은 효과만 적용, 본편 신통에도 적용)");
+            result = Regex.Replace(result, @"造成([^；。]+)点高阶伤害", "고위 피해 $1 부여");
+            result = Regex.Replace(result, @"恢复([^；。]+)点(气血|仙体)", m =>
+                (m.Groups[2].Value == "气血" ? "기혈 " : "선체 ") + m.Groups[1].Value + " 회복");
+            result = Regex.Replace(result, @"按施法前(敌方|自身)【([^】]+)】层数提高伤害，每层5%，最多25%；结算后叠加1层。上界神通叠层最高32层，不削减已有层数",
+                m => "시전 전 " + T(m.Groups[1].Value) + "의 【" + T(m.Groups[2].Value) +
+                     "】 층당 피해 5% 증가(최대 25%). 정산 후 1층 추가. 상계 신통은 최대 32층까지 중첩되며 기존 중첩은 감소하지 않음");
+            result = Regex.Replace(result, @"消耗(\d+)点([金木水火土])灵气。", m => T(m.Groups[2].Value) + " 영기 " + m.Groups[1].Value + " 소모.");
+            result = result.Replace("每回合限用一次。", " 매 턴 1회만 사용 가능.")
+                .Replace("同类功法加成取最高值。", "같은 종류의 공법은 가장 높은 보너스만 적용.").Replace("；", "; ").Replace("。", ". ");
+            return Unit.Replace(result, m => "억만년월층단일"["亿万年月层阶日".IndexOf(m.Value[0])].ToString());
+        }
+    }
+}

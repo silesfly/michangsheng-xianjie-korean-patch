@@ -46,6 +46,39 @@ void Order()
 static string Hash(string source) =>
     Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source))).ToLowerInvariant();
 
+static string Consumer(Instruction load)
+{
+    // Track the depth above this literal, not simply the next call (which may build a later argument).
+    int depth = 0;
+    for (var i = load.Next; i != null; i = i.Next)
+    {
+        if (i.OpCode == OpCodes.Br || i.OpCode == OpCodes.Br_S)
+        {
+            var target = (Instruction)i.Operand;
+            if (target.Offset <= i.Offset) break;
+            i = target.Previous;
+            continue;
+        }
+        if (i.OpCode == OpCodes.Ret) return "ret";
+        var call = i.Operand as MethodReference;
+        int pop = i.OpCode.StackBehaviourPop switch {
+            StackBehaviour.Pop0 => 0,
+            StackBehaviour.Varpop when call != null => call.Parameters.Count +
+                (call.HasThis && i.OpCode != OpCodes.Newobj ? 1 : 0),
+            var op => op.ToString().Split('_').Length
+        };
+        if (pop > depth)
+            return call != null ? call.DeclaringType.Name + "." + call.Name : i.OpCode.Name;
+        depth -= pop;
+        depth += i.OpCode.StackBehaviourPush switch {
+            StackBehaviour.Push0 => 0, StackBehaviour.Push1_push1 => 2,
+            StackBehaviour.Varpush when call?.ReturnType.Name == "Void" && i.OpCode != OpCodes.Newobj => 0,
+            _ => 1
+        };
+    }
+    throw new InvalidDataException("Unresolved consumer: " + load);
+}
+
 void Inspect()
 {
     using var world = AssemblyDefinition.ReadAssembly(Path.Combine(data, "raw_mod/plugins/XianTi.HeTi.dll"));
@@ -78,8 +111,10 @@ void Inspect()
         if (!methods.Any(m => Signature(m) == name))
             throw new InvalidDataException(name);
     if (targetNames.Count < 20) throw new InvalidDataException("Hook signature inventory incomplete");
+    int siteCount = 0;
     void Sites(string type, string method, string member, int count)
     {
+        siteCount++;
         var m = methods.Single(m => m.DeclaringType.Name == type && m.Name == method);
         if (m.Body.Instructions.Count(i => i.Operand is MemberReference r &&
             r.DeclaringType?.Name + "." + r.Name == member) != count)
@@ -95,6 +130,11 @@ void Inspect()
     Sites("AvatarSelectionRealmNameUpdater", "RefreshIfNeeded", "PostHuaShenRealmApi.GetStageDisplayName", 1);
     Sites("Press", "Draw", "String.IndexOf", 2);
     Sites("Press", "Draw", "String.Replace", 2);
+    Sites("Journal", "Feature", "String.Replace", 1);
+    Sites("Journal", "Print", "String.Replace", 1);
+    Sites("UpperGazette", "Publish", "UpperGazette.Reports", 2);
+    Sites("ImmortalNpcInformation", "Render", "HighRealmBeastDetails.Lines", 1);
+    Sites("ImmortalPlayerSect", "Show", "ImmortalWorldController.Show", 1);
     Sites("SaveSlotRealmNamePatch", "Postfix", "SaveSlotRealmNamePatch.ApplyDisplayName", 1);
     Sites("NativeTechniqueLevels", "BuildRow", "NativeTechniqueGrowth.Description", 1);
     Sites("ImmortalWorldController", "ShowInformation", "ImmortalWorldController.InformationPages", 1);
@@ -185,6 +225,7 @@ void Inspect()
         a.ConstructorArguments.Any(p => p.Value as string == "GetAvatarSaveData")))
         throw new InvalidDataException("Core slot original mismatch");
     string[] registrations = {
+        "RealmTechniqueTable|Void EnsureRegistered()", "CultivationPillApi|Void RegisterRawItem()",
         "ImmortalItemApi|Void RegisterRaw()", "ImmortalItemApi|Void EnsureRegistered()",
         "ImmortalLegacyApi|Void RegisterRaw()", "ImmortalLegacyApi|Void EnsureRegistered()",
         "ImmortalCraftingApi|Void RegisterRaw()", "ImmortalCraftingApi|Void EnsureRegistered()",
@@ -198,7 +239,75 @@ void Inspect()
         if (!core.MainModule.GetType("XianTiMod." + spec[0]).Methods.Any(m => Signature(m) == spec[1]) ||
             !targetNames.Contains(spec[1])) throw new InvalidDataException(registration);
     }
-    Console.WriteLine($"Metadata PASS: {targetNames.Count} direct signatures; 25 callsite checks; {registrations.Length} registrations.");
+    Sites("ImmortalLocalMap", "CreateSite", "ImmortalPlayerSect.SiteName", 1);
+    Sites("ImmortalLocalMap", "RefreshSiteNames", "ImmortalPlayerSect.SiteName", 1);
+    Sites("ImmortalNpcInformation", "Render", "ImmortalNpcInfoLayout.Show", 2);
+    Sites("SceneTextureCache", "Acquire", "SceneTextureCache.VersionKey", 1);
+    Sites("TaskDescManager", "setCurTaskDesc", "TaskIndexCell.setContent", 3);
+    Sites("TaskUIManager", "initZhuXianAndChuanWen", "TaskRenWuCell.setTaskInfo", 1);
+    Sites("TaskUIManager", "initZhuXianAndChuanWen", "TaskRenWuCell.setWeTuoInfo", 1);
+    Sites("TaskUIManager", "initWeiTuo", "TaskRenWuCell.setWeTuoInfo", 1);
+    Sites("RealmTechniqueTable", "EnsureRegistered", "RealmTechniqueBooks.Register", 1);
+    Sites("RealmTechniqueTable", "EnsureRegistered", "RealmTechniqueTable.RegisterTypedEntries", 1);
+    Sites("RealmTechniqueTable", "EnsureRegistered", "RealmTechniqueTable.RegisterRawEntries", 1);
+    Sites("UIMiniTaskPanel", "RefreshTask", "Text.set_text", 2);
+    var cache = world.MainModule.GetType("XianTiHeTiMod.SceneTextureCache");
+    if (cache.NestedTypes.SelectMany(t => t.Methods).Where(m => m.HasBody && m.Name.Contains("<Acquire>"))
+        .SelectMany(m => m.Body.Instructions).Count(i => i.Operand is MethodReference call &&
+            call.DeclaringType.FullName == cache.FullName && call.Name == "Load") != 1)
+        throw new InvalidDataException("Scene lease loader changed");
+    foreach (string route in new[] {
+        "ImmortalNativeTasks|Void Register(Int32,String,String,List`1)",
+        "ImmortalPlayerSect|String SiteName(ImmortalLocalSite,ImmortalSectState)",
+        "ImmortalNpcInfoLayout|Void Show(Font,Color,String[])", "ImmortalNpcInformation|Void Render(UINPCInfoPanel)",
+        "SceneTextureCache|Texture2D Load(String)", "UINPCInfoPanel|Void RefreshUI(UINPCData)",
+        "TaskRenWuCell|Void setTaskInfo(JSONObject)", "TaskRenWuCell|Void setWeTuoInfo(JSONObject)",
+        "TaskDescManager|Void setCurTaskDesc(JSONObject)", "TaskDescManager|Void setChuanMiaoShu(JSONObject)",
+        "TaskDescManager|Void setChuanWenWenTuo(JSONObject)", "TaskDescManager|Void setWeiTuoDesc(JSONObject)",
+        "TaskDescManager|String getShengYuShiJi(JSONObject)", "UIMiniTaskPanel|Void RefreshTask()",
+        "UIMiniTaskPanel|Void RefreshChuanWen()", "UIMiniTaskPanel|Void RefreshWeiTuo()",
+        "SSVItem|Void set_ShowText(String)",
+        "CreatedArtPanel|Text Label(Transform,String,String,Vector2,Vector2,Int32)",
+        "ItemAdvancementPanel|Text Label(Transform,String,String,Vector2,Vector2,Int32)",
+        "Press|Void Label(String,Single,Single,Single,Single,Int32,Color,Action,Boolean)",
+        "ChaosDaoZuLegacyChoiceController|Void Show()", "CultivationConcealmentController|Void Refresh()",
+        "HighRealmBeastDungeonController|Void Refresh()"
+    })
+    {
+        var parts = route.Split('|');
+        if (!targetNames.Contains(parts[1]) || methods.Count(m => m.DeclaringType.Name == parts[0] &&
+            Signature(m) == parts[1]) != 1) throw new InvalidDataException(route);
+    }
+    Console.WriteLine($"Metadata PASS: {targetNames.Count} direct signatures; {siteCount} callsite checks; {registrations.Length} registrations.");
+    var hooks = plugin.GetType("XianJie.Korean.WorldUiHooks", true);
+    foreach (var (module, field) in new[] { (core.MainModule, "CoreSites"), (world.MainModule, "WorldSites") })
+    {
+        var tokens = (int[])hooks.GetField(field, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+        var owners = new HashSet<string>();
+        int calls = 0;
+        if (tokens.Length == 0 || tokens.Length != tokens.Distinct().Count()) throw new InvalidDataException(field);
+        foreach (int token in tokens)
+        {
+            var method = (MethodDefinition)module.LookupToken(token);
+            if (method.HasGenericParameters || method.DeclaringType.HasGenericParameters) throw new InvalidDataException(method.FullName);
+            owners.Add(method.DeclaringType.FullName.Split('/')[0]);
+            int before = calls;
+            foreach (var i in method.Body.Instructions)
+            {
+                if (i.Operand is not MethodReference call) continue;
+                string name = call.DeclaringType.FullName + "." + call.Name;
+                string expected = name switch {
+                    "UnityEngine.UI.Text.set_text" or "UnityEngine.TextMesh.set_text" or "TMPro.TMP_Text.set_text" => "String",
+                    "UIPopTip.Pop" => "String,PopTipIconType", "USelectBox.Show" => "String,UnityAction,UnityAction", _ => null };
+                if (expected == null) continue;
+                if (string.Join(",", call.Parameters.Select(p => p.ParameterType.Name)) != expected)
+                    throw new InvalidDataException(method.FullName + " " + call.FullName);
+                calls++;
+            }
+            if (before == calls) throw new InvalidDataException("No approved sink: " + method.FullName);
+        }
+        Console.WriteLine($"{field} PASS: {owners.Count} classes, {tokens.Length} callers, {calls} display operands.");
+    }
 
     var routes = (string[])plugin.GetType("XianJie.Korean.RegistrationHooks", true)
         .GetField("Routes", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
@@ -218,6 +327,9 @@ void Inspect()
             if (code.OpCode == OpCodes.Ldfld && member is FieldReference f && f.FieldType.Name == "String") { }
             else if ((code.OpCode == OpCodes.Callvirt || code.OpCode == OpCodes.Call) && member is MethodReference call)
             {
+                if (key == "Inventory2.GetItemName" && (call.HasThis || call.Parameters.Count != 2 ||
+                    call.Parameters[0].ParameterType.FullName != "GUIPackage.item" || call.Parameters[1].ParameterType.Name != "String"))
+                    throw new InvalidDataException("Item display overload drift");
                 if (call.Name == "get_Item" && call.DeclaringType is GenericInstanceType generic &&
                     generic.GenericArguments.Last().Name == "String")
                     key = generic.Name == "List`1" ? "ListString" : table;
@@ -263,19 +375,66 @@ void Inspect()
     }
     if (fragments.Length < 14) throw new InvalidDataException("Panel inventory incomplete");
     Console.WriteLine($"Panel metadata PASS: {fragments.Length} methods; {replacements} display-only fragments.");
-    var loads = new Dictionary<string, string>();
+    var loads = new Dictionary<string, Instruction>();
     foreach (var module in new[] { core.MainModule, world.MainModule })
         foreach (var method in module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
             foreach (var i in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr))
-                loads.Add($"{module.Mvid}|{method.FullName}|IL_{i.Offset:x4}", Hash((string)i.Operand));
-    int checkedSites = 0;
-    foreach (var entry in policy.RootElement.GetProperty("verifiedCallsites").EnumerateObject())
+                loads.Add($"{module.Mvid}|{method.FullName}|IL_{i.Offset:x4}", i);
+    using var approvedRows = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(project,
+        "localization/workbatches/09_v020_missing_ui.json")));
+    var gather = loads.Values.Single(i => (string)i.Operand == "采集");
+    string gatherHash = Hash("采集");
+    if (gather.Previous.OpCode != OpCodes.Ldfld ||
+        gather.Previous.Operand is not FieldReference { Name: "Kind", DeclaringType.Name: "ImmortalNode" } ||
+        Consumer(gather) != "String.op_Equality" ||
+        !policy.RootElement.GetProperty("nonDisplay").TryGetProperty(gatherHash, out _) ||
+        catalogFile.RootElement.EnumerateArray().Any(x => x.GetProperty("source_sha256").GetString() == gatherHash))
+        throw new InvalidDataException("Node Kind comparison must not be displayed");
+    int direct = 0, composed = 0;
+    foreach (var row in approvedRows.RootElement.EnumerateArray())
     {
-        if (!approved.Add(entry.Name) || entry.Value.GetArrayLength() == 0)
+        var hash = row.GetProperty("source_sha256").GetString();
+        var load = loads[row.GetProperty("callsite").GetString()];
+        // Direct UI calls and intermediate display values are different evidence.
+        // Never treat a comparison, dictionary lookup or unknown consumer as a display call.
+        switch (Consumer(load))
+        {
+            case "GameObejetUtils.SetText": case "Text.set_text": case "UIPopTip.Pop":
+            case "USelectNum.Show": case "ImmortalWorldController.Show": case "ImmortalWorldController.Tip":
+            case "LianXuDomainController.ShowTip": case "TribulationContinuation.TryPop":
+            case "ChaosDaoZuLegacyChoiceController.CreateButton": case "CreatedArtPanel.Button":
+            case "HighRealmBeastDungeonController.CreateButton": case "ItemAdvancementPanel.Button":
+            case "RealmAbilityUiFactory.Create": case "RealmWorldAbilityController.CreateButton":
+            case "RealmWorldAbilityController.CreateLabeledInput":
+                direct++;
+                break;
+            case "String.Concat": case "String.Replace": case "String.get_Chars":
+            case "Choice..ctor": case "ImmortalDialogueLine.Speech":
+            case "List`1.Add": case "Dictionary`2.Add": case "JSONObject.SetField":
+            case "ret": case "stelem.ref": case "stfld": case "stind.ref": case "stloc.s":
+                composed++;
+                break;
+            default: throw new InvalidDataException("Unreviewed literal consumer: " + hash);
+        }
+        var rule = row.GetProperty("context").GetString() switch {
+            "dll.dynamic" => "dynamicCallsites", "dll.literal" => "verifiedCallsites",
+            "dll.message" or "dll.ui" => "uiCallsites", _ => throw new InvalidDataException(hash)
+        };
+        if (policy.RootElement.GetProperty(rule).GetProperty(hash).EnumerateArray().Single().GetString()
+            != row.GetProperty("callsite").GetString()) throw new InvalidDataException("Wrong context " + hash);
+    }
+    Console.WriteLine($"P2-4 PASS: Kind equality excluded; batch 09 {direct} UI calls, {composed} intermediate consumers.");
+    int checkedSites = 0;
+    foreach (string rule in new[] { "verifiedCallsites", "uiCallsites", "dynamicCallsites" })
+    foreach (var entry in policy.RootElement.TryGetProperty(rule, out var sitesByHash)
+        ? sitesByHash.EnumerateObject().ToArray() : Array.Empty<JsonProperty>())
+    {
+        if (policy.RootElement.GetProperty("nonDisplay").TryGetProperty(entry.Name, out _) ||
+            !approved.Add(entry.Name) || entry.Value.GetArrayLength() == 0)
             throw new InvalidDataException("Invalid display site list: " + entry.Name);
         foreach (var id in entry.Value.EnumerateArray())
         {
-            if (!loads.Remove(id.GetString(), out var actual) || actual != entry.Name)
+            if (!loads.Remove(id.GetString(), out var actual) || Hash((string)actual.Operand) != entry.Name)
                 throw new InvalidDataException("Missing, duplicate or changed ldstr: " + entry.Name);
             checkedSites++;
         }
@@ -332,7 +491,7 @@ void Catalog()
         string context = row.GetProperty("context").GetString();
         string zh = row.GetProperty("zh").GetString();
         string hash = Hash(zh);
-        if (context == "dll.diagnostic" || (context == "dll.literal" && !approved.Remove(hash))) continue;
+        if (context == "dll.diagnostic" || (context is "dll.literal" or "dll.message" or "dll.ui" or "dll.dynamic" && !approved.Remove(hash))) continue;
         required.Add((context, hash), zh);
     }
     Check("story.speaker", "沈青禾", "심청화");
@@ -427,6 +586,226 @@ void Catalog()
         (string)Invoke("Skill", 12000022, raw) != translated || (string)Invoke("Skill", -1, raw) != raw ||
         View(raw.Replace("（attack）", hp)) != translated.Replace("（attack）", hp))
         throw new InvalidDataException("Skill scope/HP display alias");
+    const BindingFlags stat = BindingFlags.NonPublic | BindingFlags.Static;
+    object Pure(string typeName, string method, params object[] args) =>
+        plugin.GetType("XianJie.Korean." + typeName, true).GetMethod(method, stat).Invoke(null, args);
+    Func<string,string,string> resolve = Lookup;
+    bool Chinese(string s) => s.Any(c => c >= '\u3400' && c <= '\u9fff');
+    // Build display fixtures from the real publisher config, without executing the mod.
+    string Stage(JsonElement entry, int levelNo, bool passive)
+    {
+        long Number(string field) => entry.TryGetProperty(field, out var p) ? p.GetInt64() : 0;
+        long AtLevel(string field) => Number(field) * levelNo / 5;
+        var lines = new List<string>();
+        string start = $"第{levelNo}层。";
+        if (passive)
+        {
+            if (Number("incomingDamageReductionPercent") > 0) lines.Add($"受到的伤害降低{AtLevel("incomingDamageReductionPercent")}%");
+            if (Number("outgoingDamageBonusPercent") > 0) lines.Add($"高阶神通伤害提高{AtLevel("outgoingDamageBonusPercent")}%");
+            int element = (int)Number("passiveElement");
+            string school = element < 0 ? "任意" : "金木水火土剑"[element] + "系";
+            var buff = Number("passiveBuff");
+            string target = buff is 1 or 2 or 9 ? "敌方" : "自身";
+            lines.Add($"施展有灵气消耗的{school}神通后，{target}获得【{entry.GetProperty("passiveName").GetString()}】×{(levelNo+1)/2}（本功法最多补至{(buff == 15 ? 3 : 32)}层；同状态功法取最高值；原版神通同样生效）");
+            return start + $"主修修炼速度：{Number("cultivationSpeedPerLevel") * levelNo}/月。装备后" +
+                   string.Join("；", lines) + "。同类功法加成取最高值。";
+        }
+        if (Number("damage") > 0) lines.Add($"造成{AtLevel("damage")}点高阶伤害");
+        if (Number("healAmount") > 0) lines.Add($"恢复{AtLevel("healAmount")}点气血");
+        if (Number("restoreXianTiAmount") > 0) lines.Add($"恢复{AtLevel("restoreXianTiAmount")}点仙体");
+        if (Number("flowBuff") > 0)
+            lines.Add($"按施法前{(Number("flowBuff") <= 2 ? "敌方" : "自身")}【{entry.GetProperty("flowName").GetString()}】层数提高伤害，每层5%，最多25%；结算后叠加1层。上界神通叠层最高32层，不削减已有层数");
+        return start + string.Join("；", lines) + $"。消耗{Number("auraCost")}点{"金木水火土"[(int)Number("auraElement")]}灵气。";
+    }
+    var ids = new HashSet<int>();
+    using var arts = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/config/XianTi.RealmTechniques.json")));
+    foreach (var row in arts.RootElement.GetProperty("realms").EnumerateArray().Concat(
+             arts.RootElement.GetProperty("additional").EnumerateArray()))
+    foreach (string kind in new[] { "technique", "ability" })
+    {
+        var art = row.GetProperty(kind);
+        if (!art.GetProperty("enabled").GetBoolean()) continue;
+        int id = art.GetProperty("id").GetInt32();
+        string name = art.GetProperty("name").GetString();
+        string desc = art.GetProperty("description").GetString();
+        int book = id + 20000000;
+        string bookText = desc + "\n需要境界：炼虚";
+        Invoke("RealmRow", "item", book, name, id.ToString(), bookText);
+        if ((string)Invoke("ItemName", book, name, true) != name || View(id.ToString()) != id.ToString() ||
+            Chinese((string)Invoke("ItemName", book, name, false)) || Chinese(View(bookText)))
+            throw new InvalidDataException($"Realm book {book} name={View(name)} text={View(bookText)}");
+        for (int levelNo = 1; levelNo <= 5; ++levelNo)
+        {
+            int key = levelNo == 1 ? id : checked(id * 10 + levelNo);
+            if (!ids.Add(key)) throw new InvalidDataException("Realm ID collision");
+            string stage = Stage(art, levelNo, kind == "technique");
+            Invoke("RealmRow", kind == "technique" ? "StaticSkillJsonData" : "_skillJsonData", key, name, stage, stage);
+            string actual = (string)Invoke("Skill", key, stage);
+            string Numbers(string text) => string.Join("|", System.Text.RegularExpressions.Regex.Matches(text, @"\d+").Select(m => m.Value));
+            if (Chinese(actual) || Numbers(stage) != Numbers(actual) || !actual.StartsWith(levelNo + "층") || Chinese((string)Invoke("Skill", key, name)) ||
+                (string)Invoke("Skill", -1, stage) != stage || (string)Invoke("Skill", key, "空间") != "空间")
+                throw new InvalidDataException($"Realm skill {key}: {actual}");
+        }
+        Invoke("RealmCodex", id, desc);
+        if (Chinese((string)Invoke("Codex", id, desc)) || (string)Invoke("Codex", 850001, name) != name ||
+            Chinese((string)Invoke("Skill", id, bookText)))
+            throw new InvalidDataException($"Realm codex {id}: {View(desc)}");
+    }
+    if (ids.Count != 320) throw new InvalidDataException("Expected 320 realm IDs");
+    Invoke("RealmRow", "item", 9901001, "鸿蒙仙元丹", "修为+1亿（仅化神后期修为圆满后可服用）", "");
+    if ((string)Invoke("ItemName", 9901001, "鸿蒙仙元丹", false) != "홍몽선원단" ||
+        (string)Invoke("ItemName", 9901001, "鸿蒙仙元丹", true) != "鸿蒙仙元丹" ||
+        Chinese(View("修为+1亿（仅化神后期修为圆满后可服用）"))) throw new InvalidDataException("Pill registration guard");
+    Console.WriteLine("Realm PASS: 64 books, 320 config-derived level fixtures, numbers, codex, pill, custom and foreign guards.");
+    string Format(string value) => (string)Pure("DynamicTextTranslator", "Format", "npc.card", value, resolve);
+    string[] card = { "境界：炼虚 · 32%", "年龄：123年    寿元：1.2亿年", "灵体上限：15万", "资质：13    悟性：12",
+        "遁速：98    神识：1万", "行动：引灵使  状态：정상", "好感：0    关系：相识    性格：正道", "身份：驻地 도우  标签：修士" };
+    void Output(string label, string value)
+    {
+        Console.WriteLine(label + ": " + value);
+        if (Chinese(value) || !value.Any(c => c >= '가' && c <= '힣'))
+            throw new InvalidDataException(label + " unresolved: " + value);
+    }
+    Output("NPC", Format("温行舟"));
+    var copy = card.ToArray();
+    var rows = (string[])Pure("WorldUiHooks", "Rows", card, resolve);
+    foreach (string line in rows) Output("Card", line);
+    if (rows.Length != 8 || !card.SequenceEqual(copy) || ReferenceEquals(rows, card) || rows.Any(Chinese) || !rows[7].Contains("도우") ||
+        !rows[1].Contains("1.2억년") || rows.Any(s => Format(s) != s))
+        throw new InvalidDataException("NPC card: " + string.Join(" / ", rows));
+    if (Chinese(Format("种族：人    性别：女")) || Chinese(Format("灵根：金5  木4  水3  火2  土1")) ||
+        Format("1234") != "1234" || Format("이미 한국어") != "이미 한국어" || Format("npc_key") != "npc_key")
+        throw new InvalidDataException("Combat card or identity guard");
+    foreach (var (sex, expectedSex) in new[] { ("公", "수컷"), ("母", "암컷") })
+    {
+        string[] beast = { "境界：炼虚", sex == "公" ? "气血：800" : "灵体：900", "遁速：98    神识：1万",
+            "种族：妖族    性别：" + sex, "灵根：金5  木4  水3  火2  土1" };
+        var before = beast.ToArray();
+        var translatedRows = (string[])Pure("WorldUiHooks", "Rows", beast, resolve);
+        if (ReferenceEquals(beast, translatedRows) || !before.SequenceEqual(beast) || translatedRows.Length != 5 ||
+            translatedRows.Any(Chinese) || !translatedRows[3].EndsWith(expectedSex))
+            throw new InvalidDataException("Beast: " + string.Join(" / ", translatedRows));
+    }
+    Console.WriteLine("P2-3 PASS: cloned 5-row beast cards, 수컷/암컷; no Han.");
+    const string sect = "青岚宗";
+    Func<string,string,string> guarded = (ctx, value) => value.Contains(sect)
+        ? throw new InvalidDataException("User name entered dictionary") : Lookup(ctx, value);
+    if (Lookup("story.info", sect) != "청람종") throw new InvalidDataException("Sect collision fixture");
+    foreach (var (home, expectedHome) in new[] { ("青岚城", "청람성"),
+        ("太初仙域 → 栖霞洞天", "태초선역 → 서하동천"), ("太初仙域 → 莲华天池", "태초선역 → 연화천지"),
+        ("北寒仙域 → 暖玉谷", "북한선역 → 난옥곡") })
+    {
+        string info = sect + "\n驻地：" + home + " → " + sect + "\n宗主：도인　门人：2 / 50\n议事堂 1级　传法阁 1级　灵田 1级";
+        string report = (string)Pure("TemplateFormatter", "Information", "宗门事务", "story.info", info, guarded);
+        if (!report.StartsWith(sect + "\n주둔지：" + expectedHome + " → " + sect + "\n", StringComparison.Ordinal))
+            throw new InvalidDataException("Sect collision: " + report);
+    }
+    Console.WriteLine("P2-A PASS: single node and 3 real residence paths; both custom sect slots protected.");
+
+    using var batch = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(project, "localization/workbatches/09_v020_missing_ui.json")));
+    var features = batch.RootElement.EnumerateArray().Where(r =>
+        r.GetProperty("key").GetString() is "HeTi.us_1081a.09a312559218" or
+            "HeTi.us_108bf.6a81f07ba7f5" or "HeTi.us_1096a.fb8b06d8e63e").ToArray();
+    if (features.Length != 3) throw new InvalidDataException("Default feature inventory");
+    foreach (var feature in features)
+    {
+        string zh = feature.GetProperty("zh").GetString(), ko = feature.GetProperty("ko").GetString();
+        string localized = (string)Pure("SaveDisplayHooks", "LocalizeJournal", zh + "\n本期暂无确讯。\n", resolve);
+        if (Chinese(localized) || localized != ko + "\n" + Lookup("journal.body", "本期暂无确讯。") + "\n")
+            throw new InvalidDataException("Default feature: " + localized);
+    }
+    Console.WriteLine("P2-B PASS: 3 multiline default features with following item; no Han.");
+    var articles = batch.RootElement.EnumerateArray().Where(r => r.GetProperty("zh").GetString().Contains('｜')).ToArray();
+    if (articles.Length != 19) throw new InvalidDataException("Report inventory");
+    for (int j = 0; j < articles.Length; j++)
+    {
+        string zh = articles[j].GetProperty("zh").GetString(), ko = articles[j].GetProperty("ko").GetString();
+        string prefixZh = j < 9 ? "灵界来书 · " : "仙界来书 · ";
+        string prefixKo = j < 9 ? "영계 서신 · " : "선계 서신 · ";
+        string source = prefixZh + zh.Replace("｜", "\n　　");
+        string expectedArticle = prefixKo + ko.Replace("｜", "\n　　");
+        string printed = "卷首特稿　" + source + "\n12年3月   " + source;
+        string localized = (string)Pure("SaveDisplayHooks", "LocalizeJournal", printed, resolve);
+        if (Chinese(localized) || localized != "권두 특집　" + expectedArticle + "\n12년 3월   " + expectedArticle)
+            throw new InvalidDataException("Journal: " + localized);
+    }
+    Console.WriteLine("P2-5 PASS: all 19 reports, feature and dated entries after native split.");
+    string tracker = @"主线·静修处\n地点：返回宁州 → 界环阵槽\n目标：静修处";
+    string Display(string value, bool owned) => (string)Pure("TaskHooks", "Render", value, owned, resolve);
+    string[] mission = { "主线 · 第一章 · 初入灵界", "不限时", "借声", "地点：青岚灵域 → 青岚城 → 柳市长街",
+        "到柳市长街与沈青禾会合。", "钟下", "青岚灵域 → 青岚城 → 听岚客栈", "进客栈大堂找掌柜投宿。",
+        "进场自动触发，取消后重进或点告示续办。", "引灵台雨水逆流，水下有人以宁州故友的暗号向你报平安。" };
+    foreach (var (zh, ko) in new[] { ("主线·第一章·初入灵界", "제일장 · 영계에 첫발을 딛다"),
+        ("主线·灵界·第5章·白峰断路", "영계 · 제5장 · 백봉의 단절"), ("主线 · 灵界 · 第五章 · 白峰断路", "영계 · 제오장 · 백봉의 단절") })
+    {
+        string shown = Display(zh, true);
+        if (Chinese(shown) || !shown.EndsWith(ko) || Display(zh, false) != zh)
+            throw new InvalidDataException("Chapter: " + shown);
+    }
+    Console.WriteLine("P2-1 PASS: compact/spaced chapter titles, optional domain, Han and Arabic numbers.");
+    foreach (string line in mission) Output("Mission", Display(line, true));
+    string[] objectives = { mission[2], mission[3].Substring(3), mission[4], mission[8] };
+    string restored = Display(string.Join(@"\n", objectives), true);
+    Output("Tracker", restored);
+    if (!restored.Split('\n').SequenceEqual(objectives.Select(x => Display(x, true))) || restored.Contains(@"\n"))
+        throw new InvalidDataException("Tracker lines");
+    string tracked = Display(tracker, true);
+    if (tracked.Count(c => c == '\n') != 2 || Chinese(tracked) || Display(tracker, false) != tracker ||
+        Display("不限时", true) == "不限时" || Display("不限时", false) != "不限时")
+        throw new InvalidDataException("Task scope: " + tracked);
+    foreach (string sign in new[] { "静修处", "返回宁州", "界环阵槽" })
+    {
+        string vertical = string.Join("\n", Format(sign).ToCharArray());
+        Output("Sign", vertical);
+        if (Chinese(vertical) || !vertical.Contains('\n')) throw new InvalidDataException("Sign " + sign);
+    }
+    string rich = Format("<color=#cc00ff><b>境界</b></color>：炼虚");
+    if (Chinese(rich) || !rich.StartsWith("<color=#cc00ff><b>") || !rich.Contains("</b></color>"))
+        throw new InvalidDataException("Rich text");
+    Console.WriteLine("World PASS: cloned 8-row mixed NPC card, combat labels, rich text, tracker escapes, 3 vertical signs.");
+    void CheckMaps()
+    {
+        string maps = Path.Combine(folder, "assets/local-maps");
+        // Unity native calls cannot run on this host. Check PNG dimensions and inflate every
+        // scanline independently; a decoder that fails/throws must hand control to Load.
+        object Decode(byte[] bytes)
+        {
+            int Number(int pos) => System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(pos, 4));
+            if (Number(16) != 1280 || Number(20) != 720 || bytes[24] != 8 || bytes[25] != 2 || bytes[28] != 0) return null;
+            using var payload = new MemoryStream();
+            for (int i = 8; i + 12 <= bytes.Length; )
+            {
+                int length = Number(i);
+                if (length < 0 || length > bytes.Length - i - 12) return null;
+                if (Number(i + 4) == 0x49444154) payload.Write(bytes, i + 8, length);
+                i += length + 12;
+            }
+            payload.Position = 0;
+            using var stream = new System.IO.Compression.ZLibStream(payload, System.IO.Compression.CompressionMode.Decompress);
+            var scanline = new byte[1280 * 3 + 1];
+            for (int row = 0; row < 720; row++)
+            {
+                stream.ReadExactly(scanline);
+                if (scanline[0] > 4) return null;
+            }
+            return stream.ReadByte() == -1 ? bytes : null;
+        }
+        object Read(string dir, string name, Func<byte[],object> decoder) => Pure("AssetHooks", "Read", dir, name, decoder);
+        foreach (string name in new[] { "frost-trading-hall-v1.png", "spirit-artisan-bazaar-v1.png", "immortal-moon-market-v1.png" })
+        {
+            if (Read(maps, name, Decode) == null || Read(maps, name, _ => null) != null ||
+                Read(maps, name, _ => throw new IOException()) != null || Read(scratch, name, Decode) != null)
+                throw new InvalidDataException("Map load: " + name);
+            var damaged = File.ReadAllBytes(Path.Combine(maps, name));
+            damaged[0] = 0;
+            File.WriteAllBytes(Path.Combine(scratch, name), damaged);
+            if (Read(scratch, name, b => b) != null || Read(maps, "../local-maps/" + name, Decode) != null)
+                throw new InvalidDataException("Map guard: " + name);
+            Console.WriteLine("Map PASS: " + name + " decoded; corrupt fallback.");
+        }
+        Console.WriteLine("Maps PASS: 3 PNG streams, allowlist, missing, damaged, decode failure and exception; Unity LoadImage NOT_RUN.");
+    }
+    CheckMaps();
     int lookups = 0, expanded = 0, routed = 0, effects = 0;
     foreach (var name in new[] { "catalog.ko.json", "templates.ko.json" })
     {

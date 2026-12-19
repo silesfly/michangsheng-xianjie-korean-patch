@@ -9,7 +9,15 @@
 
 > **실행 전 게임을 종료하고 `MCSSave` 전체를 별도 위치에 백업한다.** 테스트는 복사본으로 진행한다. 애드온을 뺀 대조군에서도 본편이 불러오기만으로 NPC 외형·소지품 파일을 다시 썼다. 애드온 제거는 저장본을 이전 상태로 되돌리지 않는다.
 
-## 설치와 확인
+## v0.2.0 · 소스 릴리스
+
+일반 6,816건 + 템플릿 12,412건 = 19,228건. 09 후보 447건 중 비표시 176건, 수록 271건(복원 130·동적 141). v0.1.0의 6,545건 중 6,544건 동일, 08의 母만 암→암컷. 템플릿 바이트 동일.
+
+- 선계가 등록한 임무의 주선 제목, 일반 NPC 8행과 요수 5행, 군선록 기사 19건을 표시 단계에서 처리한다. 종문 정보의 이름 두 곳은 조회하지 않는다. 군선록은 저장된 줄을 바꾸지 않고 `Press.Draw`에서 제목·본문을 다시 묶어 조회한 뒤 줄바꿈을 복원한다.
+- [7파일 지문 및 회귀 근거](HANDOFF.md) · 9,617,800 B. 실제 Managed 168개 대조 후 독립 Release 빌드 2회에서 7파일이 일치했다. DLL SHA-256 `80c26073f15cb82dba89034a6dbba4edaf66d1f5bdf23249bc983a19e89f0040`.
+- 5090 실게임 스모크 PASS(p7 저장 사본): 메인·슬롯·공법창, HUD 5종(태허수연·태허 법칙·비법기원·수위 은닉·개파전도), 대도본원, 신통 5단계 본문(`NativeSkillGrowth`), 비승 신화 임무·추적기(리터럴 `\n` 없음)를 확인했다. BepInEx·Unity 로그 오류·예외·애드온 경고는 0건이다. `powers.png`의 `만象图鉴` 탭과 `炼气期:`~`化神期:` 접두사는 본편 및 기존 한패(`3827506524`) 범위로, 선계 패치에서 수정하지 않는다. **NOT_RUN:** 영계·선계 씬 진입, 해당 NPC·표지판 및 지도 3종 실로드(`Unity LoadImage`), 신규 구독과 전체 진행.
+
+## 설치와 확인 (공개판 v0.1.0)
 
 1. Windows x64, Unity 2018.4 계열 본편과 아래 필수 의존성 4종을 준비한다. 구 고계경계확장과 선계를 함께 설치하지 않는다. **`Next`는 필요하지 않다.** (공개 페이지 필수 항목 검증 완료)
 
@@ -58,13 +66,13 @@
 - 대화와 선택지는 표시용 복사본을 사용하고 분기 키와 실행 동작을 보존한다. 화자 `ui_041`은 원문으로 NPC·초상화를 찾은 뒤 이름표에만 ‘심청화’로 표시한다. 정보창은 분할 전 번역하고 이미 나뉜 페이지를 재조회하지 않는다. 돌파 버튼은 오브젝트 이름 대신 라벨 값만 바꾼다.
 - 전승·제작·성장·오도는 등록 결과에서 표시용 문자열과 ID만 색인한다. 툴팁·슬롯·도감·전투·돌파 등 지정한 UI에서 원문을 읽을 때만 조합식을 적용한다. 등록을 강제하거나 DB·저장 데이터에 번역을 쓰지 않는다. `Display index unavailable`이 기록되면 해당 경로의 등록 여부를 확인한다.
 - 군선록은 원문 섹션 검색 후 본문을 처리한다. 세이브 **목록 조회**는 선계와 같은 `GetAvatarSaveData`의 후처리 순서를 검사하고 1~27단계의 경지 라벨만 바꾼다. 순서를 확인할 수 없으면 애드온 훅을 해제한다. 저장 쓰기 훅과 전역 UI 검색은 없다.
-- DLL 표시 근거 목록은 오프라인 검수 자료다. 1,499개 `ldstr`을 일괄 패치하지 않는다. 설치된 표시 훅을 통과하지 않거나 동적으로 합쳐져 완전한 문구가 일치하지 않는 경우 원문이 남을 수 있다.
+- DLL 표시 근거 목록은 오프라인 검수 자료다. v0.2.0 기준 1,770개 `ldstr`을 일괄 패치하지 않는다. 설치된 표시 훅을 통과하지 않거나 동적으로 합쳐져 완전한 문구가 일치하지 않는 경우 원문이 남을 수 있다.
 
-## 오프라인 빌드와 검증
+## 오프라인 빌드와 검증 (v0.2.0)
 
 Linux 저장소 루트에서 Bash, `uv` 오프라인 캐시(Python 3.14.8, [dnfile](https://github.com/malwarefrank/dnfile) 0.18.0/MIT), .NET SDK 8.0.428 및 로컬 NuGet `net472` 참조 팩 1.0.3을 사용했다. `XJ_DATA`에는 승인된 `raw_mod`(config·StoryPacks·embedded_resources·plugins·release-manifest.json), `raw_koreapatch`, `raw_bepinex`, `raw_xunity_en` 스냅샷이 필요하다. 실게임 후보를 재현하려면 같은 버전 본편의 `觅长生_Data/Managed` 전체 사본이 필요하다. 라이브러리와 검사 입력은 로컬 참조만 하며 배포하지 않는다.
 
-**Git 사본만으로는 배포 패키지를 재현할 수 없다.** 검수된 `localization/workbatches/*.json` 8개는 비공개 입력이다. `generate.py`는 일반 번역이 비어 있는 작업 배치를 만들므로 기존 배치를 대체하면 안 된다. 아래 명령은 새 임시 폴더에 생성하고, 비공개 원장·템플릿은 없을 때만 설치한다. 기존 파일과 다르면 검토가 필요하다.
+**Git 사본만으로는 배포 패키지를 재현할 수 없다.** 검수된 `localization/workbatches/*.json` 9개는 비공개 입력이다. `generate.py`는 일반 번역이 비어 있는 작업 배치를 만들므로 기존 배치를 대체하면 안 된다. 아래 명령은 새 임시 폴더에 생성하고, 비공개 원장·템플릿은 없을 때만 설치한다. 기존 파일과 다르면 검토가 필요하다.
 
 ```bash
 set -euo pipefail
@@ -90,7 +98,7 @@ done
 uv run --offline --with dnfile python tools/validate.py
 ```
 
-기대값: **`PASS CONTENT 6545 12412`**. `--structural`은 작성 중 공란을 허용하므로 배포 판정에 쓰지 않는다.
+기대값: **`PASS CONTENT 6816 12412`**. `--structural`은 작성 중 공란을 허용하므로 배포 판정에 쓰지 않는다.
 
 ```bash
 dotnet build src/XianJie.Korean/XianJie.Korean.csproj -c Release \
@@ -104,11 +112,11 @@ dotnet build tests/HookProbe/HookProbe.csproj -c Release \
   -p:XjData="$XJ_DATA" -p:RestoreSources="$HOME/.nuget/packages" -v:q --nologo
 ```
 
-애드온은 `net472`용이다. 선계의 두 DLL은 `net48`을 선언하며 직접 API를 호출하지 않는다. 최종 후보는 실제 Managed DLL 168개를 해시 대조한 뒤 `UnityEngine.dll`과 `UnityEngine.CoreModule.dll`을 직접 참조해 빌드했다. `UnityEngine.dll`이 없으면 프로젝트가 빌드 전용 형식 전달 프로젝트를 쓰므로 최종 후보 재현으로 간주하지 않는다.
+애드온은 `net472`용이다. 선계의 두 DLL은 `net48`을 선언하며 직접 API를 호출하지 않는다. 공개판 v0.1.0 최종 후보는 실제 Managed DLL 168개를 해시 대조한 뒤 `UnityEngine.dll`과 `UnityEngine.CoreModule.dll`을 직접 참조해 빌드했다. `UnityEngine.dll`이 없으면 프로젝트가 빌드 전용 형식 전달 프로젝트를 쓰므로 최종 후보 재현으로 간주하지 않는다.
 
 ### 패키지와 실제 카탈로그 검사
 
-`package.py`는 엄격 검증을 다시 실행하고 **새 폴더에만** 쓴다. 배포 패키지 보관 위치는 `.local/release_staging/Workshop`이다. 재현 검사에서는 아래처럼 `$BUILD/Workshop`을 사용해 보관본을 보존한다. 처음 보관할 때만 `WORKSHOP`을 아직 없는 해당 경로로 지정한다.
+`package.py`는 엄격 검증을 다시 실행하고 **새 폴더에만** 쓴다. 로컬 패키지 보관 위치는 `.local/release_staging/Workshop`이다. 재현 검사에서는 아래처럼 `$BUILD/Workshop`을 사용해 보관본을 보존한다. 처음 보관할 때만 `WORKSHOP`을 아직 없는 해당 경로로 지정한다.
 
 ```bash
 export WORKSHOP="$BUILD/Workshop"
@@ -120,19 +128,19 @@ base, _ = parse_base(DEFAULT_DATA / "raw_koreapatch")
 print(json.dumps({k: next(iter(v)) for k, v in base.items() if len(v) == 1}))
 ' | dotnet "$BUILD/probe/bin/HookProbe/release/HookProbe.dll" \
   "$XJ_DATA" "$WORKSHOP/plugins/XianJie.Korean.dll" "$BUILD/fixture" "$PWD"
-(cd "$WORKSHOP" && sha256sum plugins/XianJie.Korean.dll plugins/XianJie.Korean/*.json)
+(cd "$WORKSHOP" && sha256sum plugins/XianJie.Korean.dll plugins/XianJie.Korean/*.json plugins/XianJie.Korean/assets/local-maps/*.png)
 ```
 
-검사 입력인 기존 사전의 단일 번역 키는 로컬 파이프로만 전달한다. 패키지에는 들어가지 않는다. 두 빌드 경고·오류 0, 단위 테스트 21/21, 별도 재빌드 4파일 바이트 일치를 확인했다. 파일별 크기와 SHA-256은 [인계 기록](HANDOFF.md) 참조.
+검사 입력인 기존 사전은 패키지에 들어가지 않는다. 로컬 Forwarder 빌드 2회 경고·오류 0, 단위 테스트 31/31, 7파일 바이트 일치. 4파일 외에 `plugins/XianJie.Korean/assets/local-maps/` 아래 RGB PNG 3개가 포함된다. 실제 Managed 168개를 사용한 두 빌드에서도 같은 패키지를 확인했다.
 
-- HookProbe: 직접 지정 시그니처 46종, 호출점 25곳, 등록 경로 11개, UI 메서드 38개·표시 읽기 72곳, 패널 메서드 14개·표시 조각 36곳, 표시용 리터럴 1,377개·IL 위치 1,499곳을 검사했다.
-- 합성 조회 8건과 **패키지 조회 18,957건**(동적 전개 4,136건 포함), 원본 등록 표본에서 만든 색인을 통한 템플릿 12,412건, 오도 효과 33건이 통과했다.
-- 로컬 HarmonyX 정렬기에 역순으로 넣은 시험 패치가 선계 → 애드온 순으로 정렬됐다. 이 오프라인 검사와 별도로 게임 안에서 슬롯 후처리의 소유자·정렬 검사를 통과했고 실제 저장 목록에서도 번역을 확인했다.
+- HookProbe: 직접 지정 시그니처 65종, 호출점 검사 42건, 등록 경로 13개, UI 메서드 55개·표시 읽기 92곳, 패널 메서드 14개·표시 조각 36곳, 리터럴 1,648개·IL 위치 1,770곳. 09 배치 첫 소비 지점은 UI 호출 35개와 중간 소비 236개로 구분한다. 실제 화면 도달 개수가 아니다.
+- 합성 조회 8건과 **패키지 조회 19,228건**(동적 전개 4,136건 포함), 원본 등록 표본에서 만든 색인을 통한 템플릿 12,412건, 오도 효과 33건이 통과했다.
+- 로컬 HarmonyX 정렬기에 역순으로 넣은 시험 패치가 선계 → 애드온 순으로 정렬됐다. 공개판 v0.1.0은 게임 안에서 슬롯 후처리의 소유자·정렬 검사를 통과했고 실제 저장 목록에서도 번역을 확인했다.
 
 ## 번역 데이터와 업데이트
 
-- 활성 원문 23,153개 → 표시 후보 22,838개 → 기존 일치 제외 19,601개 + 기존 충돌 14개 = 검수 대상 19,615개. 기존 사전 합집합은 56,068개다. `.local/ledger.json`은 원문 해시·문맥·별칭·출처를 보존한다.
-- 일반 7,203건 중 표시 번역 5,168건과 DLL 1,377건을 수록했다. 내부용 또는 표시 근거가 부족한 DLL 611건과 진단 후보 47건은 제외했다. 검증한 MVID·메서드 서명·IL 위치는 [제외 기준](localization/exclusions.json)의 `verifiedCallsites`에 원문 해시별로 기록한다. 배치의 `callsite`는 대표 위치다.
+- 활성 원문 23,153개 → 표시 후보 22,838개. 기존 사전(합집합 56,068개) 미일치 19,601개 + 충돌 14개 + 기존 단일 번역이 있는 DLL 209개 = 원장 19,824개. 추출 후보에는 내부용도 포함된다.
+- 템플릿 외 7,412건 중 일반 표시 번역 5,168건과 DLL 1,648건을 수록하고 기존 제외 420건과 비표시 176건을 뺐다. [제외 기준](localization/exclusions.json)의 `verifiedCallsites`, `uiCallsites`, `dynamicCallsites`에 MVID·메서드·IL 위치를 기록한다.
 - [용어집](localization/glossary.json)의 충돌 14건은 전승명 7개, 효과 3개, 선택지 2개로 결정했다. 생애 기록 키 `渡劫飞升`과 장소 종류 비교값 `采集`은 배포하지 않는다. 이 판에 별도 문맥 분리는 없다. 향후 분리는 원장의 실제 별칭과 문맥을 확인한 뒤 검수한다.
 - [규칙](localization/templates/rules.json)으로 수치 8,270건과 전승 조합식 4,142건(이름 2,069·설명 2,073)을 생성한다. 수치 골격은 전승 501·신통 413·공법 232개다. `@`는 숫자 슬롯이며 태그·링크 ID는 보호한다. 이름 6건은 본편 아이템 `sourceId`로 보정했다. 공개 규칙 v2는 원문 골격 대신 SHA-256 전체값을 키로 쓴다. 원문은 Git에 포함되지 않는 `skeletons.local.json`에서만 대조한다. 규칙 본문·비공개 원장·생성 초안의 정규화된 SHA-256 세 값이 모두 일치해야 검수 상태가 재현된다. 미리보기의 `reviewed`만으로는 승인되지 않는다. 규칙·원문·문맥이 바뀌면 별도 생성 후 다시 검수한다.
 
@@ -148,6 +156,6 @@ uv run --offline --with dnfile python tools/compare.py .local/ledger.json "$BUIL
 1. **공개 완료 (`v0.1.0`)**: 최종 독립 검토(APPROVE)와 [권리 확인](LICENSE)을 마친 뒤 `2026-12-19 14:18 KST`에 Steam 창작마당 ID [`3858664520`](https://steamcommunity.com/sharedfiles/filedetails/?id=3858664520)(제목: `멱장생: 선계 (仙界) 한국어 패치`, 공개 `visibility=0`, AppID `1189490`, 파일 크기 `4,292,022`B, 태그 `plugin`)으로 공식 공개했다. 공개 페이지의 필수 의존성 4종(`2824349934`, `2826780370`, `3827506524`, `3800759391`)과 `Next` 미포함을 확인했다. MIT 라이선스는 자체 코드와 소프트웨어 문서에 한정하며 번역·원저작물은 별도 권리 범위를 따른다.
 2. **남은 미검증 범위 (`NOT_RUN`)**: 신규 구독·자동 선행 설치·구독본과 로컬판 중복 로드 검증, 1280×720 외 해상도·폰트, 본편 한패 단독 대조, 배포판 기준 캐릭터 생성·전투 재확인, 주선 분기·등선대, 전투 취소·도주·패배·재진입, 지선 조사와 양쪽 결말, 군선록·경매·오도 재개·기원, 설정 재로드는 아직 실게임에서 검증하지 않았다.
 3. **향후 업데이트 유의**: 수정·갱신 시 **새 창작마당 항목을 생성하지 않는다.** 반드시 발급된 ID `3858664520`과 비공개 보관 중인 `Mod.bin`(Git 미포함, 계정·경로 정보 포함 가능)만 사용해 기존 항목을 업데이트한다.
-4. **업데이트 패키지 구성**: 검증된 `plugins/` 4파일만 별도 업로드 작업 폴더에 복사해 해시를 확인한다. 저장소·원장·원본 DLL/JSON·제3자 사전·스크립트·미디어를 넣지 않으며, `Next` 제외 및 필수 의존성 4종 구성을 유지한다. 업데이트 후 Steam 구독본과 로컬판 중복 로드 여부를 확인한다.
+4. **패키지 구성**: v0.1.0은 4파일, v0.2.0은 지도 3개를 포함해 7파일이다. 실제 Managed 빌드와 일부 화면을 확인했다. 원장·원본 DLL/JSON·제3자 사전·스크립트·기타 미디어는 포함하지 않는다.
 
 참조: [BepInEx 5](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/2_plugin_start.html) · [HarmonyX](https://github.com/BepInEx/HarmonyX) · [Harmony transpiler](https://harmony.pardeike.net/articles/patching-transpiler.html).

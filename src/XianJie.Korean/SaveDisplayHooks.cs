@@ -69,19 +69,53 @@ namespace XianJie.Korean
             if (edits != 1) throw new InvalidOperationException("Avatar label callsite drift");
         }
 
-        private static string JournalBody(string body)
+        private static string JournalBody(string body) => LocalizeJournal(body, Plugin.Show);
+
+        // Journal.Print is persisted in Books. Reconstruct the reviewed report key only
+        // in Press.Draw's local copy, before its 32-character pagination.
+        internal static string LocalizeJournal(string body, Func<string,string,string> lookup)
         {
             // Press.Death.After reports a dynamic title, name, stage and a fixed event suffix.
             // Keep the prefix opaque, including any player-supplied part of an actor's name.
-            var lines = body.Split('\n');
+            var lines = new List<string>(body.Split('\n'));
             const string death = "辞世。";
-            for (int i = 0; i < lines.Length; ++i)
+            for (int i = 0; i < lines.Count; ++i)
             {
                 var text = lines[i];
+                const string indent = "　　";
+                if (i + 1 < lines.Count && lines[i + 1].StartsWith(indent, StringComparison.Ordinal))
+                {
+                    // Journal.Feature's default essays are keyed by both lines, including the indent.
+                    string paragraph = text + "\n" + lines[i + 1];
+                    string translated = lookup("journal.body", paragraph);
+                    if (translated != paragraph)
+                    {
+                        lines[i] = translated;
+                        lines.RemoveAt(i + 1);
+                        continue;
+                    }
+                    var header = System.Text.RegularExpressions.Regex.Match(text,
+                        @"^(卷首特稿　|[0-9]+年[0-9]+月   )((?:灵界|仙界)来书 · )(.+)$");
+                    if (header.Success)
+                    {
+                        string key = header.Groups[3].Value + "｜" + lines[i + 1].Substring(indent.Length);
+                        string article = lookup("journal.body", key);
+                        int split = article.IndexOf('｜');
+                        if (article != key && split > 0)
+                        {
+                            string lead = header.Groups[1].Value;
+                            lines[i] = (lead == "卷首特稿　" ? lookup("journal.body", lead) :
+                                lead.Replace("年", "년 ").Replace("月", "월")) +
+                                lookup("journal.body", header.Groups[2].Value) + article.Substring(0, split);
+                            lines[++i] = indent + article.Substring(split + 1);
+                            continue;
+                        }
+                    }
+                }
                 if (text.EndsWith("）" + death, StringComparison.Ordinal))
                     lines[i] = text.Substring(0, text.Length - death.Length) + " 별세.";
                 else
-                    lines[i] = Plugin.Show("journal.body", text);
+                    lines[i] = lookup("journal.body", text);
             }
             return string.Join("\n", lines);
         }

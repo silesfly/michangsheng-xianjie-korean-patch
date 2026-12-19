@@ -34,6 +34,8 @@ namespace XianJie.Korean
                     exact.Add(context + ":" + hash, ko);
                     switch (context.Split('.')[0])
                     {
+                        case "RealmTechniques": case "RealmAbilities": case "RealmBonuses":
+                        case "RealmStories": case "CultivationPill":
                         case "ImmortalItems": case "ImmortalCrafting": case "ImmortalLegacy":
                         case "NativeSkillGrowth": case "NativeTechniqueGrowth": case "UpperDao":
                             registered.Add(hash);

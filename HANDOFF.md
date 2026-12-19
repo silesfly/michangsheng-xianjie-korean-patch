@@ -1,5 +1,43 @@
 # 인계 — 선계 한국어 애드온
 
+## RCD7E0158 · v0.2.0 소스 릴리스 (Workshop 갱신 전)
+
+기준 c83ae31 이후 변경분. 일반 6,816건 + 템플릿 12,412건 = 19,228건. 09 후보 447건 중 비표시 176건, 수록 271건(복원 130·동적 141). v0.1.0의 6,545건 중 6,544건 동일, 08의 母만 암→암컷. 템플릿 바이트 동일.
+
+**2026-12-20 · v020 실게임 부분 검증.** 실제 Managed 168개 대조 후 독립 Release 빌드 2회에서 7파일이 일치했다. DLL SHA-256 `80c26073f15cb82dba89034a6dbba4edaf66d1f5bdf23249bc983a19e89f0040`. 5090 실게임 스모크 PASS(p7 저장 사본): 메인·슬롯·공법창, HUD 5종(태허수연·태허 법칙·비법기원·수위 은닉·개파전도), 대도본원, 신통 5단계 본문(`NativeSkillGrowth`), 비승 신화 임무·추적기(리터럴 `\n` 없음)를 확인했다. BepInEx·Unity 로그 오류·예외·애드온 경고는 0건이다. `powers.png`의 `만象图鉴` 탭과 `炼气期:`~`化神期:` 접두사는 본편 및 기존 한패(`3827506524`) 범위로, 선계 패치에서 수정하지 않는다. **NOT_RUN:** 영계·선계 씬 진입, 해당 NPC·표지판 및 지도 3종 실로드(`Unity LoadImage`), 신규 구독과 전체 진행.
+
+- 근거 `.local/rc-evidence/live-5090/v020/`: A.txt·B.txt(경과 시간 외 동일), Workshop.sha256 지문 `c15ee4b796bc688c421c99f6e526223a88be8aed1e909d7bf5b3649ef8456d0f`. 1280×720 스크린샷 15장과 정제 로그 2개·cleanup.txt의 live.sha256 지문 `5970edd7c9ade51308e1a024488a1b36e66f0c2e3a215ac7e9b9d770c225542e`. BepInEx·Unity 모두 0.2.0 로드 및 표시 훅 설치, 오류·예외·애드온 경고 0건.
+- Windows `orig/RCD7E0158-live-play/v020/`에 사본 75파일 보관. p7 대비 Avatar2/Slot2/AvatarRandomJsonData.json만 변경. 게임·예약 작업·라이브 저장·로컬 애드온·임시 폴더 없음. Managed 168개·Workshop 14개 지문 전후 일치.
+- RESOLVED: `powers.png` 잔여 원문은 본편 범위로 판정했다. 아래 Forwarder 기록은 선행 로컬 검증이다.
+
+- strict `PASS CONTENT 6816 12412`, 단위 31/31. 독립 Release net472 2회 경고·오류 0, DLL·7파일·HookProbe 출력 일치. 19,228 조회, 동적 전개 4,136건. 추가 독립 검토는 리드에게 인계.
+- `.local/rc-evidence/RCD7E0158/REPORT.md` SHA-256 `496bc6c9ddfe0c012b626e3da215d8621d9c214e343b1a8b0b0200802039604b`. 이전 로컬본은 같은 폴더의 pre-fix/, 공개판은 .local/release_staging/Workshop-v0.1.0/.
+- **RESOLVED**: 수정 전 HANDOFF:5–8·REPORT:5–16의 272건/6,817건·7파일 지문과 README(c83ae31):61–135,151·CHANGELOG:3 이하 공개판 전용 수치를 아래 검증 결과와 구분했다. README:136의 비교값 제외 계약과 충돌하던 09:3982는 제거했다. 아래 v0.1.0 기록은 당시 기준이다.
+
+- P2-A HeTi:20098,20444,27941 → TemplateFormatter.cs:49–58. 이름 접미부를 제외하고 경로별 번역. Probe:692–703 실제 3곳과 단일 노드에서 青岚宗 두 위치 보존.
+- P2-B HeTi:39057–39058,39130 → SaveDisplayHooks.cs:86–96. 09:3547,3562,3577 두 줄 단락 우선 조회. Probe:706–717 후속 기사 포함 한자 0.
+- P2-C **RESOLVED**: README.md:147–151 후보 비교 계약과 수정 전 tools/extract.py:296–310의 고정 배포 승인 검사 충돌. :288–312에서 후보에는 승인 메타데이터를 부여하지 않음. tests/test_pipeline.py:38–65 이동·신규 동적/진단 및 strict 거부 확인. 동일 스냅샷 CLI 비교 19,824 unchanged.
+- **RESOLVED**: README:17,133·CHANGELOG:8·기존 HANDOFF/REPORT의 30건·9,617,288 B를 재검증한 31건·9,617,800 B로 갱신. 직전 자료는 증거 폴더 pre-polish/에 보관.
+
+- P2-1 HeTi:17840,29877 → TaskHooks.Render → DynamicTextTranslator.cs:42,83. 공백·영역 선택, 한자/숫자 장 번호, 전체 장 키 우선 및 개별 제목 조회. Probe:745.
+- P2-2 HeTi:20287,20444,13210 → ShowInformation → StoryHooks.cs:41 → TemplateFormatter.cs:38. 종문명 첫 줄과 주둔지 화살표 뒤를 사전 조회에서 제외. Probe:703.
+- P2-3 HeTi:6424–6464,19732 → ImmortalNpcInfoLayout.Show → WorldUiHooks.cs:225. 5/8행 복사본만 번역. 08:2124 암컷, 09:1731 수컷. Probe:689.
+- P2-4 HeTi:21771 → ImmortalNode.Kind → String.op_Equality. exclusions.json:11302 비표시 #433, 09 제거, rules.json:2 원장 지문 갱신. Probe:49,382–426은 09의 첫 소비 지점(UI 호출 35, 중간 소비 236)을 구별한다. 중간 소비는 실제 화면 도달 증명이 아니다.
+- P2-5 HeTi:38104,39040,39144,40510,40038 → UpperGazette.Publish → Journal.Feature/Print → Books → Press.Draw. SaveDisplayHooks.cs:72–116에서 원문 섹션 검색·개행 정규화 후 32자 분할 전 표시 복사본에만 완문 키 복원. 19건 × 권두·날짜형 확인. Probe:732.
+- P3 validate.py:31–75: RGB8 비인터레이스, 청크 CRC, IDAT 제한 해제·종료, 행 길이와 필터 검사. test_pipeline.py:415 정상 헤더+손상 데이터 거부.
+
+### .local/release_staging/Workshop · 7파일 9,617,800 B
+
+| 경로 | 바이트 | SHA-256 |
+|---|---:|---|
+| `plugins/XianJie.Korean/assets/local-maps/frost-trading-hall-v1.png` | 1662274 | `a6cc19b1dc6106e325eb5ef1d43a555fd5c6a7536b2a001c714061bc19a01b37` |
+| `plugins/XianJie.Korean/assets/local-maps/immortal-moon-market-v1.png` | 1819497 | `3a0294dd6892b6789201d74bc090ec217eb26ddbec61a11717bace368f808bd8` |
+| `plugins/XianJie.Korean/assets/local-maps/spirit-artisan-bazaar-v1.png` | 1768443 | `ad403f934bfac3a3ee9dc727504c61bc51b5662276d4eea6bde5a2b8b2bc4336` |
+| `plugins/XianJie.Korean/catalog.ko.json` | 1468478 | `fa0b74a5ace304fd310f02aa45f5689c0877436170b4f6835703ed63f99644ef` |
+| `plugins/XianJie.Korean/compatibility.json` | 1273 | `30d4baef27f0209913c8c9503751acafcb867fc1e999eabb51a4ea25ff05a1d8` |
+| `plugins/XianJie.Korean/templates.ko.json` | 2787755 | `357cecfc2aabf47d2c8a2917a7466b0166b676939c3f97af3da9ecbfb02db21e` |
+| `plugins/XianJie.Korean.dll` | 110080 | `80c26073f15cb82dba89034a6dbba4edaf66d1f5bdf23249bc983a19e89f0040` |
+
 ## RA19FDC2A · 2026-12-19 · v0.1.0 공개 · [Steam Workshop 3858664520](https://steamcommunity.com/sharedfiles/filedetails/?id=3858664520)
 
 **게시 완료.** Steam 1189490 공식 업로더에서 14:18:32 KST 한 번 제출했고 14:18:37에 Steam 클라이언트가 성공을 기록했다. **수정 시 새 항목을 생성하지 않는다.** 같은 게시 계정과 보관한 `Mod.bin`으로 이 ID만 업데이트한다.

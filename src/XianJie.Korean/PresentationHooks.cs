@@ -68,6 +68,13 @@ namespace XianJie.Korean
             }
         }
 
+        internal void PatchDisplay(MethodBase method)
+        {
+            harmony.Patch(method, transpiler: new HarmonyMethod(typeof(WorldUiHooks), nameof(WorldUiHooks.Sinks)));
+            if (!Harmony.GetPatchInfo(method).Owners.Contains(Plugin.GUID))
+                throw new InvalidOperationException("Missing display boundary: " + method.Name);
+        }
+
         internal void Install()
         {
             var self = typeof(PresentationHooks);
@@ -151,7 +158,7 @@ namespace XianJie.Korean
                     var next = new Dictionary<string, string>(StringComparer.Ordinal);
                     void Visit(object row, int depth)
                     {
-                        if (row == null || depth > 4 || row is string) return;
+                        if (row == null || depth > 6 || row is string) return;
                         if (row is IDictionary dict) row = dict.Values;
                         if (row is IEnumerable list)
                         {
@@ -163,13 +170,16 @@ namespace XianJie.Korean
                             switch (f.Name)
                             {
                                 case "Name": case "Title": case "Description": case "Label": case "Dialogue":
+                                case "SiteName": case "Summary": case "Objective": case "Prompt":
+                                case "Stage": case "Desc": case "ShortDesc": case "ActionLabel":
+                                case "TechniqueDescription": case "AbilityDescription": case "Text":
                                 case "Biography": case "RealmName": case "TechniqueName": case "AbilityName":
                                     if (f.GetValue(row) is string text && text.Length > 0)
                                         next[text] = domain + "." + char.ToLowerInvariant(f.Name[0]) + f.Name.Substring(1);
                                     break;
                                 case "Npcs": case "Maps": case "Nodes": case "Domains": case "Items": case "Quests":
                                 case "Caves": case "Inns": case "Sources": case "Recipes": case "Furnaces":
-                                case "FixedAscenders": case "Shops":
+                                case "Sites": case "Actions": case "Topics": case "FixedAscenders": case "Shops":
                                     Visit(f.GetValue(row), depth + 1);
                                     break;
                             }

@@ -1,4 +1,4 @@
-"""Build a fresh four-file Workshop tree from reviewed rows and our own DLL only."""
+"""Build a fresh Workshop staging tree from reviewed rows, our own DLL, and localized map PNGs only."""
 import json
 from hashlib import sha256
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import dnfile
 
 from extract import LEDGER, LOCK, data_parser, protect_input, read
-from validate import check_tree, validate
+from validate import LOCAL_MAP_NAMES, check_local_maps, check_tree, local_map_dir, png_size, validate
 
 
 def payload(rows):
@@ -35,16 +35,24 @@ def build(out, dll, catalog, templates):
     binary = plugin_bytes(dll)
     if out.exists() or out.is_symlink():
         raise FileExistsError("Choose an unused output folder")
+    check_local_maps()
     plugin = "plugins/XianJie.Korean"
     contents = {plugin + ".dll": binary}
     for name, body in [("catalog.ko", payload(catalog)), ("templates.ko", payload(templates)),
                        ("compatibility", read(LOCK))]:
         contents[f"{plugin}/{name}.json"] = (json.dumps(body, ensure_ascii=False, sort_keys=True,
                                                           separators=(",", ":")) + "\n").encode()
+    maps = local_map_dir()
+    for name in LOCAL_MAP_NAMES:
+        data = (maps / name).read_bytes()
+        png_size(data, name)
+        contents[f"{plugin}/assets/local-maps/{name}"] = data
     out.mkdir(parents=True)
     (out / plugin).mkdir(parents=True)
     for rel, value in contents.items():
-        with (out / rel).open("xb") as stream:
+        target = out / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as stream:
             stream.write(value)
     check_tree(out)
     for rel, value in contents.items():

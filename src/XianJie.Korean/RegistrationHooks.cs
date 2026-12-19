@@ -41,6 +41,23 @@ namespace XianJie.Korean
             "ToolTipsMag|Void Show(BaseItem)|BaseItem.GetName BaseItem.GetDesc1 BaseItem.GetDesc2 !BaseItem.GetName",
             "ToolTipsMag|Void Show(BaseItem,Vector2)|BaseItem.GetName BaseItem.GetDesc1 BaseItem.GetDesc2",
             "ToolTipsMag|Void Show(BaseSkill)|BaseSkill.Name BaseSkill.GetDesc1 BaseSkill.GetDesc2",
+            "GUIPackage.StoreCell|Void Update()|item.itemNameCN",
+            "GUIPackage.Inventory2|Void Show_Tooltip(item,Int32,Int32)|Inventory2.GetItemName",
+            "GUIPackage.ItemCell|Void ShowName()|Inventory2.GetItemName",
+            "GUIPackage.itemCellShop|Void Update()|item.itemNameCN",
+            "GUIPackage.itemcellShopEx|Void Update()|item.itemNameCN",
+            "PaiMai.PaiMaiUiMag|Void <StartPaiMai>b__30_0()|PaiMaiShop.ShopName",
+            "PaiMai.PaiMaiUiMag|Void EndCurShop()|PaiMaiShop.ShopName",
+            "PaiMai.PaiMaiUiMag|Void NextShop()|PaiMaiShop.ShopName PaiMaiShop.ShopName",
+            "PaiMai.PaiMaiUiMag|Void EndPaiMai()|PaiMaiShop.ShopName PaiMaiShop.ShopName",
+            "XianTiMod.ImmortalTooltipColorPatch|Void Postfix(ToolTipsMag,Object)|BaseSkill.Name BaseItem.GetName",
+            "GUIPackage.SkillCell|Void UpdateRefresh()|Skill.skill_Name",
+            "GUIPackage.SkillStaticCell|Void UpdateRefresh()|Skill.skill_Name",
+            "UIIconShow|Void SetSkill(Skill)|Skill.skill_Name",
+            "UIIconShow|Void SetStaticSkill(Skill)|Skill.skill_Name !Skill.skill_Name",
+            "UIHuaShenRuDaoSelect|Void OnDaDaoClick(Int32)|Skill.skill_Desc",
+            "script.ExchangeMeeting.UI.UI.PlayerExchangeDataUI|Void InitGiveItem()|BaseItem.GetName",
+            "script.ExchangeMeeting.UI.UI.SysExchangeDataUI|Void InitNeedItem()|BaseItem.GetName",
             "Bag.SlotBase|Void UpdateItemUI()|BaseItem.GetName",
             "Bag.SlotBase|Void UpdateSkillUI()|BaseSkill.Name",
             "YSGame.Fight.UIFightSkillTip|Void SetSkill(Skill)|_skillJsonData.name _skillJsonData.descr",
@@ -122,6 +139,8 @@ namespace XianJie.Korean
             conditionText = field.FieldType.GetProperty("text") ?? throw new MissingMemberException("Dao condition text");
             resize = PresentationHooks.Target(tooltip, "Void UpdateSize()");
             hooks.Patch(tooltip, "Void Show(Sprite,Int32,UnityAction,WuDaoTooltipType)", self, postfix: nameof(Condition));
+            ObserveRealm(hooks);
+            hooks.Patch(Game("SSVItem"), "Void set_ShowText(String)", self, prefix: nameof(CodexList));
             PanelHooks.Install(hooks);
             foreach (string route in Routes)
             {
@@ -133,6 +152,80 @@ namespace XianJie.Korean
                 reads.Add(PresentationHooks.Target(type, spec[1]), spec[2].Split(' '));
                 hooks.Patch(type, spec[1], self, transpiler: nameof(DisplayReads));
             }
+        }
+
+        private static Action<bool> refreshRealm;
+
+        private static void ObserveRealm(PresentationHooks hooks)
+        {
+            var owner = hooks.Core("RealmTechniqueTable");
+            var pill = hooks.Core("CultivationPillApi");
+            var db = hooks.Runtime.Game.GetType("jsonData", true).GetField("instance");
+            var definitions = AccessTools.Field(owner, "Definitions");
+            var published = AccessTools.Field(owner, "_registeredRawDatabase");
+            var stamp = AccessTools.Field(owner, "_registeredRevision");
+            var success = AccessTools.Property(pill, "IsRegistered");
+            object previous = null;
+            int revision = -1;
+            refreshRealm = onlyPill =>
+            {
+                var root = db.GetValue(null);
+                if (root == null) return;
+                object Row(string table, int id) => RegisteredText.Member(RegisteredText.Member(root, table), id.ToString());
+                // EngTranslatorMod patches JSONObject.Str and can write back to str. Read the field directly.
+                string Read(object row, string field) => RegisteredText.Raw(row, field);
+                void Item(int id, string expected, bool book)
+                {
+                    object row = Row("_ItemJsonData", id);
+                    if (row == null || Read(row, "name") != expected) return;
+                    if (book && !(RegisteredText.Member(row, "XianTiRealmBook") is object marker &&
+                                  true.Equals(RegisteredText.Member(marker, "b")))) return;
+                    display.RealmRow("item", id, expected, Read(row, "desc"), Read(row, "desc2"));
+                }
+                if (onlyPill)
+                {
+                    if (true.Equals(success.GetValue(null))) Item(9901001, "鸿蒙仙元丹", false);
+                    return;
+                }
+                int current = (int)stamp.GetValue(null);
+                if (current < 0 || !ReferenceEquals(root, published.GetValue(null)) ||
+                    (ReferenceEquals(previous, root) && current == revision)) return;
+                foreach (object definition in (System.Collections.IEnumerable)definitions.GetValue(null))
+                foreach (string kind in new[] { "Technique", "Ability" })
+                {
+                    if (!true.Equals(RegisteredText.Member(definition, kind + "Enabled"))) continue;
+                    int id = (int)RegisteredText.Member(definition, kind + "Id");
+                    string name = (string)RegisteredText.Member(definition, kind + "Name");
+                    string table = kind == "Ability" ? "_skillJsonData" : "StaticSkillJsonData";
+                    for (int level = 1; level <= 5; level++)
+                    {
+                        int key = level == 1 ? id : checked(id * 10 + level);
+                        object row = Row(table, key);
+                        if (row != null && Read(row, "name") == name)
+                            display.RealmRow(table, key, name, Read(row, "descr"), Read(row, "TuJiandescr"));
+                    }
+                    Item(20000000 + id, name, true);
+                    display.RealmCodex(id, RegisteredText.Member(definition, kind + "Description") as string);
+                }
+                previous = root;
+                revision = current;
+            };
+            hooks.Patch(owner, "Void EnsureRegistered()", typeof(RegistrationHooks), postfix: nameof(RealmPublished));
+            hooks.Patch(pill, "Void RegisterRawItem()", typeof(RegistrationHooks), postfix: nameof(PillPublished));
+            RealmPublished();
+            PillPublished();
+        }
+
+        private static void RealmPublished()
+        {
+            try { refreshRealm(false); }
+            catch (Exception) { Plugin.Log.LogWarning("Realm display index unavailable."); }
+        }
+
+        private static void PillPublished()
+        {
+            try { refreshRealm(true); }
+            catch (Exception) { Plugin.Log.LogWarning("Pill display index unavailable."); }
         }
 
         private static PropertyInfo conditionText;
@@ -215,9 +308,12 @@ namespace XianJie.Korean
         {
             try
             {
-                object seid = itemSeid.GetValue(item);
+                bool bag = itemId.DeclaringType.IsInstanceOfType(item);
+                object seid = bag ? itemSeid.GetValue(item) : RegisteredText.Member(item, "Seid");
                 bool custom = seid != null && (bool)hasField.Invoke(seid, new object[] { "Name" });
-                return display.ItemName((int)itemId.GetValue(item), source, custom);
+                int id = bag ? (int)itemId.GetValue(item) :
+                    (int)RegisteredText.Member(item, item.GetType().Name == "PaiMaiShop" ? "ShopId" : "itemID");
+                return display.ItemName(id, source, custom);
             }
             catch (Exception) { return source; }
         }
@@ -233,6 +329,19 @@ namespace XianJie.Korean
             catch (Exception) { return source; }
         }
 
+        private static string CodexField(string source, int id) => display.Codex(id, source);
+
+        private static void CodexList(object __instance, List<Dictionary<int, string>> ___DataList,
+            int ____DataIndex, ref string __0)
+        {
+            if (__instance.GetType().FullName != "YSGame.TuJian.TuJianSSVItem" || ___DataList == null ||
+                ____DataIndex < 0 || ____DataIndex >= ___DataList.Count) return;
+            var row = ___DataList[____DataIndex];
+            if (row == null || row.Count != 1) return;
+            var entry = row.First();
+            if (__0 == entry.Value) __0 = display.Codex(entry.Key, __0);
+        }
+
         private static string Dao(string source)
         {
             try { return display.DaoEffect(source); }
@@ -242,8 +351,10 @@ namespace XianJie.Korean
         // Only a string returned to this specific display method is consumed. No stfld,
         // dictionary write, global getter patch, or interception of Unity Text.text.
         private static IEnumerable<CodeInstruction> DisplayReads(IEnumerable<CodeInstruction> instructions,
-                                                                  MethodBase original)
+                                                                  MethodBase original, ILGenerator generator)
         {
+            var codex = original.DeclaringType.Namespace == "YSGame.TuJian"
+                ? generator.DeclareLocal(typeof(int)) : null;
             var expected = reads[original];
             var names = new HashSet<string>(expected.Select(s => s.TrimStart('!')));
             int seen = 0;
@@ -266,7 +377,22 @@ namespace XianJie.Korean
                     throw new InvalidOperationException("Display read drift: " + original);
                 if (expected[seen++][0] == '!') { yield return code; continue; }
 
-                string helper = key == "BaseItem.GetName" ? nameof(ItemName) :
+                if (key == "Inventory2.GetItemName")
+                {
+                    // Static GetItemName(item, string) honors Seid.Name. Keep its receiver
+                    // below the call result without changing either of the original arguments.
+                    var argument = generator.DeclareLocal(typeof(string));
+                    var save = new CodeInstruction(OpCodes.Stloc, argument);
+                    save.labels.AddRange(code.labels);
+                    code.labels.Clear();
+                    yield return save;
+                    yield return new CodeInstruction(OpCodes.Dup);
+                    yield return new CodeInstruction(OpCodes.Ldloc, argument);
+                    yield return code;
+                    yield return CodeInstruction.Call(typeof(RegistrationHooks), nameof(ItemName));
+                    continue;
+                }
+                string helper = key == "BaseItem.GetName" || key == "item.itemNameCN" || key == "PaiMaiShop.ShopName" ? nameof(ItemName) :
                     key.StartsWith("Skill.", StringComparison.Ordinal) || key.StartsWith("BaseSkill.", StringComparison.Ordinal) ||
                     key.StartsWith("_skillJsonData.", StringComparison.Ordinal) ? nameof(SkillText) :
                     key == "JToken.op_Explicit" ? nameof(Dao) :
@@ -277,6 +403,22 @@ namespace XianJie.Korean
                     key == "RealmLife.Name" || key == "PostHuaShenRealmApi.GetDisplayName" ||
                     key.StartsWith("HighRealmBeast", StringComparison.Ordinal) ||
                     key == "EpochCultivationConcealmentSystem.GetSelectedDisplayName" ? nameof(PanelText) : nameof(View);
+                if (codex != null)
+                {
+                    // Capture the selected dictionary key, not the List<string> level index.
+                    if (key != "ListString")
+                    {
+                        var duplicate = new CodeInstruction(OpCodes.Dup);
+                        duplicate.labels.AddRange(code.labels);
+                        code.labels.Clear();
+                        yield return duplicate;
+                        yield return new CodeInstruction(OpCodes.Stloc, codex);
+                    }
+                    yield return code;
+                    yield return new CodeInstruction(OpCodes.Ldloc, codex);
+                    yield return CodeInstruction.Call(typeof(RegistrationHooks), nameof(CodexField));
+                    continue;
+                }
                 if (helper == nameof(ItemName) || helper == nameof(SkillText))
                 {
                     // Preserve the receiver to reject user-provided names and unrelated skills.

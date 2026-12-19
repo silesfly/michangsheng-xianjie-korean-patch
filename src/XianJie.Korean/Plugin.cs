@@ -6,7 +6,7 @@ using HarmonyLib;
 
 namespace XianJie.Korean
 {
-    [BepInPlugin(GUID, "XianJie Korean", "0.1.0")]
+    [BepInPlugin(GUID, "XianJie Korean", "0.2.0")]
     [BepInDependency("Cadenza.IWOL.EnMod")]
     [BepInDependency("a.mcs.korean.addon")]
     [BepInDependency(Compatibility.CoreId)]
@@ -34,6 +34,9 @@ namespace XianJie.Korean
                 StoryHooks.Install(hooks);
                 SaveDisplayHooks.Install(hooks);
                 RegistrationHooks.Install(hooks);
+                TaskHooks.Install(hooks);
+                WorldUiHooks.Install(hooks);
+                AssetHooks.Install(hooks, folder);
                 Logger.LogInfo("Verified display hooks installed. No shared dictionary merge.");
             }
             catch (Exception ex)

@@ -1,8 +1,10 @@
 """A7 fail-closed QA. Structural mode is for writers, never a release switch."""
 from collections import Counter
+from pathlib import Path
 import re
+import zlib
 
-from extract import DEFAULT_DATA, LEDGER, LOC, LOCK, data_parser, digest, extract, read
+from extract import DEFAULT_DATA, LEDGER, LOC, LOCK, ROOT, data_parser, digest, extract, read
 from generate import BATCHES, PROTECTED, factor
 
 CJK = re.compile(r"[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f\U00020000-\U000323af]")
@@ -14,8 +16,72 @@ NUMBER = re.compile(r"(?P<value>[+\-−*×÷±]?\d+(?:[.,]\d+)*[%％‰]?)(?P<un
 RANGE = re.compile(r"(?<=\d)(?:~|～|–|—|至|到|\.\.)(?=\d)")
 RICH = re.compile(r"<(/?)([A-Za-z][\w-]*)(?:[ =][^<>]*)?>")
 LINK_LABEL = re.compile(r"(?<=<hy t=)[^\s>]+(?= l=)")
+LOCAL_MAP_NAMES = ("frost-trading-hall-v1.png", "immortal-moon-market-v1.png",
+                   "spirit-artisan-bazaar-v1.png")
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 PACKAGE_FILES = {"plugins/XianJie.Korean.dll",
-                 *("plugins/XianJie.Korean/" + x for x in ("catalog.ko.json", "templates.ko.json", "compatibility.json"))}
+                 *("plugins/XianJie.Korean/" + x for x in ("catalog.ko.json", "templates.ko.json", "compatibility.json")),
+                 *("plugins/XianJie.Korean/assets/local-maps/" + x for x in LOCAL_MAP_NAMES)}
+
+
+def local_map_dir():
+    return ROOT / "assets/localized/local-maps"
+
+
+def png_size(data, name="PNG"):
+    if not data:
+        raise ValueError("empty local map: " + name)
+    if data[:8] != PNG_SIGNATURE:
+        raise ValueError("invalid PNG signature: " + name)
+    if len(data) < 24 or data[12:16] != b"IHDR":
+        raise ValueError("missing PNG IHDR: " + name)
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    if (width, height) != (1280, 720):
+        raise ValueError("unexpected local map size: %s %dx%d" % (name, width, height))
+    # Same pinned format as the offline Unity probe: RGB8, no interlacing.
+    if data[8:12] != b"\0\0\0\r" or data[24:29] != b"\x08\x02\0\0\0":
+        raise ValueError("unsupported PNG IHDR: " + name)
+    offset, payload, closed = 8, bytearray(), False
+    while offset + 12 <= len(data):
+        end = offset + 8 + int.from_bytes(data[offset:offset + 4], "big")
+        kind = data[offset + 4:offset + 8]
+        if end + 4 > len(data) or zlib.crc32(data[offset + 4:end]) != int.from_bytes(data[end:end + 4], "big"):
+            raise ValueError("invalid PNG chunk or CRC: " + name)
+        if kind == b"IDAT":
+            if closed:
+                raise ValueError("non-contiguous PNG IDAT: " + name)
+            payload.extend(data[offset + 8:end])
+        elif kind == b"IEND":
+            if end != offset + 8 or end + 4 != len(data) or not payload:
+                raise ValueError("invalid PNG end: " + name)
+            break
+        elif offset != 8:
+            if not kind[0] & 32 and (kind != b"PLTE" or payload):
+                raise ValueError("unexpected critical PNG chunk: " + name)
+            closed = bool(payload)
+        offset = end + 4
+    else:
+        raise ValueError("missing PNG IEND: " + name)
+    stride = 1 + width * 3
+    decoder = zlib.decompressobj()
+    try:
+        pixels = decoder.decompress(payload, stride * height + 1)
+    except zlib.error as exc:
+        raise ValueError("corrupt PNG IDAT: " + name) from exc
+    if (not decoder.eof or decoder.unused_data or len(pixels) != stride * height
+            or any(f > 4 for f in pixels[::stride])):
+        raise ValueError("invalid PNG scanlines: " + name)
+    return width, height
+
+
+def check_local_maps(directory=None):
+    directory = local_map_dir() if directory is None else Path(directory)
+    for name in LOCAL_MAP_NAMES:
+        path = directory / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("missing local map: " + name)
+        png_size(path.read_bytes(), name)
 
 
 def tokens(value):
@@ -93,12 +159,23 @@ def check_record(row, expected, policy, structural):
         return False
     if structural and ko == "":
         return False
+    if not structural and row.get("status") != "reviewed":
+        raise ValueError("unreviewed")
     check_pair(row["zh"], ko)
     if not structural:
-        if row.get("status") != "reviewed":
-            raise ValueError("unreviewed")
-        if row["context"] == "dll.literal" and row.get("callsite") not in policy.get("verifiedCallsites", {}).get(row["source_sha256"], []):
-            raise ValueError("unverified DLL display site")
+        callsite = row.get("callsite")
+        sha = row["source_sha256"]
+        if sha in policy.get("nonDisplay", {}):
+            raise ValueError("non-display DLL translation")
+        if row["context"] == "dll.literal":
+            if callsite not in policy.get("verifiedCallsites", {}).get(sha, []):
+                raise ValueError("unverified DLL display site")
+        elif row["context"] in ("dll.ui", "dll.message"):
+            if callsite not in policy.get("uiCallsites", {}).get(sha, []):
+                raise ValueError("unverified DLL UI site")
+        elif row["context"] == "dll.dynamic":
+            if callsite not in policy.get("dynamicCallsites", {}).get(sha, []):
+                raise ValueError("unverified DLL dynamic site")
     return True
 
 
@@ -124,6 +201,7 @@ def context_splits(loc, ledger, policy, structural):
 
 
 def validate(ledger, *, structural=False, loc=LOC, data=DEFAULT_DATA):
+    check_local_maps()
     if ledger != extract(data):
         raise ValueError("ledger differs from pinned source")
     policy = read(loc / "exclusions.json")
@@ -140,6 +218,8 @@ def validate(ledger, *, structural=False, loc=LOC, data=DEFAULT_DATA):
             raise ValueError("workbatch inventory changed: " + name)
         for reference in expected_rows:
             row = by_key[reference["key"]]
+            if name == BATCHES[-1] and row.get("status") == "excluded":
+                raise ValueError("display DLL row marked excluded")
             try:
                 if check_record(row, reference, policy, structural):
                     catalog.append(row)
@@ -174,6 +254,16 @@ def check_tree(root):
     actual = {p.relative_to(root).as_posix() for p in all_paths if not p.is_dir()}
     if actual != PACKAGE_FILES:
         raise ValueError("foreign or missing package file")
+    maps = root / "plugins/XianJie.Korean/assets/local-maps"
+    for name in LOCAL_MAP_NAMES:
+        packaged = maps / name
+        if packaged.is_symlink() or not packaged.is_file():
+            raise ValueError("missing packaged local map: " + name)
+        data = packaged.read_bytes()
+        source = local_map_dir() / name
+        if source.is_symlink() or not source.is_file() or data != source.read_bytes():
+            raise ValueError("packaged local map differs from source: " + name)
+        png_size(data, name)
     if read(root / "plugins/XianJie.Korean/compatibility.json") != read(LOCK):
         raise ValueError("compatibility manifest drift")
     for file in PACKAGE_FILES:

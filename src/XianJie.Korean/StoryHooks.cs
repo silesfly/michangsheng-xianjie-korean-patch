@@ -38,8 +38,8 @@ namespace XianJie.Korean
 
         private static void BeforePages(ref string __0, ref string __1)
         {
+            __1 = TemplateFormatter.Information(__0, PresentationHooks.Context(__1, "story.info"), __1, Plugin.Show);
             __0 = Plugin.Show(PresentationHooks.Context(__0, "story.info"), __0);
-            __1 = TemplateFormatter.Lines(PresentationHooks.Context(__1, "story.info"), __1);
         }
 
         private static void Mainline(string __0, ref string __result)
@@ -53,7 +53,10 @@ namespace XianJie.Korean
         {
             object copy = Clone.Invoke(original, null);
             string source = (string)field.GetValue(original);
-            field.SetValue(copy, field == lineText ? TemplateFormatter.Lines(context, source) : Plugin.Show(context, source));
+            field.SetValue(copy, field == lineText ? TemplateFormatter.Lines(context, source) :
+                field == choiceText && (source.StartsWith("功法·", StringComparison.Ordinal) ||
+                    source.StartsWith("神通·", StringComparison.Ordinal)) ? DynamicTextTranslator.Show(context, source) :
+                Plugin.Show(context, source));
             return copy;
         }
 

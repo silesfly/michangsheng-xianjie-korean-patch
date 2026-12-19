@@ -32,11 +32,41 @@ namespace XianJie.Korean
         // Process whole statements before pagination; never match the tail of a page or a name substring.
         internal static string Lines(string context, string source)
         {
-            string full = Plugin.Show(context, source);
+            return Information(null, context, source, Plugin.Show);
+        }
+
+        internal static string Information(string title, string context, string source, Func<string,string,string> lookup)
+        {
+            // ImmortalPlayerSect.Show repeats the user name on the residence line. Never
+            // pass either slot (or the composite message containing them) to a dictionary.
+            if (title == "宗门事务" && source != null)
+            {
+                int home = source.IndexOf("\n驻地：", StringComparison.Ordinal);
+                int owner = source.IndexOf("\n宗主：", StringComparison.Ordinal);
+                if (home > 0 && owner > home)
+                {
+                    string[] info = source.Split('\n');
+                    const string arrow = " → ";
+                    string suffix = arrow + info[0];
+                    if (info[1].StartsWith("驻地：", StringComparison.Ordinal) &&
+                        info[1].EndsWith(suffix, StringComparison.Ordinal))
+                    {
+                        string node = info[1].Substring(3, info[1].Length - 3 - suffix.Length);
+                        string[] path = node.Split(new[] { arrow }, StringSplitOptions.None);
+                        for (int i = 0; i < path.Length; i++)
+                            path[i] = lookup(context, path[i]);
+                        info[1] = "주둔지：" + string.Join(arrow, path) + suffix;
+                    }
+                    for (int i = 2; i < info.Length; i++)
+                        info[i] = lookup(context, info[i]);
+                    return string.Join("\n", info);
+                }
+            }
+            string full = lookup(context, source);
             if (source == null || source != full || !source.Contains("\n")) return full;
             string[] lines = source.Split('\n');
             for (int i = 0; i < lines.Length; i++)
-                lines[i] = Plugin.Show(context, lines[i]);
+                lines[i] = lookup(context, lines[i]);
             return string.Join("\n", lines);
         }
     }

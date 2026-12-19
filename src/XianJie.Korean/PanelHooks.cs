@@ -49,7 +49,10 @@ namespace XianJie.Korean
             // retain the originals, even when the label doubles as part of a control name.
             const string factory = "Text CreateText(Transform,String,String,Int32,FontStyle,Vector2,Vector2,Color,TextAnchor)";
             hooks.Patch(hooks.World("ChaosDaoZuLegacyChoiceController"), factory, self, prefix: nameof(Label));
+            hooks.Patch(hooks.World("ChaosDaoZuLegacyChoiceController"), "Void Show()", self, postfix: nameof(ChoiceTree));
+            hooks.Patch(hooks.World("CultivationConcealmentController"), "Void Refresh()", self, postfix: nameof(RealmTree));
             var dungeon = hooks.World("HighRealmBeastDungeonController");
+            hooks.Patch(dungeon, "Void Refresh()", self, postfix: nameof(DungeonTree));
             hooks.Patch(dungeon, factory, self, prefix: nameof(BeastLabel));
             hooks.Patch(dungeon, "Void EnsureUi()", self, postfix: nameof(BeastViewport));
             hooks.Patch(dungeon, "Void CreateBeastCard(Transform,HighRealmBeastDefinition,Vector2)",
@@ -71,11 +74,19 @@ namespace XianJie.Korean
                 postfix: nameof(ReturnTitle));
         }
 
-        private static void Label(ref string __2) => __2 = Plugin.Show("panel", __2);
+        private static void Label(ref string __2) => __2 = DynamicTextTranslator.Show("panel", __2);
         private static void EntryState(ref string __0) => __0 = Plugin.Show("panel", __0);
+
+        private static void ChoiceTree(GameObject ____uiRoot) =>
+            UiTreeLocalizer.Scan(____uiRoot, "XianTi_ChaosDaoZuLegacyChoiceCanvas");
+        private static void RealmTree(GameObject ____root) =>
+            UiTreeLocalizer.Scan(____root, "XianTi_CultivationConcealmentCanvas");
+        private static void DungeonTree(GameObject ____root) =>
+            UiTreeLocalizer.Scan(____root, "XianTi_HighRealmBeastDungeonCanvas");
 
         private static void BeastLabel(string __1, ref string __2, ref int __3, ref UnityEngine.Vector2 __5)
         {
+            if (__1 == "Placeholder") return;
             // Only the empty header placeholder, not cards (15pt) or the shop search input.
             // The stock card grid obscures the lower half of this 58-unit label at y=286.
             if (__1 == "Description" && string.IsNullOrEmpty(__2) && __3 == 19 && __5.y == 286f)
@@ -239,7 +250,7 @@ namespace XianJie.Korean
 
         private static void AbilityLabel(string __1, ref string __2)
         {
-            if (__1 != "Label" && __1 != "Text" && __1 != "Empty") Label(ref __2);
+            if (__1 != "Placeholder" && __1 != "Label" && __1 != "Text" && __1 != "Empty") Label(ref __2);
         }
 
         private static void AbilityButton(string __1, ref string __2)

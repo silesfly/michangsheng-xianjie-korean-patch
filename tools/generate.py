@@ -8,6 +8,7 @@ from extract import LEDGER, LOC, data_parser, digest, dump, parse_base, protect_
 BATCHES = (
     "01_realms_ui_upperdao", "02_world_maps_sects", "03_items_alchemy_craft", "04_npcs_residents",
     "05_mainline_spirit", "06_mainline_immortal", "07_sideline_storypacks", "08_dll_ui_misc",
+    "09_v020_missing_ui",
 )
 FAMILIES = ("ImmortalLegacy", "NativeSkillGrowth", "NativeTechniqueGrowth")
 PLACEHOLDER = r"\{\{[^{}]+\}\}|\{[^{}]*\}|（[a-zA-Z_]+\）|％[ds]|%(?:\d+\$)?[dsf]|\$\w+"
@@ -51,11 +52,29 @@ def batch(domain):
     return 0
 
 
+def batch_index(row):
+    override = row.get("batch")
+    if override is not None:
+        index = int(override) - 1
+        if not 0 <= index < len(BATCHES):
+            raise ValueError("Unknown workbatch override: " + str(override))
+        return index
+    return batch(row["domain"])
+
+
 def workitem(row):
     notes = []
     if row["conflict"]:
         notes.append("기존 번역 충돌: glossary.exceptions 문맥 확인")
-    if row["group"] == "dll":
+    if row.get("origin") == "restored":
+        notes.append(f"v0.2.0 오제외 복원: {row.get('category', '')}")
+        notes.append("표시 호출점 근거: " + str(row.get("callsite", "")))
+        notes.append(f"출처: {row.get('file', '')} ({row['key'].split('.')[1]})")
+    elif row.get("origin") == "dynamic":
+        notes.append("v0.2.0 DLL 동적 표시 조각 추가 추출 (기존 기반 사전 단독 커버)")
+        notes.append(f"출처: {row.get('file', '')} ({row['key'].split('.')[1]})")
+        notes.append("표시 호출점 근거: " + row["callsite"])
+    elif row["group"] == "dll":
         notes.append("진단·로그: 배포 금지" if row["context"] == "dll.diagnostic" else "표시 호출점 검증 전 배포 금지")
     if row["field"] == "button":
         notes.append("결말 버튼 표시 전용, 원문 키 불변")
@@ -151,13 +170,16 @@ def factor(ledger, data, loc=LOC):
     for row in ledger["rows"]:
         zh = row["zh"]
         if zh not in generated:
-            batches[batch(row["domain"])].append(workitem(row))
+            if row.get("origin") == "nonDisplay":
+                pending[zh] = row["key"]
+                continue
+            batches[batch_index(row)].append(workitem(row))
             pending[zh] = row["key"]
             continue
         ko, rule, kind = generated[zh]
         preview.append(dict(source_sha256=row["source_sha256"], context=row["context"], ko=ko,
                             rule=rule, kind=kind, status="draft" if ko else "pending-rule"))
-    if sizes(pending) != [7203, 123578] or len(preview) != len(generated):
+    if sizes(pending) != [7412, 123984] or len(preview) != len(generated):
         raise ValueError("Incomplete partition")
     # Approval is bound to the entire checked draft, including source hashes, contexts
     # and composition output. Never carry it across a changed rule, term or inventory.

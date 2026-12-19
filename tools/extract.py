@@ -27,7 +27,7 @@ EXPECTED = {
     "display": [22838, 423039], "display_missing": [19601, 401884],
     "config": [9713, 219105], "story": [1818, 37604],
     "embedded": [6039, 122723], "dll": [2031, 22452],
-    "conflicts": [14, 85], "review": [19615, 401969],
+    "conflicts": [14, 85], "review": [19824, 402375],
     "story_counts": [19, 79, 103, 14, 76, 8, 23, 14, 2, 7, 23],
 }
 
@@ -192,6 +192,7 @@ def extract(data, *, candidate=False):
     if not candidate and any(release[k] != lock[k] for k in ("coreVersion", "worldVersion", "edition")):
         raise ValueError("Unsupported release")
     base, base_counts = parse_base(data / "raw_koreapatch")
+    restored, retained = policy.get("restored", {}), policy.get("retained", {})
     skip = {k.casefold() for k in policy["metadata"] + policy["forbidden"]}
     docs = {key: read(mod / "StoryPacks" / key) for key in STORIES}
     if not docs[STORIES[-1]]["Enabled"]:
@@ -205,6 +206,13 @@ def extract(data, *, candidate=False):
     if len(groups["config"]) != 14 and not candidate:
         raise ValueError("Changed config set")
     files, rows, active, displayed = {}, {}, set(), set()
+    non_display = policy["nonDisplay"]
+    dynamic = policy["dynamicCallsites"]
+    if (set(non_display) & (set(restored) | set(retained) | set(dynamic) |
+                            set(policy["verifiedCallsites"]) | set(policy["uiCallsites"]))):
+        raise ValueError("Non-display DLL site approved")
+    seen_restored, seen_retained = {}, {}
+    seen_excluded, seen_dynamic = set(), set()
     stats = {"base": base_counts, "story_counts": story_counts(docs)}
     pins = {lock[k]["file"]: lock[k] for k in ("manifest", "core", "world")}
 
@@ -255,23 +263,53 @@ def extract(data, *, candidate=False):
                 if zh not in base and zh not in displayed:
                     new.add(zh)
                 displayed.add(zh)
-                if zh in base and len(base[zh]) == 1:
+                if zh in base and len(base[zh]) == 1 and group != "dll":
                     continue
                 h = digest(zh)
                 field = path[-1]
                 if group == "dll":
-                    context = "dll.literal"
-                    if re.search(policy["diagnosticPattern"], zh) or any(k in zh for k in policy["save"]):
+                    if h in restored:
+                        context = restored[h]["context"]
+                    elif zh in base and len(base[zh]) == 1:
+                        context = "dll.dynamic"
+                    elif re.search(policy["diagnosticPattern"], zh) or any(k in zh for k in policy["save"]):
                         context = "dll.diagnostic"
+                    else:
+                        context = "dll.literal"
                 else:
                     context = context_for(domain, field)
                 entity = ".".join((domain, *path))
                 key = entity + ("." + h[:12] if any(":" in p for p in path) or group == "dll" else "")
                 row = rows.setdefault(zh, dict(key=key, entity=entity, context=context, source_sha256=h,
                     zh=zh, group=group, domain=domain, field=field, file=rel,
-                    conflict=zh in base, aliases=[]))
+                    conflict=len(base.get(zh, ())) > 1, aliases=[]))
                 if row["key"] != key:
                     row["aliases"].append([key, context])
+                # Comparison needs actual heap keys and contexts, not approval metadata
+                # (offsets, callsites and exclusion reasons) pinned to the shipped DLLs.
+                if group == "dll" and not candidate:
+                    if h in restored:
+                        if row["group"] != "dll" or context != restored[h]["context"]:
+                            raise ValueError("Restored DLL context drift: " + rel + " " + h)
+                        row.update(context=context, origin="restored", batch=9,
+                                   category=restored[h]["category"], callsite=restored[h]["callsite"])
+                        seen_restored[h] = row
+                    elif h in non_display:
+                        entry = non_display[h]
+                        if row["key"] != entry["key"] or context != entry["context"] or not entry["reason"]:
+                            raise ValueError("Non-display DLL drift: " + h)
+                        row.update(origin="nonDisplay", category=entry["reason"])
+                        seen_excluded.add(h)
+                    elif context == "dll.dynamic":
+                        row.update(origin="dynamic", batch=9, category="dynamic", callsite=dynamic[h][0])
+                        seen_dynamic.add(h)
+                    elif h in retained:
+                        if row["group"] != "dll" or context != retained[h]["context"]:
+                            raise ValueError("Retained DLL context drift: " + rel + " " + h)
+                        row.update(context=context, origin="retained", category=retained[h]["reason"])
+                        seen_retained[h] = row
+                    elif context == "dll.diagnostic":
+                        raise ValueError("Unclassified DLL diagnostic: " + rel + " " + h)
         stats[group] = sizes(new)
     stats.update(active=sizes(active), active_missing=sizes(active - base.keys()),
                  display=sizes(displayed), display_missing=sizes(displayed - base.keys()),
@@ -282,6 +320,12 @@ def extract(data, *, candidate=False):
             raise ValueError(f"A1 mismatch (actual, expected): {problems}")
         if {s for s, r in rows.items() if r["conflict"]} != set(read(LOC / "glossary.json")["exceptions"]):
             raise ValueError("Base dictionary conflicts changed")
+        if seen_excluded != set(non_display) or seen_dynamic != set(dynamic):
+            raise ValueError("DLL site inventory drift")
+        if set(seen_restored) != set(restored):
+            raise ValueError("Restored DLL exclusions drift")
+        if set(seen_retained) != set(retained):
+            raise ValueError("Retained DLL exclusions drift")
     return {"candidate": candidate, "files": files, "stats": stats, "rows": list(rows.values())}
 
 

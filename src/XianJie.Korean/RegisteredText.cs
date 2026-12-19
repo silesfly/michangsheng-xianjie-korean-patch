@@ -14,6 +14,10 @@ namespace XianJie.Korean
         private readonly HashSet<string> sources = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> attacks = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly Dictionary<int, string> names = new Dictionary<int, string>();
+        private readonly Dictionary<int, Dictionary<string, string>> realm = new Dictionary<int, Dictionary<string, string>>();
+        private readonly Dictionary<int, HashSet<string>> codexFields = new Dictionary<int, HashSet<string>>();
+        private readonly Dictionary<int, int> bookByRow = new Dictionary<int, int>();
+        private readonly Dictionary<string, string> renderedRealm = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly HashSet<int> skills = new HashSet<int>();
         private readonly HashSet<string> effects = new HashSet<string>(StringComparer.Ordinal);
 
@@ -42,12 +46,16 @@ namespace XianJie.Korean
         // Read only the indicated tables and scalar fields via their existing read-only accessors.
         internal static object Member(object row, string key)
         {
+            if (row == null) return null;
             var type = row.GetType();
             var field = type.GetField(key, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
             if (field != null) return field.GetValue(row);
             if (row is IDictionary table) return table[key];
             return type.GetProperty("Item", new[] { typeof(string) })?.GetValue(row, new object[] { key });
         }
+
+        internal static string Raw(object row, string key) =>
+            Member(Member(row, key), "str") as string;
 
         private static IEnumerable<object> Values(object rows)
         {
@@ -59,6 +67,62 @@ namespace XianJie.Korean
                     yield return property.GetType().GetProperty("Value").GetValue(property);
             }
             else foreach (object row in (IEnumerable)rows) yield return row;
+        }
+
+        // The caller passes only built-in Definitions, never AllDefinitions (includes Personal).
+        internal void RealmRow(string table, int id, string name, string desc, string codex)
+        {
+            if (id <= 0 || string.IsNullOrWhiteSpace(name)) return;
+            lock (sources)
+            {
+                bool item = table == "item";
+                if (item) names[id] = name;
+                else skills.Add(id);
+                var fields = new Dictionary<string, string> {
+                    ["name"] = name, [item ? "desc" : "descr"] = desc,
+                    [item ? "desc2" : "TuJiandescr"] = codex
+                };
+                realm[id] = fields;
+                foreach (string source in fields.Values)
+                {
+                    if (string.IsNullOrEmpty(source) || long.TryParse(source, out _)) continue;
+                    string ko = catalog.Registered(source);
+                    if (ko == source) ko = DynamicTextTranslator.Realm(source, catalog.Translate);
+                    if (ko != source) renderedRealm[source] = ko;
+                }
+            }
+        }
+
+        internal void RealmCodex(int id, string description)
+        {
+            lock (sources)
+            {
+                var allowed = new HashSet<string>(StringComparer.Ordinal);
+                for (int level = 1; level <= 5; level++)
+                {
+                    int key = level == 1 ? id : checked(id * 10 + level);
+                    if (!realm.TryGetValue(key, out var row)) continue;
+                    allowed.UnionWith(row.Values);
+                    bookByRow[key] = 20000000 + id;
+                }
+                if (allowed.Count == 0) return;
+                if (!string.IsNullOrEmpty(description))
+                {
+                    allowed.Add(description);
+                    renderedRealm[description] = catalog.Translate("RealmTechniques.description", description);
+                }
+                codexFields[id] = allowed;
+            }
+        }
+
+        internal string Codex(int id, string source)
+        {
+            lock (sources)
+            {
+                if (codexFields.TryGetValue(id, out var allowed))
+                    return allowed.Contains(source) ? View(source) : source;
+                return skills.Contains(id) && !realm.ContainsKey(id) ? View(source) : source;
+            }
         }
 
         internal void Technique(int id, string source)
@@ -157,6 +221,7 @@ namespace XianJie.Korean
             if (string.IsNullOrEmpty(source)) return source;
             lock (sources)
             {
+                if (renderedRealm.TryGetValue(source, out var localized)) return localized;
                 string ko = sources.Contains(source) ? catalog.Registered(source) : source;
                 if (!attacks.TryGetValue(source, out string rendered)) return ko;
                 return rendered != null && (ko == source || ko == rendered) ? rendered : source;
@@ -171,7 +236,16 @@ namespace XianJie.Korean
 
         internal string Skill(int id, string source)
         {
-            lock (sources) return skills.Contains(id) ? View(source) : source;
+            lock (sources)
+            {
+                if (!skills.Contains(id)) return source;
+                if (realm.TryGetValue(id, out var fields) && !fields.ContainsValue(source))
+                {
+                    if (!bookByRow.TryGetValue(id, out int book) || !realm.TryGetValue(book, out var item) ||
+                        item["desc2"] != source) return source;
+                }
+                return View(source);
+            }
         }
 
         internal string DaoType(string source)
