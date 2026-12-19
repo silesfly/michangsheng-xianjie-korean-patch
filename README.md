@@ -1,8 +1,10 @@
 # 멱장생: 선계 한국어 애드온
 
-**0.1.0 릴리스 후보(RC) · 미공개** — 《멱장생》(Steam `1189490`)의 선계 모드에 한국어 표시를 추가하는 BepInEx 플러그인이다. 기존 한글패치 사전·설정·세이브를 수정하지 않는다. 오프라인 검증을 통과한 카탈로그는 일반 6,545건과 템플릿 12,412건이다.
+**0.1.0 릴리스 후보(RC) · 미공개** — 《멱장생》(Steam `1189490`)의 선계 모드에 한국어 표시를 추가하는 BepInEx 플러그인이다. 애드온은 기존 한글패치 사전·설정·세이브에 번역을 쓰지 않는다. 오프라인 검증을 통과한 카탈로그는 일반 6,545건과 템플릿 12,412건이다.
 
-**NOT_RUN: in-game live test** — 실제 게임에서 설치·표시·호환성·제거를 확인하지 않았다. 카탈로그 조회 건수는 게임에서 번역되는 화면 수가 아니다. 첫 독립 검토의 수정 요청 8건을 반영했다. 재승인과 실게임 검증 전에는 공개하지 않는다. 아직 이 애드온의 Workshop ID나 구독 링크는 없다.
+**Windows 실게임에서 설치·일부 화면·저장/로드·제거 후 재시작을 확인했다.** 카탈로그 조회 수는 번역된 화면 수가 아니다. 전체 진행 검증, 독립 재검토와 배포 권리 확인이 남아 있다. Workshop에 업로드하지 않았으며 이 애드온의 ID나 구독 링크도 없다.
+
+> **실행 전 게임을 종료하고 `MCSSave` 전체를 별도 위치에 백업한다.** 테스트는 복사본으로 진행한다. 애드온을 뺀 대조군에서도 본편이 불러오기만으로 NPC 외형·소지품 파일을 다시 썼다. 애드온 제거는 저장본을 이전 상태로 되돌리지 않는다.
 
 ## 설치와 확인 (승인된 Windows 테스트 환경)
 
@@ -27,12 +29,26 @@
            └── compatibility.json
    ```
 
-3. Steam에서 실행한다. `steamapps\workshop\content\1189490\2824349934\BepInEx\LogOutput.log`의 **이번 실행 기록**에서 `Verified display hooks installed`를 확인한다. `Unsupported installation`이면 원래 UI를 유지한다. `Korean base not active`이면 기존 한국어 사전 조회가 꺼져 전승명·설명이 원문으로 남을 수 있다. 필수 구독과 [지원 지문](manifests/supported-versions.json)을 먼저 확인한다.
+3. Steam에서 실행한다. `steamapps\workshop\content\1189490\2824349934\BepInEx\LogOutput.log`의 **이번 실행 기록**에서 다음 두 줄과 `Chainloader startup complete`를 확인한다. 첫 줄의 괄호는 신식 확인 출처이며 아래는 실제 테스트 환경의 예다.
+
+   ```text
+   Korean base verified: 功法→공법, 悟道→오도, 神识→신식 (KoreanFixes_Scan.txt).
+   Verified display hooks installed. No shared dictionary merge.
+   ```
+
+   `Unsupported installation`이면 원래 UI를 유지한다. `Korean base not active`이면 기존 한국어 사전 조회가 꺼져 전승명·설명이 원문으로 남을 수 있다. 필수 구독과 [지원 지문](manifests/supported-versions.json)을 먼저 확인한다.
 4. 제거 시험은 게임 종료 후 **이 애드온 폴더만** 로더의 검색 경로 밖으로 옮기고 재시작한다. 향후 구독판 전환 시에도 로컬판을 중복 로드하지 않는다.
+
+### 실게임에서 확인한 범위
+
+- Steam 본편 `1.0.042`(빌드 `14198577`), 기존 네 구독, 로컬 애드온, 1280×720에서 시험했다. **현재 후보(p7)**에서 이전 수동 저장의 복제본을 열었다. 저장·설정 화면의 ‘제목으로 돌아가기’가 한 줄로 들어가고, 창을 닫았다 다시 열어도 크기와 좌우 여백이 유지된다. 이 버튼의 한국어 라벨만 실행 중에 맞춘다. 기존 한패 파일과 번역 문구는 바꾸지 않는다.
+- p7에서 수명 11.67억·신식 15.92만·수련 속도 4.35만/월을 확인했다. 대도본원은 선계 원래의 두 줄 표시를 유지한다. 긴 숫자는 작지만 이 해상도에서 좌우로 넘치지 않았다. 태허수연은 한 화면에 네 줄이 보이며 휠을 굴리면 마지막 여섯째 줄까지 볼 수 있다. 드래그 경계와 점수 상점의 쪽 이동·복귀는 p5에서 확인했다. 구매·도전은 실행하지 않았다.
+- 이전 후보(p4)에서 기존 저장과 새 수동 저장을 모두 다시 열고, 혼돈도조 초기·대도본원·수위 단위, 시간·공간·윤회 오도 탭과 첫 노드의 설명·습득 조건, 법칙·수위 은닉 창을 확인했다. 새 캐릭터 생성·혼돈도조 선택·금단·화신 선택과 튜토리얼 전투 승리는 p3에서 확인했다. 전투 중 저장은 거부됐고 승리 후 중국어 업적 알림이 나타났다.
+- p4의 6개 슬롯에 나누어 넣은 별도 복제본으로 1~27단계 **목록 표시**와 빈 슬롯을 확인했다. 모든 경지를 실제로 돌파하거나 각 복제본으로 플레이한 것은 아니다. p4 제거 후 재실행하자 본편 한패는 유지되고 선계 경지·HUD·던전이 원문으로 돌아왔다. p5~p7도 시험 후 제거했으나 제거 대조 실행을 반복하지는 않았다.
 
 ### 지원 범위와 한계
 
-- 선계 플러그인 버전 `1.50.3 / 2.58.2`와 CLR 어셈블리 버전 `1.49.2.0 / 2.57.1.0`을 구분한다. 매니페스트·선계 DLL과 본편 `Assembly-CSharp.dll`의 SHA-256·MVID, 대상 시그니처를 검사한다. 애드온 자체는 Next를 요구하지 않는다. EN의 Next 메타데이터가 구독 환경에 주는 영향은 미확인이다.
+- 선계 플러그인 버전 `1.50.3 / 2.58.2`와 CLR 어셈블리 버전 `1.49.2.0 / 2.57.1.0`을 구분한다. 매니페스트·선계 DLL과 본편 `Assembly-CSharp.dll`의 SHA-256·MVID, 대상 시그니처를 검사한다. 애드온 자체는 Next를 요구하지 않는다. 기존 설치에서는 Next 없이 실행됐지만 EN의 Next 메타데이터가 신규 구독에 주는 영향은 미확인이다.
 - 기존 한국어 경로와 공법·오도·신식 값을 확인한다. EN 0.5가 신식 키를 누락할 때만 설치본의 스캔 키로 보완한다. 공유 사전 병합이나 `Populate` 강제 호출은 하지 않는다.
 - 대화와 선택지는 표시용 복사본을 사용하고 분기 키와 실행 동작을 보존한다. 화자 `ui_041`은 원문으로 NPC·초상화를 찾은 뒤 이름표에만 ‘심청화’로 표시한다. 정보창은 분할 전 번역하고 이미 나뉜 페이지를 재조회하지 않는다. 돌파 버튼은 오브젝트 이름 대신 라벨 값만 바꾼다.
 - 전승·제작·성장·오도는 등록 결과에서 표시용 문자열과 ID만 색인한다. 툴팁·슬롯·도감·전투·돌파 등 지정한 UI에서 원문을 읽을 때만 조합식을 적용한다. 등록을 강제하거나 DB·저장 데이터에 번역을 쓰지 않는다. `Display index unavailable`이 기록되면 해당 경로의 등록 여부를 확인한다.
@@ -41,15 +57,18 @@
 
 ## 오프라인 빌드와 검증
 
-Linux 저장소 루트에서 Bash, `uv` 오프라인 캐시(Python 3.14.8, [dnfile](https://github.com/malwarefrank/dnfile) 0.18.0/MIT), .NET SDK 8.0.428 및 로컬 NuGet `net472` 참조 팩 1.0.3을 사용했다. `XJ_DATA`에는 승인된 `raw_mod`(config·StoryPacks·embedded_resources·plugins·release-manifest.json), `raw_koreapatch`, `raw_bepinex`, `raw_xunity_en` 스냅샷이 필요하다. HookProbe에는 별도 본편 스냅샷의 `Assembly-CSharp.dll`도 필요하다. 라이브러리와 검사 입력은 로컬 참조만 하며 배포하지 않는다.
+Linux 저장소 루트에서 Bash, `uv` 오프라인 캐시(Python 3.14.8, [dnfile](https://github.com/malwarefrank/dnfile) 0.18.0/MIT), .NET SDK 8.0.428 및 로컬 NuGet `net472` 참조 팩 1.0.3을 사용했다. `XJ_DATA`에는 승인된 `raw_mod`(config·StoryPacks·embedded_resources·plugins·release-manifest.json), `raw_koreapatch`, `raw_bepinex`, `raw_xunity_en` 스냅샷이 필요하다. 실게임 후보를 재현하려면 같은 버전 본편의 `觅长生_Data/Managed` 전체 사본이 필요하다. 라이브러리와 검사 입력은 로컬 참조만 하며 배포하지 않는다.
 
 **Git 사본만으로는 RC를 재현할 수 없다.** 검수된 `localization/workbatches/*.json` 8개는 비공개 입력이다. `generate.py`는 일반 번역이 비어 있는 작업 배치를 만들므로 기존 배치를 대체하면 안 된다. 아래 명령은 새 임시 폴더에 생성하고, 비공개 원장·템플릿은 없을 때만 설치한다. 기존 파일과 다르면 검토가 필요하다.
 
 ```bash
 set -euo pipefail
 export XJ_DATA="${XJ_DATA:-$HOME/workspace/무협위키/.local/graph/michangsheng-xianjie-data}"
-export XJ_GAME="${XJ_GAME:-$XJ_DATA/../michangsheng-data/raw/Managed/Assembly-CSharp.dll}"
-test -f "$XJ_GAME"
+export XJ_MANAGED="${XJ_MANAGED:?본편 Managed 전체 사본의 절대 경로를 지정하세요}"
+export XJ_GAME="$XJ_MANAGED/Assembly-CSharp.dll"
+for dll in Assembly-CSharp UnityEngine UnityEngine.CoreModule; do
+  test -f "$XJ_MANAGED/$dll.dll"
+done
 export PYTHONDONTWRITEBYTECODE=1
 export BUILD="$(mktemp -d "${TMPDIR:?}/xjko.XXXXXXXX")"
 mkdir -p .local
@@ -71,7 +90,8 @@ uv run --offline --with dnfile python tools/validate.py
 ```bash
 dotnet build src/XianJie.Korean/XianJie.Korean.csproj -c Release \
   --artifacts-path "$BUILD/build" --no-incremental --disable-build-servers \
-  -p:XjData="$XJ_DATA" -p:RestoreSources="$HOME/.nuget/packages" -v:q --nologo
+  -p:XjData="$XJ_DATA" -p:Managed="$XJ_MANAGED" \
+  -p:RestoreSources="$HOME/.nuget/packages" -v:q --nologo
 export XJ_DLL="$BUILD/build/bin/XianJie.Korean/release/XianJie.Korean.dll"
 uv run --offline --with dnfile python -m unittest discover -s tests -v
 dotnet build tests/HookProbe/HookProbe.csproj -c Release \
@@ -79,7 +99,7 @@ dotnet build tests/HookProbe/HookProbe.csproj -c Release \
   -p:XjData="$XJ_DATA" -p:RestoreSources="$HOME/.nuget/packages" -v:q --nologo
 ```
 
-애드온은 `net472`용이다. 선계의 두 DLL은 `net48`을 선언하며 직접 API를 호출하지 않는다. 현 스냅샷은 UnityEngine.CoreModule.dll만 있어 형식 4개를 전달하는 빌드 전용 프로젝트를 사용했다. `XJ_GAME`은 검사할 본편 DLL 경로다. 일부 DLL만 있는 폴더를 `MANAGED`로 내보내지 않는다(MSBuild의 `Managed` 설정과 충돌). 실제 게임의 전체 참조가 있으면 첫 빌드에 `-p:Managed="/path/to/Managed"`를 지정해 별도 검증한다.
+애드온은 `net472`용이다. 선계의 두 DLL은 `net48`을 선언하며 직접 API를 호출하지 않는다. 최종 후보는 실제 Managed DLL 168개를 해시 대조한 뒤 `UnityEngine.dll`과 `UnityEngine.CoreModule.dll`을 직접 참조해 빌드했다. `UnityEngine.dll`이 없으면 프로젝트가 빌드 전용 형식 전달 프로젝트를 쓰므로 최종 후보 재현으로 간주하지 않는다.
 
 ### 패키지와 실제 카탈로그 검사
 
@@ -100,9 +120,9 @@ print(json.dumps({k: next(iter(v)) for k, v in base.items() if len(v) == 1}))
 
 검사 입력인 기존 사전의 단일 번역 키는 로컬 파이프로만 전달한다. 패키지에는 들어가지 않는다. 두 빌드 경고·오류 0, 단위 테스트 21/21, 별도 재빌드 4파일 바이트 일치를 확인했다. 파일별 크기와 SHA-256은 [인계 기록](HANDOFF.md) 참조.
 
-- HookProbe: 직접 지정 시그니처 33종, 호출점 15곳, 등록 경로 10개, UI 메서드 21개·표시 읽기 47곳, 표시용 리터럴 1,377개·IL 위치 1,499곳을 검사했다.
+- HookProbe: 직접 지정 시그니처 46종, 호출점 25곳, 등록 경로 11개, UI 메서드 38개·표시 읽기 72곳, 패널 메서드 14개·표시 조각 36곳, 표시용 리터럴 1,377개·IL 위치 1,499곳을 검사했다.
 - 합성 조회 8건과 **패키지 조회 18,957건**(동적 전개 4,136건 포함), 원본 등록 표본에서 만든 색인을 통한 템플릿 12,412건, 오도 효과 33건이 통과했다.
-- 로컬 HarmonyX 정렬기에 역순으로 넣은 시험 패치가 선계 → 애드온 순으로 정렬됐다. 실제 게임에 패치를 설치하거나 세이브를 읽은 것은 아니다. 게임에서의 훅 적용·순서와 실제 표시 범위는 별도로 확인한다.
+- 로컬 HarmonyX 정렬기에 역순으로 넣은 시험 패치가 선계 → 애드온 순으로 정렬됐다. 이 오프라인 검사와 별도로 게임 안에서 슬롯 후처리의 소유자·정렬 검사를 통과했고 실제 저장 목록에서도 번역을 확인했다.
 
 ## 번역 데이터와 업데이트
 
@@ -118,11 +138,12 @@ uv run --offline --with dnfile python tools/compare.py .local/ledger.json "$BUIL
 
 `unchanged`·`moved`만 유지 후보로 보고 `changed`는 재검수한다. `added`·`removed`·`collision`·`hook-drift`는 따로 검토한다. 지원 지문과 훅, 게임 시나리오를 재확인하기 전에는 새 버전을 지원하지 않는다.
 
-## 출시 전 확인과 Workshop 업로드 절차 (미실행)
+## 출시 전 남은 확인과 Workshop 업로드 절차 (업로드 미실행)
 
 1. 독립 검토와 [권리 확인](LICENSE)을 마친다. MIT는 자체 코드와 소프트웨어 문서에 한정한다. 번역·원저작물은 별도 허가가 필요하다.
-2. 승인된 격리 환경에서 기존 한패만, 선계 추가, 애드온 추가 순으로 비교한다. EN 초기화·Harmony 순서, 주선 분기와 전투, 지선 조사와 양쪽 결말, 슬롯 0~5·27단계, 군선록·경매·오도·기원, 재로드·재시작·제거 복원을 시험한다.
+2. 본편 한패만 설치한 환경을 별도 대조하고 최종 후보의 캐릭터 생성·전투를 재확인한다. 주선 분기·등선대, 전투 취소·도주·패배·재진입, 지선 조사와 양쪽 결말, 군선록·경매·오도 재개·기원, 설정 재로드를 검증한다.
 3. 공개 승인 후 검증된 `plugins/` 4파일을 별도 업로드 작업 폴더에 복사해 해시를 확인한다. 저장소·원장·원본 DLL/JSON·제3자 사전·스크립트·미디어를 넣지 않는다. 기존 모드의 `Mod.bin`, ID, 작성자, 이미지 경로를 복사하지 않는다.
-4. 게임의 창작마당 업로드 화면에서 **새 애드온 항목**으로 해당 작업 폴더를 선택한다. 자체 제목·설명·허가된 미리보기, 필수 항목 4개와 공개 범위를 확인한다. 도구가 생성하는 게시 메타데이터는 RC 보관본과 분리한다. 발급받은 애드온 ID만 후속 업데이트에 사용한다. 구독본 설치와 로컬판 중복 여부를 재검증한다.
+4. 게임의 `创意工坊 → 上传模组`에서 **새 애드온 항목**으로 해당 폴더를 선택한다. 제목·설명, 폴더 밖의 허가된 미리보기와 비공개 범위를 확인한다. `设置依赖`에서 기본 Next 체크를 해제하고 EN·본편 한패·선계를 선택한다. 자동 추가되는 BepInEx까지 4개를 확인한다.
+5. `上传`을 누르면 실제 생성과 제출이 이어지므로 시험 삼아 누르지 않는다. 승인 후 중립 경로를 사용한다. 생성되는 `Mod.bin`은 계정과 경로를 포함할 수 있으므로 RC 보관본과 분리한다. 발급된 자체 ID만 업데이트에 사용한다. Steam에서 구독본과 로컬판 중복 여부를 재검증한다.
 
 참조: [BepInEx 5](https://docs.bepinex.dev/articles/dev_guide/plugin_tutorial/2_plugin_start.html) · [HarmonyX](https://github.com/BepInEx/HarmonyX) · [Harmony transpiler](https://harmony.pardeike.net/articles/patching-transpiler.html).

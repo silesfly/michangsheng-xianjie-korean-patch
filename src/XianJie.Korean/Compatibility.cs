@@ -91,10 +91,13 @@ namespace XianJie.Korean
                     // EN 0.5 FileToDictionary pattern12 intentionally drops 神识. Only an ABSENT
                     // sentinel may fall back to the installed static scan, never a conflicting live value.
                     var scan = ReadStaticKeys(koreanDir);
-                    if ((maps[0].TryGetValue("神识", out string mind) || scan.TryGetValue("神识", out mind))
-                        && mind == "신식")
+                    bool liveMind = maps[0].TryGetValue("神识", out string mind);
+                    if ((liveMind || scan.TryGetValue("神识", out mind)) && mind == "신식")
                     {
                         dictionaries = maps.Concat(new[] { scan }).ToArray();
+                        // Workshop's disk logger can filter warnings; hook installation alone is not proof.
+                        Plugin.Log.LogInfo("Korean base verified: 功法→공법, 悟道→오도, 神识→신식 (" +
+                                           (liveMind ? "TextAssetDict" : "KoreanFixes_Scan.txt") + ").");
                         return;
                     }
                 }

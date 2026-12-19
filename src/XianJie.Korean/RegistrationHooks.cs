@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Text.RegularExpressions;
 using HarmonyLib;
 
 namespace XianJie.Korean
@@ -19,6 +20,24 @@ namespace XianJie.Korean
         // inventory against the pinned modules. A second BaseItem.GetName is a comparison.
         internal static readonly string[] Routes =
         {
+            "Tab.TabWuDaoToggle|Void .ctor(GameObject,Int32,Sprite)|WuDaoAllTypeJson.name WuDaoAllTypeJson.name",
+            // Only Title, Desc, Info. Do not translate the level, UnlockKey or UnlockDesc checks.
+            "MainUITianFuCell|Void Init(JSONObject)|JSONObject.get_Str JSONObject.get_Str JSONObject.get_Str !JSONObject.get_Str !JSONObject.get_Str !JSONObject.get_Str !JSONObject.get_Str !JSONObject.get_Str",
+            "MainUISelectTianFu|Void UpdateDesc()|JSONObject.get_Str",
+            "MainUISelectTianFu|Void ShowFinallyPage()|JSONObject.get_Str",
+            "XianTiMod.XianTiUi|String BuildText(Avatar)|RealmLife.Name",
+            "XianTiMod.XianTiUi|Void SetRealmProgress(Text,Avatar)|PostHuaShenRealmApi.GetProgressText",
+            "XianTiMod.XianTiHeadRightExtensionKeeper|Single LabelExtra(Avatar)|RealmLife.Name",
+            "XianTiMod.XianTiAttributeVitalsUi|Void Apply(Text,Avatar)|RealmLife.Name",
+            "XianTiMod.RealmAttributeLayout|Void Apply(TabShuXingPanel,Avatar,Int32)|PostHuaShenRealmApi.GetDisplayName RealmUiNumbers.ValueText",
+            "XianTiMod.RealmTooltipUi|Void Refresh(TabShuXingPanel)|PostHuaShenRealmApi.GetDisplayName",
+            "XianTiHeTiMod.HighRealmBeastDungeonController|Void Refresh()|HighRealmBeastConfig.get_DungeonName HighRealmBeastConfig.get_PointsName HighRealmBeastConfig.get_DungeonDescription",
+            "XianTiHeTiMod.HighRealmBeastDungeonController|Void CreateBeastCard(Transform,HighRealmBeastDefinition,Vector2)|HighRealmBeastConfig.get_PointsName RealmLife.Name",
+            "XianTiHeTiMod.HighRealmBeastDungeonController|Void RebuildShop()|HighRealmBeastConfig.get_PointsName",
+            "XianTiHeTiMod.HighRealmBeastDungeonController|Void CloseShop()|HighRealmBeastConfig.get_PointsName",
+            "XianTiHeTiMod.HighRealmBeastDungeonController|Void CreateShopCard(Transform,HighRealmBeastShopItem,Vector2)|HighRealmBeastShopItem.Category",
+            "XianTiHeTiMod.CultivationConcealmentController|Void Refresh()|EpochCultivationConcealmentSystem.GetSelectedDisplayName PostHuaShenRealmApi.GetDisplayName",
+            "XianTiHeTiMod.RealmMainUiEntrySystem|Void UpdatePanel()|EpochCultivationConcealmentSystem.GetSelectedDisplayName",
             "ToolTipsMag|Void Show(BaseItem)|BaseItem.GetName BaseItem.GetDesc1 BaseItem.GetDesc2 !BaseItem.GetName",
             "ToolTipsMag|Void Show(BaseItem,Vector2)|BaseItem.GetName BaseItem.GetDesc1 BaseItem.GetDesc2",
             "ToolTipsMag|Void Show(BaseSkill)|BaseSkill.Name BaseSkill.GetDesc1 BaseSkill.GetDesc2",
@@ -95,14 +114,78 @@ namespace XianJie.Korean
             Watch("UpperDao", "_registered", new[] { "types", "nodes", "buffs", "discussion" }, "Void Register(jsonData)");
             hooks.Patch(Game("PlayerController"), "Void PlayerSayWord(String)", self, prefix: nameof(Discussion));
             hooks.Patch(Game("NpcController"), "Void NpcSayWord(String)", self, prefix: nameof(Discussion));
+            hooks.Patch(hooks.Core("ChaosBodyTalentRegistry"),
+                        "Void EnsureRegistered(Int32,String,Int32,String,String,Int32)", self, postfix: nameof(TalentPublished));
+            hooks.Patch(Game("MainUITianFuCell"), "Void Init(JSONObject)", self, postfix: nameof(TalentHeaders));
+            var tooltip = Game("Tab.WuDaoTooltip");
+            var field = AccessTools.Field(tooltip, "_tiaoJian") ?? throw new MissingFieldException("Dao condition");
+            conditionText = field.FieldType.GetProperty("text") ?? throw new MissingMemberException("Dao condition text");
+            resize = PresentationHooks.Target(tooltip, "Void UpdateSize()");
+            hooks.Patch(tooltip, "Void Show(Sprite,Int32,UnityAction,WuDaoTooltipType)", self, postfix: nameof(Condition));
+            PanelHooks.Install(hooks);
             foreach (string route in Routes)
             {
                 var spec = route.Split('|');
                 var type = spec[0].StartsWith("XianTiMod.", StringComparison.Ordinal)
-                    ? hooks.Runtime.Core.GetType(spec[0], true) : Game(spec[0]);
+                    ? hooks.Runtime.Core.GetType(spec[0], true) :
+                    spec[0].StartsWith("XianTiHeTiMod.", StringComparison.Ordinal)
+                    ? hooks.Runtime.World.GetType(spec[0], true) : Game(spec[0]);
                 reads.Add(PresentationHooks.Target(type, spec[1]), spec[2].Split(' '));
                 hooks.Patch(type, spec[1], self, transpiler: nameof(DisplayReads));
             }
+        }
+
+        private static PropertyInfo conditionText;
+        private static MethodBase resize;
+
+        private static void Condition(object __instance, int __1, object ____tiaoJian)
+        {
+            try
+            {
+                string source = (string)conditionText.GetValue(____tiaoJian);
+                string text = display.Condition(__1, source);
+                if (source == text) return;
+                conditionText.SetValue(____tiaoJian, text);
+                resize.Invoke(__instance, null);
+            }
+            catch (Exception) { Plugin.Log.LogWarning("Could not refresh upper Dao condition."); }
+        }
+
+        private static void TalentPublished(int __0, string __1, string __3, string __4) =>
+            display.Talent(__0, __1, __3, __4);
+
+        private static void TalentHeaders(int ___id, ref string ___desc)
+        {
+            if (___id == 9901 && ___desc != null)
+                ___desc = ___desc.Replace(">效果：</color>", ">효과: </color>").Replace(">说明：</color>", ">설명: </color>");
+        }
+
+        private static string TalentText(string source)
+        {
+            try { return display.TalentText(source); }
+            catch (Exception) { return source; }
+        }
+
+        private static string PanelText(string source) => Plugin.Show("panel", source);
+        private static string DaoType(string source) => display.DaoType(source);
+
+        // Only the seven numeric UI labels formatted by RealmAttributeLayout.Apply.
+        // Preserve the decimal text and optional cultivation rate suffix verbatim.
+        private static string StatUnits(string source)
+        {
+            if (string.IsNullOrEmpty(source) ||
+                !Regex.IsMatch(source, @"\A-?[0-9]+(?:\.[0-9]{1,2})?[亿万](?:/[月월])?\z")) return source;
+            return source.Replace('亿', '억').Replace('万', '만');
+        }
+
+        // A pinned progress label, never a player name or an arbitrary stat string.
+        private static string Progress(string source)
+        {
+            if (string.IsNullOrEmpty(source)) return source;
+            int split = source.IndexOf(" · ", StringComparison.Ordinal);
+            string pair = split < 0 ? source : source.Substring(0, split);
+            if (!pair.Contains("/")) return PanelText(source);
+            return pair.Replace('亿', '억').Replace('万', '만') + (split < 0 ? "" : PanelText(source.Substring(split)));
         }
 
         private static void Published(MethodBase __originalMethod)
@@ -186,7 +269,14 @@ namespace XianJie.Korean
                 string helper = key == "BaseItem.GetName" ? nameof(ItemName) :
                     key.StartsWith("Skill.", StringComparison.Ordinal) || key.StartsWith("BaseSkill.", StringComparison.Ordinal) ||
                     key.StartsWith("_skillJsonData.", StringComparison.Ordinal) ? nameof(SkillText) :
-                    key == "JToken.op_Explicit" ? nameof(Dao) : nameof(View);
+                    key == "JToken.op_Explicit" ? nameof(Dao) :
+                    key == "JSONObject.get_Str" ? nameof(TalentText) :
+                    key == "WuDaoAllTypeJson.name" ? nameof(DaoType) :
+                    key == "PostHuaShenRealmApi.GetProgressText" ? nameof(Progress) :
+                    key == "RealmUiNumbers.ValueText" ? nameof(StatUnits) :
+                    key == "RealmLife.Name" || key == "PostHuaShenRealmApi.GetDisplayName" ||
+                    key.StartsWith("HighRealmBeast", StringComparison.Ordinal) ||
+                    key == "EpochCultivationConcealmentSystem.GetSelectedDisplayName" ? nameof(PanelText) : nameof(View);
                 if (helper == nameof(ItemName) || helper == nameof(SkillText))
                 {
                     // Preserve the receiver to reject user-provided names and unrelated skills.

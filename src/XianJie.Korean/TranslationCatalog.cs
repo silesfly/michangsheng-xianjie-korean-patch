@@ -67,6 +67,10 @@ namespace XianJie.Korean
             return TemplateFormatter.Expand(source, ko, Translate);
         }
 
+        // Unlike Translate, never fall through to another context or the base dictionary.
+        internal string Literal(string source) =>
+            !string.IsNullOrEmpty(source) && exact.TryGetValue("dll.literal:" + Hash(source), out var ko) ? ko : source;
+
         internal string Translate(string context, string source)
         {
             if (string.IsNullOrEmpty(source)) return source;

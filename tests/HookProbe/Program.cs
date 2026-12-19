@@ -100,6 +100,77 @@ void Inspect()
     Sites("ImmortalWorldController", "ShowInformation", "ImmortalWorldController.InformationPages", 1);
     Sites("ImmortalWorldController", "ShowInformationPage", "ImmortalWorldController.ShowSequence", 1);
     Sites("RealmBreakthroughMiniGame", "Button", "RealmBreakthroughMiniGame.Label", 1);
+    const string dungeon = "HighRealmBeastDungeonController";
+    Sites(dungeon, "EnsureUi", dungeon + "._cardsRoot", 1);
+    Sites(dungeon, "Refresh", dungeon + ".CreateBeastCard", 1);
+    Sites(dungeon, "CreateBeastCard", dungeon + ".CreateButton", 1);
+    Sites(dungeon, "OpenShop", dungeon + "._cardsRoot", 1);
+    Sites(dungeon, "CloseShop", dungeon + "._cardsRoot", 2);
+    Sites("RealmAttributeLayout", "Apply", "RealmUiNumbers.ValueText", 1);
+    var layout = world.MainModule.GetType("XianTiHeTiMod." + dungeon);
+    var ensure = layout.Methods.Single(m => Signature(m) == "Void EnsureUi()");
+    var cards = ensure.Body.Instructions.Single(i => i.OpCode == OpCodes.Ldstr && (string)i.Operand == "BeastCards");
+    var factory = ensure.Body.Instructions.SkipWhile(i => i != cards)
+        .TakeWhile(i => i.Operand is not MethodReference m || m.Name != "CreateRect").ToArray();
+    if (!targetNames.Contains(Signature(ensure)) ||
+        !targetNames.Contains("Void CreateBeastCard(Transform,HighRealmBeastDefinition,Vector2)") ||
+        layout.Fields.Single(f => f.Name == "_cardsRoot").FieldType.FullName != "UnityEngine.Transform" ||
+        layout.Fields.Single(f => f.Name == "_description").FieldType.FullName != "UnityEngine.UI.Text" ||
+        !factory.Where(i => i.OpCode == OpCodes.Ldc_R4).Select(i => (float)i.Operand).TakeLast(4)
+            .SequenceEqual(new[] { 0f, -36f, 1110f, 600f }) ||
+        factory.Last().Operand is not MethodReference empty || empty.Name != "Empty")
+        throw new InvalidDataException("BeastCards factory or controller drift");
+    var panels = plugin.GetType("XianJie.Korean.PanelHooks", true);
+    var height = panels.GetMethod("BeastHeight", BindingFlags.NonPublic | BindingFlags.Static);
+    float Height(float y) => (float)height.Invoke(null, new object[] { y });
+    if (Height(224) != 600 || Height(-211) != 600 || Height(-356) != 745 || Height(-501) != 890 ||
+        Height(-646) != 1035 || Height(224) != 600)
+        throw new InvalidDataException("Dungeon scroll range");
+    Console.WriteLine("Dungeon metadata PASS: plain card root, shop toggle, 4 visible rows, 290 units of travel for 12 cards.");
+    var systemPanel = game.MainModule.GetType("Tab.TabSystemPanel");
+    var panelInit = systemPanel.Methods.Single(m => Signature(m) == "Void Init()");
+    var rootType = game.MainModule.GetType("UIBase");
+    var path = (string)panels.GetField("ReturnButton", BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue();
+    if (path != "Select/返回标题/UnSelect" ||
+        panelInit.Body.Instructions.Count(i => i.OpCode == OpCodes.Ldstr && (string)i.Operand == path) != 1 ||
+        systemPanel.Methods.Count(m => Signature(m) == "Void Show()") != 1 || !targetNames.Contains("Void Show()") ||
+        game.MainModule.GetType(systemPanel.BaseType.FullName).BaseType.FullName != rootType.FullName ||
+        rootType.Methods.Count(m => Signature(m) == "Transform GetTransform()") != 1 ||
+        !targetNames.Contains("Transform GetTransform()") ||
+        game.MainModule.GetType("FpBtn").BaseType.FullName != "UnityEngine.MonoBehaviour")
+        throw new InvalidDataException("System panel title button drift");
+    Sites("TabSystemPanel", "Show", "TabSystemPanel.Init", 1);
+    Sites("TabSystemPanel", "Init", "TabSystemPanel.ReturnTittle", 1);
+    Sites("CharacterAttributeUiPatch", "Postfix", "XianTiAttributeVitalsUi.Apply", 1);
+    Sites("XianTiAttributeVitalsUi", "Apply", "XianTiUi.BuildAttributeText", 1);
+    var fit = panels.GetMethod("TitleScale", BindingFlags.NonPublic | BindingFlags.Static);
+    Tuple<float, float> ApplyTitle(object label, float x, float y, string text, float w, float line, float size) =>
+        (Tuple<float, float>)fit.Invoke(null, new object[] { text, w, line, size, label, x, y });
+    float Fit(string text, float w, float line, float size) =>
+        ApplyTitle(new object(), 1, 1, text, w, line, size)?.Item1 ?? 1;
+    const string title = "제목으로 돌아가기";
+    var label = new object();
+    var scale = Tuple.Create(1f, .75f);
+    for (int pass = 1; pass <= 4; ++pass)
+    {
+        scale = ApplyTitle(label, scale.Item1, scale.Item2, title, 200, 700, 24);
+        if (scale.Item1 != .5f || scale.Item2 != .375f || scale.Item1 * 24 != 12)
+            throw new InvalidDataException("Title minimum compounded on pass " + pass);
+    }
+    // A wider area can grow back to the original scale. A second label has its own baseline.
+    var restored = ApplyTitle(label, scale.Item1, scale.Item2, title, 1000, 700, 24);
+    var secondLabel = new object();
+    var other = ApplyTitle(secondLabel, 2, 1, title, 200, 105, 24);
+    if (!other.Equals(ApplyTitle(secondLabel, other.Item1, other.Item2, title, 200, 105, 24)) ||
+        restored.Item1 != 1 || restored.Item2 != .75f || Math.Abs(other.Item1 * 105 - 140) > .01 ||
+        Math.Abs(other.Item2 * 210 - 140) > .01 || Math.Abs(Fit(title, 200, 210, 24) * 210 - 140) > .01 ||
+        Fit(title, 200, 0, 24) != 1 || Fit(title, 0, 210, 24) != 1 || Fit(title, 200, 90, 24) != 1 ||
+        Fit(title, 200, 270, 12) != 1 ||
+        new[] { "返回标题", "저장", "불러오기", "설정", "단축키", "종료", "제목으로 돌아가기!", null }
+            .Any(text => Fit(text, 200, 210, 24) != 1))
+        throw new InvalidDataException("Title width, minimum size, scope or idempotence");
+    Console.WriteLine("Title clamp PASS: 4 passes at width 200, line 700, size 24 retain scale 0.5 and size 12; restore and separate labels PASS.");
+    Console.WriteLine("System panel PASS: return button path, one-line fit, unchanged short labels and native vitals route.");
     if (targetNames.Any(n => n.Contains(" InformationPages(") || n.Contains(" Button(") || n.Contains(" ApplyDisplayName(")) ||
         !targetNames.Contains("SaveSlotData GetAvatarSaveData(Int32,Int32)") ||
         !targetNames.Contains("Void ShowInformation(String,String,List`1,Int32)"))
@@ -118,7 +189,8 @@ void Inspect()
         "ImmortalLegacyApi|Void RegisterRaw()", "ImmortalLegacyApi|Void EnsureRegistered()",
         "ImmortalCraftingApi|Void RegisterRaw()", "ImmortalCraftingApi|Void EnsureRegistered()",
         "NativeSkillGrowth|Void Ensure()", "NativeTechniqueGrowth|String Description(Int32,String)",
-        "NativeTechniqueGrowth|Void RegisterBuffs()", "UpperDao|Void Register(jsonData)"
+        "NativeTechniqueGrowth|Void RegisterBuffs()", "UpperDao|Void Register(jsonData)",
+        "ChaosBodyTalentRegistry|Void EnsureRegistered(Int32,String,Int32,String,String,Int32)"
     };
     foreach (var registration in registrations)
     {
@@ -126,7 +198,7 @@ void Inspect()
         if (!core.MainModule.GetType("XianTiMod." + spec[0]).Methods.Any(m => Signature(m) == spec[1]) ||
             !targetNames.Contains(spec[1])) throw new InvalidDataException(registration);
     }
-    Console.WriteLine($"Metadata PASS: {targetNames.Count} direct signatures; 15 callsite checks; {registrations.Length} registrations.");
+    Console.WriteLine($"Metadata PASS: {targetNames.Count} direct signatures; 25 callsite checks; {registrations.Length} registrations.");
 
     var routes = (string[])plugin.GetType("XianJie.Korean.RegistrationHooks", true)
         .GetField("Routes", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
@@ -158,11 +230,39 @@ void Inspect()
             throw new InvalidDataException("Display read drift " + route + ": " + string.Join(" ", observed));
         reads += expected.Count(k => !k.StartsWith('!'));
     }
-    if (routes.Length < 21) throw new InvalidDataException("Display route inventory incomplete");
+    if (routes.Length < 38 || routes.Single(r => r.Contains("RealmUiNumbers.ValueText")) !=
+        "XianTiMod.RealmAttributeLayout|Void Apply(TabShuXingPanel,Avatar,Int32)|PostHuaShenRealmApi.GetDisplayName RealmUiNumbers.ValueText")
+        throw new InvalidDataException("Display route inventory incomplete");
     Console.WriteLine($"UI metadata PASS: {routes.Length} methods; {reads} string reads; comparison excluded.");
 
     if (project == null) return;
     using var policy = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(project, "localization/exclusions.json")));
+    using var catalogFile = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Path.ChangeExtension(addon, null), "catalog.ko.json")));
+    var literals = catalogFile.RootElement.EnumerateArray().Where(x => x.GetProperty("context").GetString() == "dll.literal")
+        .ToDictionary(x => x.GetProperty("source_sha256").GetString(), x => x.GetProperty("ko").GetString());
+    var allowed = policy.RootElement.GetProperty("verifiedCallsites");
+    var fragments = (string[])plugin.GetType("XianJie.Korean.PanelHooks", true)
+        .GetField("Fragments", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+    int replacements = 0;
+    foreach (var route in fragments)
+    {
+        var parts = route.Split('|');
+        var method = methods.Single(m => m.DeclaringType.FullName == parts[0] && Signature(m) == parts[1]);
+        int count = 0;
+        foreach (var i in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr))
+        {
+            string source = (string)i.Operand, hash = Hash(source);
+            if (!literals.TryGetValue(hash, out var ko) || source == ko) continue;
+            string site = $"{method.Module.Mvid}|{method.FullName}|IL_{i.Offset:x4}";
+            if (!allowed.TryGetProperty(hash, out var sites) || !sites.EnumerateArray().Any(s => s.GetString() == site))
+                throw new InvalidDataException("Non-display panel load: " + site);
+            count++;
+        }
+        if (count != int.Parse(parts[2])) throw new InvalidDataException("Panel drift: " + route + " got " + count);
+        replacements += count;
+    }
+    if (fragments.Length < 14) throw new InvalidDataException("Panel inventory incomplete");
+    Console.WriteLine($"Panel metadata PASS: {fragments.Length} methods; {replacements} display-only fragments.");
     var loads = new Dictionary<string, string>();
     foreach (var module in new[] { core.MainModule, world.MainModule })
         foreach (var method in module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
@@ -241,6 +341,19 @@ void Catalog()
     object index = registered.GetConstructors(flags).Single().Invoke(new[] { catalog });
     object Invoke(string method, params object[] arguments) => registered.GetMethod(method, flags).Invoke(index, arguments);
     string View(string source) => (string)Invoke("View", source);
+    using (var core = AssemblyDefinition.ReadAssembly(Path.Combine(data, "raw_mod/plugins/XianTi.dll")))
+    {
+        var register = core.MainModule.GetType("XianTiMod.ChaosBodyTalentRegistry").Methods
+            .Single(m => m.Name == "EnsureRegistered" && m.Parameters.Count == 0);
+        var values = register.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr).Select(i => (string)i.Operand).ToArray();
+        if (values.Length != 3) throw new InvalidDataException("Talent registration drift");
+        string Talent(string source) => (string)Invoke("TalentText", source);
+        Invoke("Talent", 1, values[0], values[1], values[2]);
+        if (values.Any(s => Talent(s) != s)) throw new InvalidDataException("Foreign talent");
+        Invoke("Talent", 9901, values[0], values[1], values[2]);
+        if (Talent(values[0]) != "혼돈도조" || values.Any(s => Talent(s) == s) || Talent("功法") != "功法")
+            throw new InvalidDataException("Talent display scope");
+    }
     // Test with the real publisher tables; the Newtonsoft assembly here is a local test reader,
     // not a reference in the addon or part of the release.
     var json = Assembly.LoadFrom(Path.Combine(data, "raw_xunity_en/plugins/XUnity.AutoTranslator/Translators/FullNET/Newtonsoft.Json.dll"));
@@ -264,7 +377,44 @@ void Catalog()
     var growth = Load("embedded_resources/NativeSkillGrowth");
     Publish(growth, "rows", "buffs");
     Publish(Load("embedded_resources/NativeTechniqueGrowth"), "descriptions", "buffs");
-    Publish(Load("embedded_resources/UpperDao"), "types", "nodes", "buffs", "discussion");
+    var dao = Load("embedded_resources/UpperDao");
+    Publish(dao, "types", "nodes", "buffs", "discussion");
+    const string prefix = "<color=#ffb143>【습득 조건】</color>";
+    const string level = "의 도 감오가 초규문경에 도달";
+    const string requirement = "\n<color=#ffb143>【경지 요구】</color>연허 이상";
+    string Condition(int id, string source) => (string)Invoke("Condition", id, source);
+    string other = prefix + "空间" + level;
+    if (Condition(-1, other) != other || View("空间") != "공간" || View("轮回") != "윤회")
+        throw new InvalidDataException("Dao toggle or foreign node");
+    using var nodes = JsonDocument.Parse(Table(dao, "nodes").ToString());
+    foreach (var node in nodes.RootElement.EnumerateObject())
+    {
+        int id = int.Parse(node.Name);
+        var label = node.Value.GetProperty("Type")[0].GetInt32() switch {
+            201 => ("时间", "시간"), 202 => ("空间", "공간"), 203 => ("轮回", "윤회"), _ => throw new InvalidDataException() };
+        string expected = prefix + label.Item2 + level + requirement;
+        if ((string)Invoke("DaoType", label.Item1) != label.Item2 || Condition(id, prefix + label.Item1 + level) != expected ||
+            Condition(id, expected) != expected || Condition(id, prefix + "other" + level) != prefix + "other" + level ||
+            Condition(id, prefix + label.Item1 + level + "\n<color=#ffb143>【境界要求】</color>炼虚及以上") != expected ||
+            Condition(id, "unknown") != "unknown")
+            throw new InvalidDataException("Dao condition or idempotence: " + id);
+    }
+    var progress = plugin.GetType("XianJie.Korean.RegistrationHooks", true).GetMethod("Progress",
+        BindingFlags.Static | BindingFlags.NonPublic);
+    if ((string)progress.Invoke(null, new object[] { "1万/497.66亿" }) != "1만/497.66억" ||
+        (string)progress.Invoke(null, new object[] { "123/456" }) != "123/456")
+        throw new InvalidDataException("Progress units");
+    var statUnits = plugin.GetType("XianJie.Korean.RegistrationHooks", true).GetMethod("StatUnits",
+        BindingFlags.Static | BindingFlags.NonPublic);
+    string Stat(string s) => (string)statUnits.Invoke(null, new object[] { s });
+    foreach (var (source, expected) in new[] {
+        ("11.67亿", "11.67억"), ("15.92万", "15.92만"), ("4.35万/월", "4.35만/월"),
+        ("-1万/月", "-1만/月"), ("0", "0"), ("1.23兆", "1.23兆"), ("亿", "亿"),
+        ("王万", "王万"), ("1万年", "1万年"), ("1万/2亿", "1万/2亿"), ("", ""), (null, null)
+    })
+        if (Stat(source) != expected || Stat(expected) != expected)
+            throw new InvalidDataException("Stat display scope or idempotence");
+    Console.WriteLine("Live UI regression PASS: registered talent, dao toggles, conditions, progress, stat units and identity guards.");
     if ((string)Invoke("ItemName", 10000001, original, true) != original ||
         (string)Invoke("ItemName", -1, original, false) != original ||
         (string)Invoke("ItemName", 10000001, original, false) == original ||

@@ -1,6 +1,154 @@
 # 인계 — 선계 한국어 애드온
 
-## RA19FDC2A · 2026-12-19 · 0.1.0 릴리스 후보 (현재)
+## RA19FDC2A · 2026-12-19 · 0.1.0 RC · 5090 실게임 p7 (현재)
+
+**재검토에서 지적된 P2 한 건을 수정했다.** ‘제목으로 돌아가기’의 최초 배율을 기준으로 맞춰, 최소값에 도달한 뒤 다시 열어도 더 줄어들지 않는다. `main`의 `51c32d7418c802ae83c41a397b516a8896d9101b` + 미커밋 변경. `PanelHooks.cs`는 미추적이어서 승인된 커밋에 포함해야 한다. Git 스테이징·커밋·푸시와 Workshop 업로드는 하지 않았다. **최종 독립 APPROVE·권리 확인·게시 승인 대기.**
+
+### 현재 패키지와 근거
+
+`.local/release_staging/Workshop/`에 **4파일 4,289,400바이트**. p6 대비 DLL만 바뀌었다. 커버·증거·보관 저장은 패키지에 없다.
+
+| 파일 | 바이트 | SHA-256 |
+|---|---:|---|
+| `plugins/XianJie.Korean.dll` | 75,264 | `23e5599ed6f94007477e99b1c9339ec4485fa7f95d0170c9c3ff2e801c112c61` |
+| `plugins/XianJie.Korean/catalog.ko.json` | 1,425,108 | `3a53fdf21d31d59bb9efee48556bd811293977185269abf498b5c7d1ee049f0f` |
+| `plugins/XianJie.Korean/compatibility.json` | 1,273 | `30d4baef27f0209913c8c9503751acafcb867fc1e999eabb51a4ea25ff05a1d8` |
+| `plugins/XianJie.Korean/templates.ko.json` | 2,787,755 | `357cecfc2aabf47d2c8a2917a7466b0166b676939c3f97af3da9ecbfb02db21e` |
+
+- 기준 경로는 Git 제외 `.local/rc-evidence/live-5090/live-play/`. `status.md`, `p7/`, `p7/reproduced/`를 본다. `Workshop.sha256` SHA-256 `59957be6d1f424c9352473873f4a90ff8378ddc574c5becb5ede7d13c610f041`. 실제 Managed 168개 지문 대조, 전달 프로젝트 0. 독립 Release 빌드 2회 경고·오류 0, 패키지 4파일 cmp 및 두 HookProbe 출력 일치. `PASS CONTENT 6545 12412`, Python 21/21, 직접 서명 46종·호출점 25곳·등록 11개·UI 38개/72곳·패널 14개/36곳·조회 18,957·동적 전개 4,136 통과.
+- 증거 폴더에서 `sha256sum -c evidence.sha256` 375개(SHA-256 `eb2c11205be0c58f08b3531e2b326aa7d204504a9088e9ad7b25ca25c4349602`), 저장소 루트에서 `review-input.sha256` 15개(SHA-256 `51571db09b4aaa6191fbe4dc7a8ddb7bc31fe46500020cfa5ea5ceec12f39113`)를 대조한다. 이전 패키지는 `p6-package/`, 이전 최상위 문서와 지문은 `p6-record/`에 보존했다. `p6-record/verify-p6.sha256`은 이전 328개 지문을 보존 위치에서 검사한다.
+
+### 회귀 검사·5090 스모크·회수
+
+- `tests/HookProbe/Program.cs:146–173`·`p7/HookProbe.txt:2`: 너비 200·문자폭 700·크기 24, 초기 X=1·Y=0.75에서 매번 직전 결과를 입력해 4회 모두 X=0.5·Y=0.375·실효 크기 12 확인. 공간이 넓어지면 최초 배율로 돌아오며 별도 라벨의 초기값과 섞이지 않는다.
+- 13:08:23~13:11:18 KST, Steam 1189490/1.0.042/build 14198577, 기존 4구독·Next 없음. `p7/receipt-p7.txt`·`p7/assertions.txt`: 0은 전경 가드 거절, 1 로딩, 2~4 메인·p4 복제본 Avatar2/Slot2·HUD, 5~6 저장·설정, 7 창 닫기, 8~9 재개방 후 저장·설정. 5·6·8·9 제목 영역이 픽셀까지 동일(글자 x=292~387, y=453~463, 좌우 약 12px). 10 수명 11.67억·신식 15.92만·수련 속도 4.35만/월. 11~14 태허수연 휠로 마지막 줄까지 확인했다. 두 열 모두 4행 y=197~570이 패널 y=90~629 안에 있다.
+- `p7/BepInEx-p7.sanitized.log:20,34,48–50` 플러그인 9개·카드 12개·사전과 훅·로더 성공. `p7/raw-counts.txt` 원격 BepInEx 84줄/Unity 2,004줄에서 예외·오류·애드온 경고/실패 패턴 0. Unity의 기존 경고는 ActiveMenuDialog 108개 등 총 117개다.
+- `p7/save-check.txt`: 수동 저장 없이 p4 대비 Slot2의 AvatarRandomJsonData.json만 갱신, XianTi.json은 모두 동일. 사용 전 **MCSSave 전체 백업** 필요. 양 기기 `orig/RA19FDC2A-live-play/p7/`의 75개와 manifest.json(SHA-256 `1ad9b42e638888c7163b48a19f04a9324e0a2402bc131b40d110a4782cf205f7`)을 대조했다. `p7/cleanup.txt` 13:13:03 게임·예약 작업·라이브 저장·로컬 애드온·원격 작업 폴더 없음. Managed 168개 및 Workshop 주요 12개와 본편 한패 번역 두 파일의 지문 일치.
+- **NOT_RUN:** 1280×720 외 해상도·폰트, 제목 복귀 클릭, 도전·구매, 전체 진행과 제거 대조 재실행. p7은 단기 스모크만 수행했으며 이전 p3~p6의 확인 범위는 아래 기록으로 구분한다.
+
+### 코드·문서 대조
+
+- **RESOLVED:** p6 인계:23,31과 변경 이력:14의 재개방 확인은 일반 너비에서만 성립했다. p6 `PanelHooks.cs:176–179,199–222`는 하한에서 0.5→0.25로 재축소될 수 있었다. p7 `PanelHooks.cs:175–189,210–234`는 라벨별 최초 배율을 약한 키로 보관하고 투영 너비에서 기존 축소분을 제외해 절대 목표를 적용한다. 극단값은 오프라인, 실제 설정 재개방은 게임에서 별도로 검증했다. 기존 문구·번역 파일·콜백·저장 동작은 변경하지 않았다.
+- **PENDING(기존):** 계약 454–462·502–513행 대 `PresentationHooks.Install` 등 지정 훅 밖의 동적 문구, 1399–1401행 안내서 77행/autoGrant 대 Core 19924 이후 기술 지급, 안내서 753·765행 대 HeTi 22353–22380·22511 이후 화로, EN Mod.bin의 IsNeedNext=true 대 현 설치의 Next 없는 기동(신규 구독 미검증). 이번 P2 범위 밖이다.
+
+---
+
+## RA19FDC2A · 2026-12-19 · 0.1.0 RC · 5090 실게임 p6 (이전)
+
+**저장·설정의 ‘제목으로 돌아가기’가 버튼 안에 한 줄로 들어온다.** 선계 애드온의 해당 라벨만 줄였다. 기존 한패 3827506524의 번역 문구·파일과 본편 버튼 동작은 그대로다. 대도본원은 원래 두 줄 자동 맞춤이 적용돼 별도 수정하지 않았다. `main`의 `51c32d7418c802ae83c41a397b516a8896d9101b` + 미커밋 변경이며 `PanelHooks.cs`는 미추적이다. 스테이징·커밋·푸시·Workshop 제출 없음. 독립 재검토·권리 확인·최종 게시 승인 전에는 제출하지 않는다.
+
+### 패키지와 재현
+
+`.local/release_staging/Workshop/`에 **4파일 4,288,888바이트**. p5와 다른 파일은 DLL뿐이다. 표지와 모든 증거는 패키지 밖에 둔다.
+
+| 파일 | 바이트 | SHA-256 |
+|---|---:|---|
+| `plugins/XianJie.Korean.dll` | 74,752 | `4daca65a4a4c775fd948790156f3c7132ce3845098a288ebe713e96abd2e1b5a` |
+| `plugins/XianJie.Korean/catalog.ko.json` | 1,425,108 | `3a53fdf21d31d59bb9efee48556bd811293977185269abf498b5c7d1ee049f0f` |
+| `plugins/XianJie.Korean/compatibility.json` | 1,273 | `30d4baef27f0209913c8c9503751acafcb867fc1e999eabb51a4ea25ff05a1d8` |
+| `plugins/XianJie.Korean/templates.ko.json` | 2,787,755 | `357cecfc2aabf47d2c8a2917a7466b0166b676939c3f97af3da9ecbfb02db21e` |
+
+- 근거: Git 제외 `.local/rc-evidence/live-5090/live-play/`의 `status.md`, `p6/` 및 `p6/reproduced/`. `Workshop.sha256` SHA-256 `bd7fd77858b67bb869856d9d7c4bb78155cb94c0c4d536d1749c6421cf009b12`. 실제 Managed 168개 지문 일치·전달 프로젝트 0, Release 독립 2회 경고·오류 0, 4파일 cmp·두 HookProbe 출력 일치. `PASS CONTENT 6545 12412`·Python 21/21. 직접 서명 46종, 호출점 25곳, 등록 11개, UI 38개/72곳, 패널 14개/36곳, 리터럴 1,377개/1,499곳, 템플릿 12,412·오도 효과 33·전체 조회 18,957·동적 전개 4,136 통과.
+- 이 근거 폴더에서 `sha256sum -c evidence.sha256` 328개(SHA-256 `b77c16e6bb1483bfb1ec62503884c7daabedffecf05bd5e1875abebe6d715d0d`), 저장소 루트에서 `review-input.sha256` 15개(SHA-256 `b0872905ebdbf8b7a0f5c4d161bedfb944f8769f5f803397655ac42680a2f19e`) 대조. 기존 p5는 `p5-package/`·`p5-record/`에 보존했고, `p5-record/verify-p5.sha256`은 보존 위치에 맞춰 이전 280개 지문을 대조한다. p4의 223개 지문과 초기 37개도 별도 보존했다.
+
+### 실측과 회수
+
+- 5090·Steam 1189490/1.0.042/build 14198577·기존 네 구독, Next 없음. 12:35:11~12:43:40 KST. `p6/receipt-p6.txt`: 0은 전경 가드가 거절했고 1~15는 1280×720 유효 화면. p4에서 복제한 Avatar2/Slot2를 열었다. 5 저장·6 호버·7 설정·8 탭 재개방·15 창 재개방 모두 제목 라벨 x=292~387, y=453~463, 좌우 여백 각 약 12px. 호버를 제외한 네 캡처의 라벨 영역은 픽셀까지 같다.
+- `p6/assertions.txt`: 3 HUD 889010100000/889010100000, 4 수명 11.67억·신식 15.92만·수련 속도 4.35만/월과 대도본원 두 줄, 9 능력치 복귀. 11~14 태허수연 휠 상단→중간→끝→정지. 두 열 모두 카드 4행 y=197~570이 패널 y=90~629 안에 있고 6행까지 보인다.
+- `p6/BepInEx-p6.sanitized.log:20,34,48–50`에서 플러그인 9개·카드 12개·사전과 훅·로더 성공. `p6/raw-counts.txt`의 원격 BepInEx 84줄/Unity 2,325줄에서 예외·오류·애드온 경고/실패 패턴 0. Unity 경고 438개 중 429개는 기존 ActiveMenuDialog, 9개는 HarmonyX·XUnity·한패 관련이다.
+- **전체 백업 필수.** `p6/save-check.txt`: 수동 저장 없이 p4 대비 `Avatar2/Slot2/AvatarRandomJsonData.json`만 변경, 모든 XianTi.json 동일. 두 기기 `orig/RA19FDC2A-live-play/p6/`에서 75개 및 manifest.json(SHA-256 `841d3b2dfb3ce3d714452007b4cc86de8102a790bd69cec0f3201807f1419199`) 대조. `p6/cleanup.txt` 12:47:32 게임·예약 작업·라이브 저장·로컬 애드온·원격 임시 폴더 없음. Managed 168개·Workshop 주요 12개 및 기존 두 번역 파일 지문 일치. 게임이 생성한 로그·덤프는 원복 대상이 아니다.
+- **NOT_RUN:** 다른 해상도·폰트, 제목 복귀 클릭, 도전·구매, p6 캐릭터 생성·전투·오도·새 저장·제거 대조 재실행. 드래그·상점 왕복은 p5, 저장·오도와 제거 대조는 p4 단계, 캐릭터·전투 승리는 p3 결과다. 계약 A7의 나머지 시나리오와 p3-39의 업적 알림·겹침은 미결이다.
+
+### 코드·문서 대조
+
+- **RESOLVED(1280×720):** p5 인계:5,32·p5-23의 잘림을 후속 지시로 수정했다. 본편 `TabSystemPanel.cs:75–102` 및 한패 `plugins/Translations/UIText.txt:424`·`Translation/en/Text/KoreanFixes_Code.txt:61`의 동일 번역이 근거다. 어느 번역기가 최종 적용됐는지는 단정하지 않는다. `PanelHooks.cs:67–70,158–226`은 Show 뒤 한 프레임을 기다려 해당 버튼의 한국어 라벨만 측정한다. 자동 맞춤 설정 12~기존 크기, 버튼 폭의 70%가 목표다. `tests/HookProbe/Program.cs:130–157,185`과 실측에 맞춰 p5 README:44–46,122 및 변경 이력의 범위를 갱신했다.
+- **변경 불필요:** `XianTi.decompiled.cs:23225–23237,23352–23371`의 줄바꿈·폭 170·높이 52·12~18 자동 맞춤과 p5-22/p6-4의 병·수치 영역이 일치한다. 글씨가 작지만 받침 폭 밖으로 넘치지 않는다.
+- **PENDING:** 계약 454–462·502–513행 대 `PresentationHooks.Install` 등 지정 UI 밖 동적 문구, 1399–1401행 안내서 77행/autoGrant 대 Core 19924 이후 기술 지급, 안내서 753·765행 대 HeTi 22353–22380·22511 이후 화로, EN Mod.bin의 IsNeedNext=true 대 현 설치의 Next 없는 기동(신규 구독 미확인). 이 차이는 이번 수정 범위 밖이다.
+
+---
+
+## RA19FDC2A · 2026-12-19 · 0.1.0 RC · 5090 실게임 p5 (이전)
+
+**태허수연 넘침과 능력치의 억·만 표시를 수정하고 1280×720에서 확인했다.** ‘제목으로 돌아가기’는 본편과 기존 한패 소관이라 건드리지 않았다. `main`의 `51c32d7418c802ae83c41a397b516a8896d9101b` + 미커밋 변경. Git 스테이징·커밋·푸시·Workshop 제출 없음. 독립 재검토·권리 확인·게시 승인을 기다린다. 신규 Workshop ID 없음.
+
+### 패키지와 근거
+
+`.local/release_staging/Workshop/`은 아래 4파일, 합계 **4,285,304바이트**다. 표지는 별도이고 p4와 같다. 증거 기준 경로는 Git 제외 `.local/rc-evidence/live-5090/live-play/`다.
+
+| 파일 | 바이트 | SHA-256 |
+|---|---:|---|
+| `plugins/XianJie.Korean.dll` | 71,168 | `d84331f4c47863499de4a66e2ee49c5fb82ff488784dbbbfe571eed3303814cc` |
+| `plugins/XianJie.Korean/catalog.ko.json` | 1,425,108 | `3a53fdf21d31d59bb9efee48556bd811293977185269abf498b5c7d1ee049f0f` |
+| `plugins/XianJie.Korean/compatibility.json` | 1,273 | `30d4baef27f0209913c8c9503751acafcb867fc1e999eabb51a4ea25ff05a1d8` |
+| `plugins/XianJie.Korean/templates.ko.json` | 2,787,755 | `357cecfc2aabf47d2c8a2917a7466b0166b676939c3f97af3da9ecbfb02db21e` |
+
+- `Workshop.sha256` 및 `p5/Workshop.sha256` SHA-256 `354778990ddc18b35225d68ca01bd0af7c162fe08f3ddbb0345cb53e38e0e38c`. `p5/reproduction.txt`: 실제 Managed 168개 지문 일치, 전달 프로젝트 0, 독립 Release 2회 경고·오류 0, 패키지 4개 모두 cmp 일치. `p5/validate.txt` PASS CONTENT 6545 12412, Python 21/21. 두 `HookProbe.txt`의 시그니처 44·호출점 21·등록 11, UI 38개/72곳, 패널 14개/36곳, 리터럴 1,377개/1,499곳, 템플릿 12,412·오도 효과 33·전체 조회 18,957·동적 전개 4,136 일치.
+- `status.md`와 `p5/`를 우선 확인한다. `evidence.sha256` 280개, SHA-256 `7032df2218df2029830130083c86387ee2d8d3b0d7a5a3efcc6b37a112d2a676`. `review-input.sha256` 15개는 저장소 루트에서 검사한다. `p4-package/`는 이전 패키지, `p4-record/`는 이전 최상위 문서·지문 보존본이다. `p4-record/verify-p4.sha256`은 p4 증거 223개를 보존 경로로 대조한다. `PanelHooks.cs`는 미추적이므로 추후 승인된 커밋에서 빠뜨리지 않는다.
+
+### 5090 실측과 회수
+
+- Steam 1189490/1.0.042/build 14198577, 기존 구독 4개, Next 없음. 12:10:11~12:17:11 KST. `p5/BepInEx-p5.sanitized.log:20,34,48–50`: 플러그인 9개·카드 12개, 기존 사전과 훅·로더 성공. `p5/raw-counts.txt`: 원격 로그 두 개의 오류·예외·애드온 경고/실패 패턴 0. Unity 경고 164줄 중 155줄은 원본 ActiveMenuDialog, 9줄은 HarmonyX·XUnity·한패 폰트 등이다.
+- p5-0~2 전경 가드 거절·3~7 흰 화면 제외, 8~11에서 p4 복제본 Avatar2/Slot2 진입. 12~15 태허수연 안내 두 줄과 위·중간·아래 스크롤, 16~18 단약 상점 1→2쪽과 던전 복귀, 19 상단, 20 드래그 중 y=184~583 경계, 24~26 재개방과 끝행. 14/15 및 25/26에서 마지막 양쪽 도전 버튼의 호버 색 변화 확인. 22에서 수명 11.67억·신식 15.92만·수련 속도 4.35만/월 확인.
+- **저장 전체 백업 필요.** p4의 MCSSave 74개만 복제했다. p5는 수동 저장 없이 `Avatar2/Slot2/AvatarRandomJsonData.json`만 달라지고 각 XianTi.json은 그대로다. 두 기기의 `orig/RA19FDC2A-live-play/p5/`에서 75개 파일 및 manifest.json(SHA-256 `512e269452770b8e4e95450eb88b57dde044476fadfaa45613564cc37b050bd7`)을 대조했다. `p5/cleanup.txt` 12:19:00: 게임·예약 작업·로컬 모드·라이브 저장·임시 폴더 없음. 기존 안내 2개 및 Managed 168개·Workshop 12개 지문 일치. 게임 자체 로그·덤프 등은 원복 대상 아님.
+- **NOT_RUN:** p5의 실제 도전·구매, 다른 해상도, 새 캐릭터·전투 승리·오도·새 저장과 제거 대조 재실행. p3 승리·p4 저장/오도·q3/q2 목록·u1/u2 제거 대조는 아래 이전 결과로 한정한다. 계약 A7의 기존 미검증 항목·업적 알림 중국어와 겹침도 남았다.
+
+### 코드·문서 대조
+
+- **RESOLVED:** p4 README:44–46,122·CHANGELOG:7,11 및 이전 인계의 빌드 지표·최종 후보 범위와 달라진 p5 실측을 구분해 갱신했다. `tests/HookProbe/Program.cs:104–129,189–192,363–373`이 대상·높이·단위와 비대상 보존을 검사한다.
+- **RESOLVED(시험 화면):** p4-6·u1-7에서 하단을 넘은 원인은 `XianTi.HeTi.decompiled.cs:5637–5643,5659–5667,5703–5715,6093–6116`의 일반 Transform에 적용되지 않는 크기와 마스크·스크롤 부재다. `PanelHooks.cs:51–54,82–150`은 해당 BeastCards만 감싼다. p4-12의 수명은 본편 `TabShuXingPanel.cs:231`의 정수 표시 뒤 `XianTi.decompiled.cs:24005–24043,16133,16213,20927–20942,20895–20900`의 ValueText → Compact가 단위를 붙인다. `RegistrationHooks.cs:32,172–179,276`이 이 표시 경로의 단위만 치환한다. 원본 수치·데이터·버튼 콜백·공유 사전은 변경하지 않았다.
+- **PENDING:** p4-18·20과 p5-23의 ‘제목으로 돌아가기’ 잘림. 본편 `TabSystemPanel.cs:86`·`SysSelectMag.cs:33`의 返回标题, 기존 한패 3827506524 `plugins/Translations/UIText.txt:424`·`Translation/en/Text/KoreanFixes_Code.txt:61` 두 곳의 같은 번역을 확인했다. 어느 번역기가 최종 적용했는지는 단정하지 않는다. 기존 한패는 미수정. 아래 기술 지급·화로·신규 구독 Next 및 미검증 동적 UI 차이도 그대로 미결이다.
+
+---
+
+## RA19FDC2A · 2026-12-19 · 0.1.0 RC · 5090 실게임 p4 (이전)
+
+**시험한 화면·저장 재로드·제거 복원 통과. 전체 시나리오와 재검토·권리 확인·게시 승인은 남아 있다.** `main`의 `51c32d7418c802ae83c41a397b516a8896d9101b` + 미커밋 수정본. Git 스테이징·커밋·푸시·위키 푸시·Workshop 제출 없음. 신규 Workshop ID 없음. 당시 기준인 `.local/rc-evidence/live-5090/live-play/`의 `status.md`와 `Workshop.sha256`은 현재 `p4-record/`에 보존했다. 상위 폴더의 같은 이름 파일은 b1 당시 기록이다.
+
+### p4 당시 후보와 검증
+
+`.local/release_staging/Workshop/` 4파일, **4,282,232바이트**. 아래 외의 파일을 업로드 작업 폴더에 섞지 않는다.
+
+| 파일 | 바이트 | SHA-256 |
+|---|---:|---|
+| `plugins/XianJie.Korean.dll` | 68,096 | `f1ea03a2e8fcefbfa58121ef850ba365b3deb8ab60c3182a4e1bcd4aca7daae8` |
+| `plugins/XianJie.Korean/catalog.ko.json` | 1,425,108 | `3a53fdf21d31d59bb9efee48556bd811293977185269abf498b5c7d1ee049f0f` |
+| `plugins/XianJie.Korean/compatibility.json` | 1,273 | `30d4baef27f0209913c8c9503751acafcb867fc1e999eabb51a4ea25ff05a1d8` |
+| `plugins/XianJie.Korean/templates.ko.json` | 2,787,755 | `357cecfc2aabf47d2c8a2917a7466b0166b676939c3f97af3da9ecbfb02db21e` |
+
+- `Workshop.sha256` SHA-256 `d474061c94877364dd71d27d4b815237072a882e70271eeb2fbad15086f46dc6`. 별도 `.local/release_staging/cover.jpg`: 원본 hero.webp를 1280×720으로 변환, 398,071바이트, SHA-256 `9fbb16144ebd0c286a4570248b716f4d6e4fa7e0fea1847d387c5ea9f5acd532`. 표지 사용 허가를 의미하지 않는다.
+- 실제 Managed 168개 해시 일치, 전달 프로젝트 0. Release 두 회와 HookProbe 빌드 경고·오류 0, 4파일 독립 재빌드·패키징 일치. `PASS CONTENT 6545 12412`, Python 21/21, `HookProbe.txt`: 직접 시그니처 42·호출점 15·등록 11, UI 38개/읽기 71곳·패널 14개/표시 조각 36곳, 1,377개 리터럴/1,499개 고정 위치, 18,957건 조회·4,136건 전개·33개 오도 효과. `evidence.sha256` 223개 대조, 매니페스트 SHA-256 `f139b0c244e4fa4b8542e779553ca394918dc079f82a08165ed20ad3a3d6ebc7`. `review-input.sha256`은 저장소 루트에서 확인한다.
+- Steam 1189490, 1.0.042/build 14198577, 기존 구독 4개·Next 없음. p4의 `BepInEx-p4.sanitized.log:17,45–47`에서 플러그인 9개·공법/오도/신식 검사와 훅 설치 성공·로더 완료. `raw-counts.txt`: 매 실행 원격 로그의 예외·Error/Fatal·애드온 경고 및 비활성화 패턴 0건. p4 Unity 경고 332줄 중 323줄은 원본 HeTi 38002–38006의 ActiveMenuDialog 조회(제거 후 u1 32줄·u2 13줄), 나머지 9줄은 HarmonyX·XUnity·폰트 등이다.
+
+### 시험 범위와 인계 사항
+
+- p2에서 잔여 중국어를 발견해 표시 경로만 두 차례 수정했다. p3-8, 11~14, 35~39에서 혼돈도조 특성 선택·금단/화신·전투 승리 확인. 전투 중 거부된 Avatar1 Slot1은 XianTi.json만 존재해 유효한 저장이 아니다. p3-39 화면의 중국어 업적 알림과 획득 알림 겹침은 남았다. 계정 업적 지속 여부는 미확인이다.
+- p4-5~17에서 이전 Avatar2 Slot1 로드, 태허수연 안내·점수 상점 단약, 대도본원·0/497.66억, 시간·공간·윤회 첫 노드의 효과·습득·경지 조건 확인. 21~29에서 새 Slot2 저장 → 메인 → 재로드, 대라·삼생법칙의 시간/공간과 수위 은닉 창 확인. q3-9~11 및 q2-4~5는 복제본의 realmStage만 다르게 해 슬롯 0~5에서 1~27단계와 빈 칸 **표시만** 확인했다. u1-1~7은 애드온 없이 8개 로드, 한국어 본편 유지·선계 원문 복원·동일 Slot2 재로드 대조다.
+- **세이브는 반드시 사전 백업.** 두 기기의 전용 저장 보관소 `orig/RA19FDC2A-live-play/{p2,p3,p4,u1,u2}/`에 원본과 매니페스트를 분리하고 SHA-256 대조했다(`save-check.txt`). 기존 슬롯의 XianTi.json은 불변. p3 세이브를 p4와 애드온 없는 u2에서 각각 처음 읽자 두 경우 모두 NPC 소지품 1,842→1,325개(같은 ID 517개 감소), 외형 1,859개 중 1,125개 변경. 본편 `YSNewSaveSystem.cs:732–744,1087–1133`의 재생성 경로가 있으며 임의 값까지 동일하지는 않다. 애드온을 빼도 본편의 저장 변경은 되돌아가지 않는다.
+- `cleanup.txt` 11:39:06 KST: Windows 게임·임시 모드·작업·임시 폴더·생성한 라이브 저장 없음. Managed 168개·Workshop 주요 파일 12개 재검증. 기존 구독과 0바이트 안내 2개 유지. 원본·증거·설치본은 Git 및 배포 대상이 아니다.
+- **NOT_RUN:** 계약 A7 606–620행 #1 본편 한패 단독, #4 주선, #6 등선대, #7 지선 양 결말. #5 전투 취소·도주·패배·재진입, #9 군선록·경매·기원·오도 재개, #10 설정 재로드 및 최종 p4 캐릭터 생성·전투 승리 재검증도 남았다. 재검토·권리·최종 승인 후에만 `../workshop-path.md` 절차를 사용한다. 게임의 `上传`은 실제 제출이므로 시험 클릭 금지.
+
+### 코드·문서 대조
+
+- **RESOLVED:** `51c32d7`의 README:5,30,82,105 이후·CHANGELOG:10과 이전 인계의 미실행/옛 지표는 p4 실측·`tests/HookProbe/Program.cs:163–210,329–334`와 달라 README:5–55,59–124,140–146·CHANGELOG:7–13 및 이 기록으로 정정했다. Warning 제외 설정과 성공 진단의 차이는 `BepInEx.cfg:77–99` 대 `Compatibility.cs:91–100`의 Info 로그로 해소했다.
+- **RESOLVED(확인한 화면):** 계약 A5-5·7(454–462,502–513행)과 p2·p3 미번역/가림. 기존 한패 `KoreanUIFixes.decompiled.cs:240–317`의 조건 재작성까지 고려해 `RegisteredText.cs:26–38,128–147,177–199`, `RegistrationHooks.cs:116–179,234–267`, `PanelHooks.cs:11–108`, `PresentationHooks.cs:33–67`, `TranslationCatalog.cs:71`의 읽기·표시만 보완했다. 원본 등록 데이터·분기·공유 사전은 그대로다.
+- **PENDING:** 같은 계약의 나머지 동적 문구·미검증 화면. 계약 1399–1401행의 안내서 77행/설정 autoGrant 대 Core 19924 이후 기술 지급, 안내서 753·765행 대 HeTi 22353–22380·22511 이후 화로 접근은 미확인이다. EN Mod.bin의 IsNeedNext=true와 달리 이 설치는 Next 없이 구동됐지만 신규 구독에서의 영향은 미확인이다.
+
+---
+
+## RA19FDC2A · 2026-12-19 · 0.1.0 RC · Windows 5090 초기 검증 (이전 b1/b2)
+
+**전체 Managed 빌드·실게임 설치 통과, 플레이 검증 미완료, 게시 보류.** 작업 루트 `~/workspace/michangsheng-xianjie-korean-patch`, `main`의 `51c32d7418c802ae83c41a397b516a8896d9101b` 기준. 추적 변경은 `src/XianJie.Korean/Compatibility.cs`와 이 인계서다. 스테이징·커밋·푸시·Workshop 업로드 없음. 증거는 Git 제외 `.local/rc-evidence/live-5090/`의 `status.md`와 `b1/`, `b2/`를 우선한다.
+
+- 최종 `.local/release_staging/Workshop/`은 **4파일 4,268,920바이트**. `plugins/XianJie.Korean.dll`은 54,784바이트, SHA-256 `69d5948204ec3c2a019eede37f167b07df839dc90e0728a24d2fae2cb187733c`. JSON 3개는 아래 이전 표와 바이트 일치. 최종 `Workshop.sha256`의 SHA-256은 `3f12f7197ebb6eb8e7326dae2aa5d0ad93ccf3e41c36d25bcbe966d74e1a1b97`이다. 이전 DLL을 배포하지 않는다.
+- Windows 원본 Managed 168개 지문 일치. 실제 Unity 두 DLL 참조, 전달 프로젝트 0, Release 두 회·HookProbe 빌드 경고/오류 0. 두 개의 독립 패키지와 보관본 일치. `PASS CONTENT 6545 12412`, 단위 21/21, HookProbe 조회 18,957·전개 4,136·오도 효과 33 통과(게임 Newtonsoft.Json으로도 재검사).
+- Steam 1189490 / 1.0.042 / build 14198577, 기존 네 구독과 애드온만 로드. `b1/LogOutput.log:20–50`에서 EN의 한패 경로, 공법·오도(실시간)·신식(설치본 스캔), 훅 설치, 로더 완료를 확인했다. `Plugin.cs:29–37`, `PresentationHooks.cs:53–65`, `SaveDisplayHooks.cs:16–30`의 실제 슬롯 후처리 순서 검사 통과. `b1/Unity-b1.sanitized.log`에서 오류·예외·애드온 경고 0건, 다른 모듈의 훅·이미지·폰트 경고 9건. `b1/b1-1.png`는 한국어 메인, `g1/g1-2.png`는 성공 로그 추가 전 빌드의 빈 슬롯이다. 선계 전용 번역 화면을 확인했다는 뜻은 아니다.
+- 게임 포커스 이탈로 추가 조작 중단. 캐릭터 저장 0개. 실행으로 생긴 메타데이터 3개와 매니페스트는 두 기기 전용 아카이브에 보관·대조 후 라이브 경로에서 옮겼다. `b1/cleanup.txt`: 게임·임시 모드·예약 작업·Windows 임시 파일 잔류 없음, 안내 파일 2개·설정·한패 사전·원본 핵심 지문 재확인.
+- **NOT_RUN / 다음:** 전용 입력과 복사 세이브를 확보해 계약 A7 606–620행의 #1–2 대조군 및 #4–11(캐릭터·상계 오도·선계·저장/로드·제거 후 재실행 등)을 시험한다. #3은 설치·초기화까지다. 독립 재검토·권리 확인·승인이 남았다. 게임 내 `创意工坊 → 上传模组` 절차만 조사했다(`workshop-path.md`).
+- **RESOLVED:** 이전 인계의 전체 Managed 미실행은 위 증거로 대체. `BepInEx.cfg:77–99`가 디스크 Warning을 제외하므로 `Compatibility.cs:91–100`에서 기존 검사 성공과 신식 출처만 Info에 추가했다. 계약 1401행의 EN `IsNeedNext=true`에도 Next 없이 이 설치에서 초기화했다. **PENDING:** 신규 구독 동작, 기존 동적 문구·기술 지급·화로 메뉴 이슈, 기준 커밋 `README.md:5,30,82,105`·`CHANGELOG.md:10`의 미실행·확인 절차를 이번 실측 범위에 맞춰 갱신하는 일.
+
+---
+
+## RA19FDC2A · 2026-12-19 · 0.1.0 릴리스 후보 (이전 검토 수정본)
 
 **독립 검토 `REQUEST_CHANGES` 8건 반영. 재검토·공개 승인 대기.** 위치는 `.local/release_staging/Workshop/`이다. 첫 커밋 전 `main`에서 작업했다. Git 스테이징·커밋·푸시, 위키 푸시, Workshop 업로드, Windows 원격 쓰기, 원본 변경 없음. 아래 이전 단계의 수치·미실행 목록은 당시 기록이다. 현재 절차는 [README](README.md)를 따른다.
 

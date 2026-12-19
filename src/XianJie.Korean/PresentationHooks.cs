@@ -30,10 +30,12 @@ namespace XianJie.Korean
         internal Type World(string name) => Runtime.World.GetType("XianTiHeTiMod." + name, true);
 
         // The module is pinned by SHA + MVID before any registration. Reject overload drift as well.
-        internal static MethodInfo Target(Type target, string signature)
+        internal static MethodBase Target(Type target, string signature)
         {
-            var original = target.GetMethods(Members).SingleOrDefault(m =>
-                m.ReturnType.Name + " " + m.Name + "(" +
+            IEnumerable<MethodBase> candidates = signature.StartsWith("Void .ctor(", StringComparison.Ordinal)
+                ? (IEnumerable<MethodBase>)target.GetConstructors(Members) : target.GetMethods(Members);
+            var original = candidates.SingleOrDefault(m =>
+                (m is MethodInfo method ? method.ReturnType.Name : "Void") + " " + m.Name + "(" +
                 string.Join(",", m.GetParameters().Select(p => p.ParameterType.Name)) + ")" == signature);
             return original ?? throw new MissingMethodException(target.FullName, signature);
         }
