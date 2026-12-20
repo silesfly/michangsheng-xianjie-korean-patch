@@ -1,0 +1,41 @@
+using System.Reflection;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Mono.Cecil;
+using Mono.Cecil.Cil;
+var d=args[0];
+if(args[1]=="il"){
+ var calls=new HashSet<string>();
+ foreach(var file in new[]{d+"/raw_mod/plugins/XianTi.dll",d+"/raw_mod/plugins/XianTi.HeTi.dll",args[2]}){
+ using var m=ModuleDefinition.ReadModule(file);
+ bool game=file==args[2];
+ foreach(var f in m.GetTypes().SelectMany(t=>t.Methods).Where(f=>f.HasBody)){
+ var label=game?(calls.Contains(f.FullName)?"game-direct":"game-other"):m.Name;
+ foreach(var i in f.Body.Instructions){
+ if(!game && i.Operand is MethodReference mr) calls.Add(mr.FullName);
+ if(i.OpCode.Code!=Code.Ldstr || i.Operand is not string s || !Regex.IsMatch(s,@"[㐀-鿿豈-﫿]"))continue;
+ var next=i.Next?.Operand as MethodReference;
+ Console.WriteLine(JsonSerializer.Serialize(new[]{label,f.FullName+"@"+i.Offset,s,next?.Name??""}));
+ }
+ }
+ }
+ return;
+}
+Assembly.LoadFrom(d+"/raw_mod/plugins/LitJson.dll");
+var a=Assembly.LoadFrom(args[1]);
+Type T(string n)=>a.GetType("XianJie.Korean."+n,true);
+var map=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(args[3]));
+Func<string,string> fallback=s=>map.GetValueOrDefault(s);
+var cat=Activator.CreateInstance(T("TranslationCatalog"),BindingFlags.NonPublic|BindingFlags.Instance,null,new object[]{args[2],fallback},null);
+var lookup=T("TranslationCatalog").GetMethod("Translate",BindingFlags.NonPublic|BindingFlags.Instance).CreateDelegate<Func<string,string,string>>(cat);
+var flags=BindingFlags.Static|BindingFlags.NonPublic;
+var fmt=T("DynamicTextTranslator").GetMethod("Format",flags);
+var msg=T("WorldUiHooks").GetMethod("TranslateMessage",flags);
+foreach(var line in File.ReadLines(args[4])){
+ var q=JsonSerializer.Deserialize<string[]>(line);var c=q[0];var s=q[1];
+ try{
+ string ko=c=="msg" && msg!=null?(string)msg.Invoke(null,new object[]{s,lookup}):
+ c is "panel" or "story.choice" or "journal.rank" or "journal.reward" or "npc.card"?(string)fmt.Invoke(null,new object[]{c,s,lookup}):lookup(c,s);
+ Console.WriteLine(JsonSerializer.Serialize(ko));
+ }catch(Exception ex){Console.Error.WriteLine(ex.GetBaseException().Message);Console.WriteLine("null");}
+}

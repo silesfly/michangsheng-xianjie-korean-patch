@@ -19,6 +19,19 @@ namespace XianJie.Korean
         internal TranslationCatalog(string folder, Func<string, string> fallback)
         {
             baseLookup = fallback;
+            // Hash-indexed shared UI strings are only valid at presentation boundaries.
+            // Do not put them in unique, registered, or the base game's dictionary.
+            using (var stream = typeof(TranslationCatalog).Assembly.GetManifestResourceStream("XianJie.Korean.panel.ko.json"))
+            using (var reader = new StreamReader(stream, Encoding.UTF8))
+            {
+                var labels = JsonMapper.ToObject<Dictionary<string,string>>(reader.ReadToEnd());
+                foreach (var pair in labels)
+                {
+                    if (pair.Key.Length != 64 || string.IsNullOrWhiteSpace(pair.Value) || DynamicTextTranslator.HasHan(pair.Value))
+                        throw new InvalidDataException("Invalid shared panel row");
+                    exact.Add("panel:" + pair.Key, pair.Value);
+                }
+            }
             foreach (var file in new[] { "catalog.ko.json", "templates.ko.json" })
             {
                 var entries = JsonMapper.ToObject(File.ReadAllText(Path.Combine(folder, file)));

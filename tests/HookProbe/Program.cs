@@ -719,6 +719,15 @@ void Catalog()
         campaign + "\n查证进度 1/2\n✓ 问清失名者与经手人：" + checks[0].GetProperty("finding").GetString() + "\n· 核验原卷封存" })
         Audit(questReport, (string)Pure("TemplateFormatter", "Information", "仙路长明", "story.info", questReport, resolve));
     Audit("接下「仙路长明」的差事？", (string)Pure("WorldUiHooks", "TranslateMessage", "接下「仙路长明」的差事？", resolve));
+    Audit("만象图鉴", Panel("만象图鉴"), "만상도감");
+    Audit("선로장명 2/2", Panel("선로장명（2/2）\n所需境界：真仙初期\n查证进度 0/2\n· 问清失名者与经手人"));
+    Audit("travel", Panel("是否花费347灵石传送至青岚城？"), "영석 347개를 써서 청람성 방면으로 전송하시겠습니까?");
+    Audit("day", Panel("休息结束，已调养53日。"), "휴식 완료. 53일 동안 몸을 돌봤습니다.");
+    const string opaque = "已加入青岚城，列为弟子。";
+    if ((string)Pure("DisplayPatterns", "Render", opaque, resolve) != opaque ||
+        Panel("此地需达到未录地名。") != "此地需达到未录地名。" ||
+        Panel("此地需达到真仙初期。附加") != "此地需达到真仙初期。附加")
+        throw new InvalidDataException("Partial substitution in opaque/unknown/trailing text");
     const string trail = "青岚城  ›  柳市长街  ›  百草堂  （离开：返回上层）";
     Audit(trail, Panel(trail), "청람성  ›  유시장가  ›  백초당  (나가기: 상위 지역으로)");
     const string journal = "현재 목표: 逆雨\n장소: 青岚灵域 → 引灵台\n在引灵台与沈青禾交谈。";

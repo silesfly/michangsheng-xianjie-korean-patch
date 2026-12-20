@@ -1,0 +1,317 @@
+{
+  "5d130ef91c30ed995640bd7402ac5322157a891aed0ce741f8d8a3f0414c0a04": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Int32 GlobalValue::Get(System.Int32,System.String)@9"
+    ]
+  },
+  "69eb304098392f527029656fc7a34482e9dc0050fd77521073d283d89614bd04": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Int32 GlobalValue::Get(System.Int32,System.String)@39"
+    ]
+  },
+  "83049fb98a838416830db14da5f4ac061e039655c400cd122ffb951aad2cb19f": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Int32 GlobalValue::Get(System.Int32,System.String)@82"
+    ]
+  },
+  "ba7300f47c05a61c39865216bf7c22fd4659cc5adb180fcae02fc3da84e3354a": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Void GlobalValue::Set(System.Int32,System.Int32,System.String)@9"
+    ]
+  },
+  "e97bb97247c4b6abee2f0c2ba94b361ad05f1341c49ae4cba571abb625e3f313": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Void GlobalValue::Set(System.Int32,System.Int32,System.String)@38"
+    ]
+  },
+  "cbb211ab8adbebebba02c3a9aad907b3b59958a0ebd23038320732186de629eb": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Void GlobalValue::Set(System.Int32,System.Int32,System.String)@67"
+    ]
+  },
+  "a0b68b63a4b7d43c03a72a4ab5201ed3e5af8b8294d444964d666b9a160925df": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Int32 GlobalValue::GetTalk(System.Int32,System.String)@9"
+    ]
+  },
+  "97e9e060700de9ced5a3f2996d2531c8cc57be9a9cc7dd60458b7882b6dfc5c4": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Int32 GlobalValue::GetTalk(System.Int32,System.String)@47"
+    ]
+  },
+  "4fb5f62ae39c4ba9e3575045559670ed10fc3f5175098809a39619830a4c55a4": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Int32 GlobalValue::GetTalk(System.Int32,System.String)@90"
+    ]
+  },
+  "e16b1a463f7616997148d5a022a05959bac3b4ea98561f2331ecb5a0506252dd": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Void GlobalValue::SetTalk(System.Int32,System.Int32,System.String)@9"
+    ]
+  },
+  "3e5b2ec25106365e672ae6672a14f8d107b82262e999477b21c84717e13087b8": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Void GlobalValue::SetTalk(System.Int32,System.Int32,System.String)@46"
+    ]
+  },
+  "3fa0aa2b8e06d5d779171f16e5eaaa0ebcc875a946b76389a631c596a296ceee": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Void GlobalValue::SetTalk(System.Int32,System.Int32,System.String)@75"
+    ]
+  },
+  "1e188159af6bd463f166b9ce946835f2cf3a770f9d277d3b62ba1a781ac6ef26": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Void PlayerEx::RecordShengPing(System.String,System.Collections.Generic.Dictionary`2<System.String,System.String>)@175"
+    ]
+  },
+  "73902f0e5bf39bf86c0d328aca810cfcdffc130a381df5fd4c5948f9f5ac136e": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Void PlayerEx::RecordShengPing(System.String,System.Collections.Generic.Dictionary`2<System.String,System.String>)@181"
+    ]
+  },
+  "5e403901565f9fb6e77be2e2508af7d02bfab055ce91cc71f263ce241f07fa22": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Int32 Tools::CalcTuPoTime(System.Int32)@39"
+    ]
+  },
+  "c9529d8bbfb4708468f278a1f5250e3ad6f996730fa33f1664791e29cc7ddab4": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.String Tools::getStr(System.String)@36"
+    ]
+  },
+  "91e48d6032191aa0b841c96acadeb99fd335e9cf0752df44eeea35e806c8b43e": {
+    "reason": "Debug.Log",
+    "sites": [
+      "JSONObject Tools::CreateItemSeid(System.Int32)@121"
+    ]
+  },
+  "6fff05fe4fa6a3f2a4611c7c9ac8d1d1330a31dab4a3f93339985dcd37f896e5": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Void UINPCData::RefreshData()@157"
+    ]
+  },
+  "30c8c49f911ae26e14ff8e6a28378f02e0b8e0adccf68a8b99bc2fd3198ba35d": {
+    "reason": "throw",
+    "sites": [
+      "System.Void UINPCData::RefreshData()@183"
+    ]
+  },
+  "1b3a9fdabfcebda48e71864b71a2ffe7e987f172273b58001112db38ec282257": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Void UINPCData::RefreshData()@2519"
+    ]
+  },
+  "6be33bb4099a56b8936eba59eec0a478ef03574d4af36c8b1e730b103e5f53aa": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Void UINPCData::RefreshData()@2701"
+    ]
+  },
+  "153234fd77ee0091d9e6ff899befedf091ea2724a7e8fc01c3d614ad1f876f81": {
+    "reason": "audio asset key",
+    "sites": [
+      "System.Void UIBiGuanPanel::OpenBiGuan(System.Int32)@5"
+    ]
+  },
+  "2af82921181dc2ca554fbaf118f4e7e09c61e72c4c9924f21c011c10163c390d": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Single UIBiGuanXiuLianPanel::GetBiguanSpeed(System.Boolean,System.Int32,System.String)@375"
+    ]
+  },
+  "6bbb32a180e736cb739b86360fca0f2434885aab1012a652b0aaa26b52e2222f": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Single UIBiGuanXiuLianPanel::GetBiguanSpeed(System.Boolean,System.Int32,System.String)@454"
+    ]
+  },
+  "cefbd1ecb0cec9a3ab90dcbed07aca0c37392aa4618620856a8e95f328f7253a": {
+    "reason": "Debug.Log",
+    "sites": [
+      "JSONObject NPCFactory::GetRandomItemByType(System.Int32,System.Int32)@313"
+    ]
+  },
+  "50f1bd4b3788ca32b2b39e421d0deedb9493bf0bd9f8920aeb08a12dc8096d54": {
+    "reason": "GlobalValue.SetTalk source tag",
+    "sites": [
+      "System.Void TianJieManager::OnAddTime()@253"
+    ]
+  },
+  "371106af62b77d4b93fb4bad8927461fdbd6fee098084040ddc0e1808e429a63": {
+    "reason": "GlobalValue.SetTalk source tag",
+    "sites": [
+      "System.Void TianJieManager::OnAddTime()@294"
+    ]
+  },
+  "cb1663d3fadb12ac186fffc7b7d794c443b6c889f8e2a35b46ad8972c161c683": {
+    "reason": "GlobalValue.SetTalk source tag",
+    "sites": [
+      "System.Void TianJieManager::OnAddTime()@334"
+    ]
+  },
+  "edd4e82e3509ae0a0787c04986a824fb500b90344be48260a41388c8cf742938": {
+    "reason": "Debug.Log",
+    "sites": [
+      "Bag.BaseItem Bag.BaseItem::Create(System.Int32,System.Int32,System.String,JSONObject)@23"
+    ]
+  },
+  "41557b7bf4fb68b78aec8f3a603e7a1d3da8350847aa5a3f744fc3ece51fd914": {
+    "reason": "Transform.Get path",
+    "sites": [
+      "System.Void script.NewLianDan.LianDan.LianDanPanel::CheckCanMade()@125",
+      "System.Void script.NewLianDan.LianDan.LianDanPanel::CheckCanMade()@14",
+      "System.Void script.NewLianDan.LianDan.LianDanPanel::CheckCanMade()@174"
+    ]
+  },
+  "889aacf4f2ce15065879c94880239b738f6d75b90c501d963d2f5c0c8df2b291": {
+    "reason": "Transform.Get path",
+    "sites": [
+      "System.Void script.NewLianDan.LianDan.LianDanPanel::CheckCanMade()@143",
+      "System.Void script.NewLianDan.LianDan.LianDanPanel::CheckCanMade()@192",
+      "System.Void script.NewLianDan.LianDan.LianDanPanel::CheckCanMade()@32"
+    ]
+  },
+  "841e3437c03528326ac50bba93b143efa8231e5b4e06adeaa7e2865be1bbc633": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Void GUIPackage.item::gongneng(UnityEngine.Events.UnityAction,System.Boolean)@45"
+    ]
+  },
+  "ede21946f479508b6e01a46c0c2e501940d80331f6053c485a3688107a13a859": {
+    "reason": "throw",
+    "sites": [
+      "System.Void GUIPackage.Skill::skillInit(System.Int32,System.Int32,System.Int32)@13"
+    ]
+  },
+  "1bd17a07e36505737d22c670ab406c0710ec9114df42ce269a48792c027b012c": {
+    "reason": "throw",
+    "sites": [
+      "System.Void GUIPackage.Skill::skillInit(System.Int32,System.Int32,System.Int32)@119"
+    ]
+  },
+  "bfcffe4866399dd685c974ac38beb65e50de8dfbcef32153bfeadf9d343393b4": {
+    "reason": "throw",
+    "sites": [
+      "System.Void GUIPackage.Skill::skillInit(System.Int32,System.Int32,System.Int32)@314"
+    ]
+  },
+  "94106f2f04a5c664f8e67fa01f33d9d2865abafe9420d0bfd7309e1ee653cac9": {
+    "reason": "throw",
+    "sites": [
+      "System.Void GUIPackage.Skill::initStaticSkill(System.Int32,System.Int32,System.Int32)@13"
+    ]
+  },
+  "258687284053dea36df9a6e4124459c413c06329adee618478cb3806e3b1996a": {
+    "reason": "throw",
+    "sites": [
+      "System.Void GUIPackage.Skill::initStaticSkill(System.Int32,System.Int32,System.Int32)@119"
+    ]
+  },
+  "cf250bc18a39cbadbfe43529a3e71332ea68985edaedb7608b9f8e3d1daf9b1c": {
+    "reason": "Debug.Log",
+    "sites": [
+      "JSONObject GUIPackage.Skill::getSeidJson(System.Int32)@156"
+    ]
+  },
+  "5e9be3203e14375c567abcc98dfc32b23c72a597b24db304f589863a75fe3a0c": {
+    "reason": "Debug.Log",
+    "sites": [
+      "JSONObject GUIPackage.Skill::getSeidJson(System.Int32)@225"
+    ]
+  },
+  "8531dde9c7a685cff12b376fdfae68ad097799837acda2f4196e70819e34e7cf": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Void KBEngine.Avatar::addItem(System.Int32,System.Int32,JSONObject,System.Boolean)@13"
+    ]
+  },
+  "4fdccc133c394d6b60fc8b83e4dfd0b19ab41a4a0a0c7bda06a4587e99312333": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Collections.Generic.List`1<System.Int32> KBEngine.Spell::addBuff(System.Int32,System.Int32)@13",
+      "System.Collections.Generic.List`1<System.Int32> KBEngine.Spell::addDBuff(System.Int32)@13"
+    ]
+  },
+  "07ac2c829513e03a297bb4a6cea90dc6d50e202cfbf799386584bace2856e388": {
+    "reason": "GlobalValue.SetTalk source tag",
+    "sites": [
+      "System.Collections.Generic.List`1<System.Int32> KBEngine.Spell::addBuff(System.Int32,System.Int32)@1714",
+      "System.Collections.Generic.List`1<System.Int32> KBEngine.Spell::addBuff(System.Int32,System.Int32)@1766",
+      "System.Collections.Generic.List`1<System.Int32> KBEngine.Spell::addDBuff(System.Int32)@1726",
+      "System.Collections.Generic.List`1<System.Int32> KBEngine.Spell::addDBuff(System.Int32)@1778"
+    ]
+  },
+  "0d496469aa36cb5b1b348ebe7c7daa01ea25e63f65b80689d9890ff9d0da0093": {
+    "reason": "RecordShengPing id",
+    "sites": [
+      "System.Void KBEngine.WuDaoMag::addWuDaoEx(System.Int32,System.Int32)@126"
+    ]
+  },
+  "5a9b960212a484365b11d326fc32e2fc21f15d1225fb5960b2510f881a0b96a0": {
+    "reason": "Debug.Log",
+    "sites": [
+      "JSONObject KBEngine.Buff::getSeidJson(System.Int32)@98"
+    ]
+  },
+  "96f79a91955365146601c1516df121b0ace2c6e6ffa9f5ca42e6e86ea3e73280": {
+    "reason": "Debug.Log",
+    "sites": [
+      "JSONObject KBEngine.Buff::getSeidJson(System.Int32)@167"
+    ]
+  },
+  "f2bdc6afc9ae89a2fde164b92c542fa69b557c1d09293f041be26c791f2bf3d8": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Boolean Fungus.Flowchart::ExecuteBlock(Fungus.Block,System.Int32,System.Action)@56",
+      "System.Boolean Fungus.Flowchart::ExecuteBlock(Fungus.Block,System.Int32,System.Action)@9"
+    ]
+  },
+  "458744deca1e1dee854d5ed0988894ecc0101a6e59d3e0a787d8da8d148e9557": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Boolean Fungus.Flowchart::ExecuteBlock(Fungus.Block,System.Int32,System.Action)@20"
+    ]
+  },
+  "f6c1849261bc3bc2842266920ee41a2eb9e11dd46725c912a1c22cc702773dae": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Boolean Fungus.Flowchart::ExecuteBlock(Fungus.Block,System.Int32,System.Action)@100"
+    ]
+  },
+  "2b250dad7945fbd18b13daaeccd0104a7b3ec3213db271d33fda10bc631e018c": {
+    "reason": "Debug.Log",
+    "sites": [
+      "System.Boolean Fungus.Flowchart::ExecuteBlock(Fungus.Block,System.Int32,System.Action)@134"
+    ]
+  },
+  "ee08040289a2e149ad9ceb3fe39459a538d811745927184f2b84d8aa6679287f": {
+    "reason": "GlobalValue.SetTalk source tag",
+    "sites": [
+      "System.Void Fungus.StartFight::Do(System.Int32,System.Int32,Fungus.StartFight/MonstarType,Fungus.StartFight/FightEnumType,System.Int32,System.Int32,System.Int32,System.Int32,System.String,System.Boolean,System.String,System.Collections.Generic.List`1<Fungus.StarttFightAddBuff>,System.Collections.Generic.List`1<Fungus.StarttFightAddBuff>)@526"
+    ]
+  },
+  "0b87ebe912043b86781e6266ab804fbfe7f4426c68a4f75844f70b44a9eac77c": {
+    "reason": "audio asset key",
+    "sites": [
+      "System.Void Fungus.StartFight::Do(System.Int32,System.Int32,Fungus.StartFight/MonstarType,Fungus.StartFight/FightEnumType,System.Int32,System.Int32,System.Int32,System.Int32,System.String,System.Boolean,System.String,System.Collections.Generic.List`1<Fungus.StarttFightAddBuff>,System.Collections.Generic.List`1<Fungus.StarttFightAddBuff>)@742"
+    ]
+  }
+}

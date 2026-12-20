@@ -188,6 +188,9 @@ namespace XianJie.Korean
             hooks.Patch(hooks.Runtime.Game.GetType("UINPCSVItem", true), "Void RefreshUI()", self, postfix: nameof(Resident));
             hooks.Patch(hooks.Runtime.Game.GetType("JiaoYi.JiaoYiUIMag", true), "Void InitNpcData()", self, postfix: nameof(Shop));
             hooks.Patch(hooks.Runtime.Game.GetType("UIPopTip", true), "UIPopTipItem CreateTipObject(PopTipData)", self, postfix: nameof(Reward));
+            var codex = hooks.Runtime.Game.GetType("YSGame.TuJian.TuJianManager", true);
+            hooks.Patch(codex, "Void CloseTuJian()", self, postfix: nameof(CodexTitle));
+            hooks.Patch(codex, "Void OpenTuJian()", self, postfix: nameof(CodexTitle));
             const string label = "Text Label(Transform,String,String,Vector2,Vector2,Int32)";
             hooks.Patch(hooks.Core("CreatedArtPanel"), label, self, prefix: nameof(ArtLabel));
             hooks.Patch(hooks.Core("ItemAdvancementPanel"), label, self, prefix: nameof(ArtLabel));
@@ -241,6 +244,13 @@ namespace XianJie.Korean
         {
             try { __2 = Rows(__2, Plugin.Show); }
             catch (Exception) { }
+        }
+
+        private static void CodexTitle(object __instance)
+        {
+            var title = ((Component)__instance).transform.Find("Canvas/Panel/TopTabBtns/ItemTabBtn/Text");
+            if (title) UiTreeLocalizer.Label(title.GetComponent("Text"),
+                s => s == "万象图鉴" || s == "만象图鉴" ? "만상도감" : s);
         }
 
         private static void Resident(object __instance)
@@ -299,8 +309,16 @@ namespace XianJie.Korean
         private static string Caption(string source) => DynamicTextTranslator.Show("panel", source);
         private static string Message(string source) => TranslateMessage(source, Plugin.Show);
 
-        internal static string TranslateMessage(string source, Func<string,string,string> lookup) =>
-            source == "接下「仙路长明」的差事？" ? "「선로장명」 의뢰를 수락하시겠습니까?" : lookup("panel", source);
+        internal static string TranslateMessage(string source, Func<string,string,string> lookup)
+        {
+            try
+            {
+                string result = DisplayPatterns.Render(source, lookup);
+                if (result == source) result = lookup("panel", source);
+                return DynamicTextTranslator.HasHan(result) ? source : result;
+            }
+            catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { return source; }
+        }
 
         // Translate only the string argument at a reviewed mod call, not the global Unity setter.
         // Spill trailing icon/delegates, preserving their evaluation order and callback identity.

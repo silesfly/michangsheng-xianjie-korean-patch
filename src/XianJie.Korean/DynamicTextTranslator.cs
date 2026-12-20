@@ -86,7 +86,25 @@ namespace XianJie.Korean
             if (context == "journal.rank")
                 return Regex.Replace(source, @"\A([^\r\n]+) · 第([0-9]+)名\z", "$1 · $2위");
             if (context == "journal.reward")
+            {
+                Match limit = Regex.Match(source, @"\A(神识大于|生命值)([0-9]+(?:\.[0-9]+)?)(%以下才能使用|才能使用)\z");
+                if (limit.Success)
+                {
+                    string key = limit.Groups[1].Value + "{0}" + limit.Groups[3].Value;
+                    string display = lookup("panel", key);
+                    if (display != key) return display.Replace("{0}", limit.Groups[2].Value);
+                }
                 return Regex.Replace(source, @"\A群仙录 x ([0-9]+) 획득\z", "군선록 x $1 획득");
+            }
+            // Already-paged journal text from the base dialogue renderer. Keep page counters
+            // and the entire objective together, never translate arbitrary inline fragments.
+            if (context == "panel" && source.StartsWith("선로장명（", StringComparison.Ordinal))
+            {
+                Match page = Regex.Match(source, @"\A(선로장명（[0-9]+/[0-9]+）)\n所需境界：([^\n]+)\n查证进度 ([0-9]+/[0-9]+)\n· ([^\n]+)\z");
+                if (page.Success)
+                    return page.Groups[1].Value + "\n필요 경지: " + lookup("HighRealmBeasts.realmName", page.Groups[2].Value) +
+                        "\n검증 진행도 " + page.Groups[3].Value + "\n· " + lookup("story.info", page.Groups[4].Value);
+            }
             const string back = "  （离开：返回上层）";
             if (context == "panel" && source.EndsWith(back, StringComparison.Ordinal))
             {
@@ -139,6 +157,11 @@ namespace XianJie.Korean
             if (string.IsNullOrEmpty(source) || !Han.IsMatch(source)) return source;
             string full = lookup(context, source);
             if (full != source) return full;
+            if (context == "panel" || context == "story.choice" || context == "task")
+            {
+                string rendered = DisplayPatterns.Render(source, lookup);
+                if (rendered != source) return rendered;
+            }
             if (context == "story.choice" && !source.StartsWith("功法·", StringComparison.Ordinal)
                 && !source.StartsWith("神通·", StringComparison.Ordinal)) return source;
             var lines = source.Split('\n');
@@ -147,6 +170,11 @@ namespace XianJie.Korean
                 string line = lines[i];
                 string exact = lookup(context, line);
                 if (exact != line) { lines[i] = exact; continue; }
+                if (lines.Length > 1 && context == "panel")
+                {
+                    string rendered = DisplayPatterns.Render(line, lookup);
+                    if (rendered != line) { lines[i] = rendered; continue; }
+                }
                 var chapter = context == "task" ? Chapter.Match(line) : Match.Empty;
                 if (chapter.Success)
                 {

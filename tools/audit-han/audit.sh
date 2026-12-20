@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+A=$PWD/tools/audit-han
+D=${XJ_DATA:-$HOME/workspace/무협위키/.local/graph/michangsheng-xianjie-data}
+T=${XJ_QA:?Managed and base.json directory required}
+P=${UNITY_PYTHON:-python3}
+assets=${XJ_ASSETS:?Data snapshot required}
+v=$(git rev-parse --verify "${1:?commit}^{commit}")
+XJ_WORK=$(mktemp -d "${TMPDIR:?}/han.XXXXXXXX")
+export XJ_WORK PYTHONDONTWRITEBYTECODE=1
+W=$XJ_WORK
+echo "$v $W"
+ln -s "$assets" "$W/assets"
+test -f "$assets/level0"
+test -f "$assets/StreamingAssets/prefab"
+bash "$A/build.sh" "$v"
+dotnet build "$A/Han.csproj" --artifacts-path "$W/runner" -p:XjData="$D" -p:RestoreSources="$HOME/.nuget/packages" -v:q
+runner="$W/runner/bin/Han/debug/Han.dll"
+dotnet "$runner" "$D" il "$T/Managed/Assembly-CSharp.dll" >"$W/il"
+"$P" "$A/unity.py" "$W" "$D" |tee "$W/unity.log"
+grep -q "'files': 731" "$W/unity.log"
+if grep -Eq "'error':|unresolved:" "$W/unity.log";then exit 2;fi
+python3 "$A/inventory.py" "$W" "$D" "$T"
+r=$W/$v/pkg/plugins
+dotnet "$runner" "$D" "$r/XianJie.Korean.dll" "$r/XianJie.Korean" "$T/base.json" "$W/inputs.jsonl" >"$W/out"
+python3 "$A/score.py" "$v" "$W/out" "$W/$v"
