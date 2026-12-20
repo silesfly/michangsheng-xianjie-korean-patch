@@ -60,10 +60,11 @@ namespace XianJie.Korean
                 if (end > 3)
                 {
                     string rest = s.Substring(end + 1);
-                    string tail = lookup(context, rest);
-                    if (tail == rest) tail = DisplayPatterns.Render(rest, lookup);
-                    if (tail != rest && !HasHan(tail))
-                        return "먼저 " + Token(context, s.Substring(3, end - 3), lookup) + "까지 수련하세요. " + tail;
+                    string tail = rest.Length == 0 ? "" : lookup(context, rest);
+                    if (rest.Length > 0 && tail == rest) tail = DisplayPatterns.Render(rest, lookup);
+                    if (rest.Length == 0 || (tail != rest && !HasHan(tail)))
+                        return "먼저 " + Token(context, s.Substring(3, end - 3), lookup) + "까지 수련하세요." +
+                            (tail.Length > 0 ? " " + tail : "");
                 }
             }
             if (Regex.IsMatch(s, @"^交付万灵石 \d+$")) return "만영석 전달 " + s.Substring(6);

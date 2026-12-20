@@ -766,7 +766,8 @@ namespace XianJie.Korean
             {
                 string inner = source.Substring(3, source.Length - 4);
                 string stage = DynamicTextTranslator.Token("panel", inner, lookup);
-                if (stage != inner && Clean(stage)) return "먼저 " + stage + "까지 수련하세요.";
+                if (Clean(stage) && (stage != inner || !DynamicTextTranslator.HasHan(inner)))
+                    return "먼저 " + stage + "까지 수련하세요.";
             }
             if (source.Contains("。"))
             {
