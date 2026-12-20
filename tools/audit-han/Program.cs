@@ -71,15 +71,24 @@ var flags=BindingFlags.Static|BindingFlags.NonPublic;
 var fmt=T("DynamicTextTranslator").GetMethod("Format",flags);
 var display=a.GetType("XianJie.Korean.DisplayPatterns");
 var finished=display?.GetMethod("Render",flags);
+var itemDisplay=display?.GetMethod("ItemDisplay",flags);
 var itemError=display?.GetMethod("ItemError",flags);
 var info=T("TemplateFormatter").GetMethod("Information",flags);
+var journal=T("SaveDisplayHooks").GetMethod("LocalizeJournal",flags);
+var task=T("TaskHooks").GetMethod("Render",flags);
+var realm=T("DynamicTextTranslator").GetMethod("Realm",flags);
 var msg=T("WorldUiHooks").GetMethod("TranslateMessage",flags);
 foreach(var line in File.ReadLines(args[4])){
  var q=JsonSerializer.Deserialize<string[]>(line);var c=q[0];var s=q[1];
  try{
  string ko=c=="item-error"?(itemError==null?s:(string)itemError.Invoke(null,new object[]{s,lookup})):
  c=="finished"?(finished==null?s:(string)finished.Invoke(null,new object[]{s,lookup})):
- c=="action-info"?(info==null?s:(string)info.Invoke(null,new object[]{null,"story.info",s,lookup})):
+ c=="realm"?(realm==null?s:(string)realm.Invoke(null,new object[]{s,lookup})):
+ c=="task"?(task==null?s:(string)task.Invoke(null,new object[]{s,true,lookup})):
+ c=="journal-body"?(journal==null?s:(string)journal.Invoke(null,new object[]{s,lookup})):
+ c=="registered-display"?(itemDisplay==null?lookup("dll.literal",s):(string)itemDisplay.Invoke(null,new object[]{s,lookup})):
+ c is "action-info" or "sect-info" or "campaign"?(info==null?s:(string)info.Invoke(null,new object[]{
+   c=="sect-info"?"宗门事务":c=="campaign"?"仙路长明":null,"story.info",s,lookup})):
  c=="msg"?(msg==null?s:(string)msg.Invoke(null,new object[]{s,lookup})):
  c=="synthetic-panel"?(string)fmt.Invoke(null,new object[]{"panel",s,lookup}):
  c is "panel" or "story.choice" or "journal.rank" or "journal.reward" or "npc.card"?(string)fmt.Invoke(null,new object[]{c,s,lookup}):lookup(c,s);

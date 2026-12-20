@@ -45,13 +45,145 @@ namespace XianJie.Korean
             rules.Sort((a, b) => b.Match.ToString().Length.CompareTo(a.Match.ToString().Length));
         }
 
+        private static readonly Dictionary<string, string> Grades = new Dictionary<string, string> {
+            ["原阶"]="기본 등급", ["灵阶"]="영품", ["仙阶"]="선품", ["太乙阶"]="태을품",
+            ["大罗阶"]="대라품", ["道阶"]="도품", ["混沌阶"]="혼돈품", ["天阶"]="천품"
+        };
+
         static DisplayPatterns()
         {
+            foreach (string role in new[] { "外门弟子", "内门弟子", "亲传弟子", "长老", "太上长老", "掌门" })
+            {
+                string title = new Dictionary<string,string> { ["外门弟子"]="외문제자", ["内门弟子"]="내문제자",
+                    ["亲传弟子"]="친전제자", ["长老"]="장로", ["太上长老"]="태상장로", ["掌门"]="장문인" }[role];
+                Add("@ · " + role, "{0} · " + title);
+            }
+            foreach (string gap in new[] { "", " " })
+            {
+                string stats = "　战力" + gap + "#　阵力" + gap + "#　灵蕴 # 缕";
+                Add("自主" + stats, "독립　전력 {0}　진력 {1}　영온 {2}가닥");
+                Add("山门由@占领" + stats, "{0}의 산문 점령　전력 {1}　진력 {2}　영온 {3}가닥");
+                Add("臣服于@" + stats, "{0}에 복속　전력 {1}　진력 {2}　영온 {3}가닥");
+            }
+            foreach (var outcome in new Dictionary<string,string> {
+                ["遭守军击退。"]="수비군에 격퇴됐습니다.", ["攻占山门。"]="산문을 점령했습니다.",
+                ["未能迫降。"]="복속에 실패했습니다.", ["夺得灵蕴#缕。"]="영온 {2}가닥을 빼앗았습니다.",
+                ["破去守山阵一重，阵力余#。"]="수산진 한 겹을 돌파했습니다. 남은 진력: {2}." })
+                Add("@进攻@，" + outcome.Key, "{0}에서 {1}을 공격해 " + outcome.Value);
+            foreach (var grade in Grades)
+                foreach (var quality in new Dictionary<string,string> { ["下品"]="하품", ["中品"]="중품", ["上品"]="상품" })
+                    Add(grade.Key + quality.Key, grade.Value + " " + quality.Value);
+            Add("@破境，晋入@。", "{0} 돌파, {1} 경지에 오르다.");
+            Add("仙域委托", "선역 의뢰");
+            Add("邀请故交", "옛 벗 초대");
+            Add("好感达到140（信赖）的普通NPC可免费入宗。剧情人物、受邀同行及任务锁定者不在此列。", "호감도 140(신뢰) 이상인 일반 NPC는 무료로 입문할 수 있습니다. 이야기 인물, 초대한 동행과 임무에 묶인 인물은 제외합니다.");
+            Add("太上长老议兵免耗声望。每季可提议一次，需二十缕灵蕴。", "태상장로는 출병 제안 시 명성을 소모하지 않습니다. 분기마다 한 번 제안할 수 있으며 영온 20가닥이 필요합니다.");
+            Add("@向@发兵，耗二十缕灵蕴、本宗声望#。是否发兵？", "{0}에서 {1} 방면으로 영온 20가닥과 본종 명성 {2}점을 소모하여 출병하시겠습니까?");
+            Add("仙界淬炼至六品药力／材料能量，保留原有属性。", "선계에서 정련해 약력과 재료 에너지를 육품까지 높이고 원래 속성은 유지합니다.");
+            Add("#/# · 可突破", "{0}/{1} · 돌파 가능");
+            Add("#/# · 待渡飞升天劫", "{0}/{1} · 비승 천겁 대기");
+            Add("#/# · 待完成破境任务", "{0}/{1} · 돌파 임무 진행 필요");
+            Add("道则 # / 6：@生何行？　失配 # / 3", "도칙 {0} / 6: {1}이 생하는 오행은?　오답 {2} / 3");
+            Add("道则 # / 6：@克何行？　失配 # / 3", "도칙 {0} / 6: {1}이 극하는 오행은?　오답 {2} / 3");
+            Add("破境属性：@", "돌파 속성: {0}");
+            Add("领域：@", "영역: {0}");
+            Add("#灵石", "영석 {0}개");
+            Add("千灵石：#　万灵石：#", "천영석: {0}개　만영석: {1}개");
+            Add("宗主：~　门人：# / #", "종주: {0}　문인: {1} / {2}");
+            Add("议事堂 #级　传法阁 #级　灵田 #级", "의사당 {0}급　전법각 {1}급　영전 {2}급");
+            Add("掌门：暂缺　长老：#人", "장문인: 공석　장로: {0}명");
+            Add("掌门：~　长老：#人", "장문인: {0}　장로: {1}명");
+            Add("每月净得千灵石 #、万灵石 #。按月自动结算，跨月至多补结12个月。", "월 순수입: 천영석 {0}개, 만영석 {1}개. 매월 자동 정산하며 최대 12개월분까지 소급합니다.");
+            Add("每十年补充10名炼气、筑基弟子，总人数上限50；距离下次开山尚有 #个月。", "10년마다 연기·축기 제자 10명을 충원하며 정원은 50명입니다. 다음 개산까지 {0}개월 남았습니다.");
+            Add("本次已结算 # 个月。", "이번에 {0}개월분을 정산했습니다.");
+            Add("共有#位故交可邀。", "초대할 수 있는 옛 벗은 {0}명입니다.");
+            Add("你在本界已属@，须回原宗办理退宗。", "이미 이 세계에서 {0} 소속입니다. 기존 종문에서 먼저 탈퇴해야 합니다.");
+            Add("本宗声望 #，可用贡献 #，累计功绩 #", "본종 명성 {0}, 사용 가능한 공헌도 {1}, 누적 공적 {2}");
+            Add("每月俸禄 #灵石，待领 #灵石。至多补发十年；晋升前按旧职位结算。", "월 봉록 영석 {0}개, 미수령 영석 {1}개. 최대 10년분까지 소급하며 승급 전에는 이전 직책으로 정산합니다.");
+            Add("击败：@，所得180贡献、180千灵石与18万灵石。", "격파: {0}. 보상: 공헌도 180, 천영석 180개, 만영석 18개.");
+            Add("已击败：@，所得180贡献、180千灵石与18万灵石。", "격파 완료: {0}. 보상: 공헌도 180, 천영석 180개, 만영석 18개.");
+            Add("· @ → @", "· {0} → {1}");
+            Add("✓ @ → @", "✓ {0} → {1}");
+            Add("需@。", "필요 경지: {0}.");
+            Add("需@。野府可直接闭关，丹房等设施可按原版修复。", "필요 경지: {0}. 야외 동부에서는 바로 폐관할 수 있으며 단방 등은 본편처럼 수리할 수 있습니다.");
+            Add("@ · @　声望 #　灵蕴 # 缕", "{0} · {1}　명성 {2}　영온 {3}가닥");
+            Add("@ · 本宗", "{0} · 본종");
+            Add("@ · 失守", "{0} · 함락");
+            Add("@ · 附庸", "{0} · 속국");
+            Add("@ · @，耗二十缕灵蕴、门派声望100点。是否发兵？", "{0} · {1}. 영온 20가닥과 문파 명성 100점을 소모하여 출병하시겠습니까?");
+            Add("@ · @，耗二十缕灵蕴。是否发兵？", "{0} · {1}. 영온 20가닥을 소모하여 출병하시겠습니까?");
+            Add("@向@发兵，耗二十缕灵蕴、本宗声望#点。是否发兵？", "{0}에서 {1} 방면으로 영온 20가닥과 본종 명성 {2}점을 소모하여 출병하시겠습니까?");
+            Add("@向@发兵，耗二十缕灵蕴。是否发兵？", "{0}에서 {1} 방면으로 영온 20가닥을 소모하여 출병하시겠습니까?");
+            Add("本宗声望 #　灵蕴 # 缕　战力 #", "본종 명성 {0}　영온 {1}가닥　전력 {2}");
+            Add("本宗战力#　灵蕴 # 缕。占山每季收二十缕，臣服后改纳十缕。", "본종 전력 {0}　영온 {1}가닥. 점령 시 분기마다 20가닥, 복속 후에는 10가닥을 받습니다.");
+            Add("灵脉每季凝聚三十缕灵蕴，发兵耗二十缕。占山每季收二十缕，臣服后改纳十缕。", "영맥은 분기마다 영온 30가닥을 응집하며 출병 시 20가닥을 소모합니다. 점령 시 분기마다 20가닥, 복속 후에는 10가닥을 받습니다.");
+            Add("@·@：完成【@】。", "{0} · {1}: 【{2}】 완료.");
+            Add("群 仙 录    ·    #年#月刊", "군 선 록    ·    {0}년 {1}월호");
+            Add("@在册门人较上次清点增#人，现有#人。", "{0}의 등록 문인이 지난 집계보다 {1}명 늘어 현재 {2}명입니다.");
+            Add("@在册门人较上次清点减#人，现有#人。", "{0}의 등록 문인이 지난 집계보다 {1}명 줄어 현재 {2}명입니다.");
+            Add("@出关，已入@。", "{0} 출관, {1} 경지에 오르다.");
+            Add("@现身@。", "{0}, {1}에서 모습을 드러내다.");
+            Add("@的货单载有@。", "{0}의 물품 목록에 {1} 기재.");
+            foreach (var rank in Grades)
+            {
+                Add("@ · " + rank.Key, "{0} · " + rank.Value);
+                Add(rank.Key + " · #种", rank.Value + " · {0}종");
+                foreach (var target in Grades)
+                    Add(rank.Key + "  →  " + target.Key, rank.Value + "  →  " + target.Value);
+            }
+            Add("@ · #种", "{0} · {1}종");
+            Add("@ · #种（尚需#日）", "{0} · {1}종({2}일 남음)");
+            Add("@ ×#（需@）", "{0} ×{1}(필요 경지: {2})");
+            Add("@ ×#", "{0} ×{1}");
+            Add("锻造@", "{0} 단조");
+            Add("容量#，耐久100。", "용량 {0}, 내구도 100.");
+            Add("@×#、@×#、@×#，另需#千灵石；耗时7日。", "{0} ×{1}, {2} ×{3}, {4} ×{5}. 추가 비용: 천영석 {6}개. 7일 소요.");
+            Add("@·洞府地契", "{0} · 동부 문서");
+            Add("@·探访洞府", "{0} · 동부 방문");
+            Add("@·租房与休憩", "{0} · 객실 임대 및 휴식");
+            Add("@（已谈）", "{0}(대화 완료)");
+            Add("@（交情需#）", "{0}(교분 {1} 필요)");
+            Add("打听近况（已谈）", "근황 묻기(대화 완료)");
+            Add("打听近况（交情需#）", "근황 묻기(교분 {0} 필요)");
+            Add("申请@", "{0} 승급 신청");
+            Add("境界：@", "경지: {0}");
+            Add("累计功绩：# / #", "누적 공적: {0} / {1}");
+            Add("灵界：@ · @", "영계: {0} · {1}");
+            Add("仙界：@ · @", "선계: {0} · {1}");
+            Add("灵界：未加入", "영계: 미가입");
+            Add("仙界：未加入", "선계: 미가입");
+            Add("本宗贡献 #", "본종 공헌도 {0}");
+            Add("收入 #灵石", "수입: 영석 {0}개");
+            Add("支付 #灵石", "지불: 영석 {0}개");
+            Add("# / #　共 # 项", "{0} / {1}　총 {2}개");
+            Add("# 积分", "{0}점");
+            Add("@　品质 #　物品ID #", "{0}　품질 {1}　물품 ID {2}");
+            Add("目标：@　筛选：@", "목표: {0}　필터: {1}");
+            Add("@材料：#份，每份灵韵#", "{0} 재료: {1}개, 개당 영운 {2}");
+            Add("@ ×#份", "{0} ×{1}개");
+            Add("需达到@", "필요 경지: {0}");
+            Add("灵石：#", "영석: {0}개");
+            Add("十品以上妖兽材料：灵韵#", "십품 이상 요수 재료: 영운 {0}");
+            Add("当前典籍：# / 32", "현재 전적: {0} / 32");
+            Add("仙体 #亿/#亿", "선체 {0}억/{1}억");
+            Add("气血 #/#", "기혈 {0}/{1}");
+            Add("每年，于#月1日至28日开拍，每届可参加一次。", "매년 {0}월 1~28일에 경매가 열리며, 회차마다 한 번 참여할 수 있습니다.");
+            Add("每隔#年，于#月1日至28日开拍，每届可参加一次。", "{0}년마다 {1}월 1~28일에 경매가 열리며, 회차마다 한 번 참여할 수 있습니다.");
+            Add("入场费#灵石，可寄卖3件拍品。", "입장료는 영석 {0}개이며, 물품 3점을 위탁할 수 있습니다.");
+            Add("按原版灵石竞价与结算。", "본편과 동일하게 영석으로 입찰하고 정산합니다.");
+            Add("已将剧情判定境界设为@。真实修为、属性与战斗能力没有改变；重新进入剧情后生效。", "스토리 판정 경지를 {0} 경지로 설정했습니다. 실제 수위, 속성 및 전투 능력은 변하지 않습니다. 스토리에 다시 진입하면 적용됩니다.");
+            Add("可进阶", "승급 가능");
+            Add("@：# → #层", "{0}: {1} → {2}중");
+            Add("原阶效果：@", "기본 등급 효과: {0}");
+            Add("本品进阶：", "승급 효과:");
+            Add("灵韵：#。用于洞府进阶台；不投入普通丹炉或炼器台。", "영운: {0}. 동부 승급대에서 사용하며 일반 단로나 연기대에는 넣지 않습니다.");
+            Add("灵阶需七品以上材料、灵韵2；仙阶需十品以上材料、灵韵32。可混用，优先消耗低品；超出所需的灵韵不返还。", "영품은 칠품 이상 재료와 영운 2, 선품은 십품 이상 재료와 영운 32가 필요합니다. 혼용 시 낮은 품계부터 소모하며 초과 영운은 반환하지 않습니다.");
+            Add("从上界妖兽身上取得的@材料，保留原材的阴阳与五维属性。", "상계 요수에게서 얻은 {0} 재료. 원재료의 음양과 다섯 속성을 유지합니다.");
             Add("已完成：@。", "완료: {0}.");
             Add("确认@", "{0} 확인");
             Add("@（还需#日）", "{0}(남은 기간: {1}일)");
             Add("@（已完成）", "{0}(완료)");
-            Add("@（交付）", "{0}(납품)");
+            Add("@（交付）", "{0}(완료 보고)");
             Add("@（接取）", "{0}(수락)");
             Add("@ · #日", "{0} · {1}일");
             Add("@ ×# 已提升至@。", "{0} ×{1} 승급 완료: {2}.");
@@ -82,7 +214,6 @@ namespace XianJie.Korean
                 Add("升至" + grade.Key + "灵脉 · #级（人界同等设施的#倍）", ko + " 영맥 · {0}급으로 승급(인간계 동급 시설의 {1}배)");
                 Add("@已升至" + grade.Key + "灵脉 · #级", "{0}: " + ko + " 영맥 · {1}급으로 승급했습니다.");
             }
-            Add("错误的物品ID:#", "잘못된 물품 ID: {0}");
             Add("材料与秘籍直接放入背包。每次可选择一种；同一地点、同类活动共享冷却。", "재료와 비급은 소지품에 바로 들어갑니다. 한 번에 한 종류만 선택할 수 있으며 같은 장소의 같은 종류 활동은 대기 시간을 공유합니다.");
             Add("消耗：@。是否领悟？", "소모: {0}. 깨닫겠습니까?");
             Add("奖励：#千灵石", "보상: 천영석 {0}개");
@@ -96,7 +227,7 @@ namespace XianJie.Korean
             Add("创制《~》并领悟一层？\n消耗灵石#，以及@。\n方案创制后固定，仍需自行装备、闭关修炼。", "《{0}》을 창제하고 1층을 깨닫겠습니까?\n영석 {1}개와 {2} 소모.\n창제 후 변경할 수 없으며 직접 장착하고 폐관 수련해야 합니다.");
             Add("初成\n@\n\n圆满\n@", "초성\n{0}\n\n원만\n{1}");
             Add("修为+1亿（仅化神后期修为圆满后可服用）", "수위 +1억(화신 후기 수위 원만 이후에만 복용 가능)");
-            Add("在#年#月#日你与~论道时，对@产生了感悟", "{0}년 {1}월 {2}일, {3} 도우와 논도하다가 {4}에 대한 깨달음을 얻었다.");
+            Add("在#年#月#日你与@论道时，对@产生了感悟", "{0}년 {1}월 {2}일, {3} 도우와 논도하다가 {4}에 대한 깨달음을 얻었다.");
             Add("受到的伤害降低 #%；另保留重元甲的护身法诀。", "받는 피해 {0}% 감소. 중원갑의 호신 법결은 유지됩니다.");
             Add("服用@：@", "{0} 복용: {1}");
             Add("背包中没有可进阶的原版丹药。", "소지품에 승급 가능한 본편 단약이 없습니다.");
@@ -164,7 +295,7 @@ namespace XianJie.Korean
             Add("需达到@方可使用。", "{0}에 이르러야 사용할 수 있습니다.");
             Add("缺少@ ×#份。", "{0} ×{1}개 부족.");
             Add("进阶数量：# / 背包 #", "승급 수량: {0} / 보유 {1}");
-            Add("可用灵韵：灵阶 #（每件2）　仙阶 #（每件32）；优先消耗低品材料", "사용 가능한 영운: 영계급 {0}(개당 2)　선계급 {1}(개당 32). 낮은 품계의 재료부터 소모합니다.");
+            Add("可用灵韵：灵阶 #（每件2）　仙阶 #（每件32）；优先消耗低品材料", "사용 가능한 영운: 영품 {0}(개당 2)　선품 {1}(개당 32). 낮은 품계의 재료부터 소모합니다.");
             Add("修为已经圆满，是否突破至@？\n突破仅消耗本阶所需修为，溢出修为将继续保留。", "수위가 원만에 이르렀습니다. {0} 경지로 돌파하시겠습니까?\n이번 단계에 필요한 수위만 소모하며 남은 수위는 유지됩니다.");
             Add("丹毒：原值的#%", "단독: 원래 수치의 {0}%");
             Add("耐药：@独立计次，同种同阶共用，次数上限沿用原丹药", "내성: {0} 별도 집계. 같은 종류와 등급끼리는 횟수를 공유하며 상한은 기존 단약과 같습니다.");
@@ -318,6 +449,15 @@ namespace XianJie.Korean
             return description + (char.IsWhiteSpace(description[description.Length - 1]) ? "" : " ") + error;
         }
 
+        internal static string ItemDisplay(string source, Func<string,string,string> lookup)
+        {
+            if (string.IsNullOrEmpty(source)) return source;
+            if (source.Contains("\n本品进阶：\n") || source.Contains("\n仙界淬炼至") ||
+                source.StartsWith("从上界妖兽身上取得的", StringComparison.Ordinal))
+                return Lines(source, lookup);
+            return Render(source, lookup);
+        }
+
         internal static string Lines(string source, Func<string,string,string> lookup)
         {
             var lines = source.Split('\n');
@@ -325,7 +465,23 @@ namespace XianJie.Korean
             {
                 string row = lines[i];
                 if (!DynamicTextTranslator.HasHan(row)) continue;
+                if (row.StartsWith("自建宗门：", StringComparison.Ordinal))
+                {
+                    string owner = row.Substring(5);
+                    lines[i] = "직접 세운 종문: " + (owner == "未建立" ? "없음" : owner);
+                    continue;
+                }
                 string exact = lookup("panel", row);
+                if (exact == row && i > 0)
+                {
+                    string literal = lookup("panel", "\n" + row);
+                    if (literal.StartsWith("\n", StringComparison.Ordinal)) exact = literal.Substring(1);
+                }
+                if (exact == row && i + 1 < lines.Length)
+                {
+                    string literal = lookup("panel", row + "\n");
+                    if (literal.EndsWith("\n", StringComparison.Ordinal)) exact = literal.Substring(0, literal.Length - 1);
+                }
                 lines[i] = exact != row ? exact : Render(row, lookup);
             }
             return string.Join("\n", lines);
@@ -340,6 +496,28 @@ namespace XianJie.Korean
         private static string MatchDisplay(string source, Func<string,string,string> lookup, bool nested)
         {
             if (string.IsNullOrEmpty(source) || source.Length > 1024) return source;
+            if (source.Contains("年") && source.Contains("月 ") && source.Contains("进攻"))
+            {
+                var date = Regex.Match(source, @"\A([0-9]+)年([0-9]+)月 ([^\r\n]+)\z");
+                if (date.Success)
+                {
+                    string body = MatchDisplay(date.Groups[3].Value, lookup, false);
+                    if (!DynamicTextTranslator.HasHan(body))
+                        return date.Groups[1].Value + "년 " + date.Groups[2].Value + "월 " + body;
+                }
+            }
+            if (source.Contains("、") && source.Contains(" ×") && !source.Contains("\n") &&
+                Regex.IsMatch(source, @"\A[^、×\n]+ ×[0-9]+(?:、[^、×\n]+ ×[0-9]+)+\z"))
+            {
+                var parts = source.Split('、');
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    string part = MatchDisplay(parts[i], lookup, false);
+                    if (DynamicTextTranslator.HasHan(part)) return source;
+                    parts[i] = part;
+                }
+                return string.Join(", ", parts);
+            }
             if (source.StartsWith("获得：", StringComparison.Ordinal) && source.EndsWith("。", StringComparison.Ordinal))
             {
                 string[] loot = source.Substring(3, source.Length - 4).Split('、');
@@ -403,6 +581,17 @@ namespace XianJie.Korean
                 {
                     string s = match.Groups[i + 1].Value;
                     string value = rule.Slots[i] == '@' && DynamicTextTranslator.HasHan(s) ? lookup("panel", s) : s;
+                    if (i == 0 && s == "暂缺" && source.StartsWith("掌门：", StringComparison.Ordinal)) value = "공석";
+                    if (rule.Slots[i] == '@' && Grades.TryGetValue(s, out string grade)) value = grade;
+                    if (nested && i == 2 && source.StartsWith("创制《", StringComparison.Ordinal))
+                    {
+                        string[] costs = s.Split('、');
+                        for (int j = 0; j < costs.Length; ++j)
+                            costs[j] = MatchDisplay(costs[j].Replace("×", " ×"), lookup, false);
+                        value = string.Join(", ", costs);
+                    }
+                    if (nested && i == 3 && source.StartsWith("将「", StringComparison.Ordinal))
+                        value = MatchDisplay(s, lookup, false);
                     // ApplyPill passes EffectText, not just a dictionary key.
                     if (nested && i == 1 && rule.Slots[i] == '@' && value == s &&
                         source.StartsWith("服用", StringComparison.Ordinal))

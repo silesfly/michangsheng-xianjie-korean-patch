@@ -25,4 +25,5 @@ python3 "$A/inventory.py" "$W" "$D" "$T"
 r=$W/$v/pkg/plugins
 dotnet "$runner" "$D" "$r/XianJie.Korean.dll" "$r/XianJie.Korean" "$T/base.json" "$W/inputs.jsonl" >"$W/out"
 dotnet "$runner" "$D" "$r/XianJie.Korean.dll" "$r/XianJie.Korean" "$T/base.json" "$W/indirect-input.jsonl" >"$W/indirect-result"
+dotnet "$runner" "$D" "$r/XianJie.Korean.dll" "$r/XianJie.Korean" "$T/base.json" "$W/contract-input.jsonl" >"$W/contract-result"
 python3 "$A/score.py" "$v" "$W/out" "$W/$v"

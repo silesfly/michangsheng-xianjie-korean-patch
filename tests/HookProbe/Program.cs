@@ -771,12 +771,16 @@ void Catalog()
     string Tip(string s) => (string)Pure("WorldUiHooks", "TranslateMessage", s, resolve);
     Audit("pill", Tip("服用青霄蕴元丹：修为 +1亿；需自行突破，不增加丹毒。"),
         "청소온원단 복용: 수위 +1억. 직접 돌파해야 하며 단독은 늘지 않습니다.");
-    Audit("advance", Tip("锈渍铁剑 ×1 已提升至灵阶。"), "녹슨 철검 ×1 승급 완료: 영계.");
+    Audit("grade", Panel("灵阶  →  仙阶"), "영품  →  선품");
+    Audit("inn", Panel("客房每月300灵石；余下5日。"), "객실은 매달 영석 300개. 남은 기간: 5일.");
+    if ((string)Pure("SaveDisplayHooks", "LocalizeJournal", "217年11月   青岚城离开太玄剑宗。", resolve) !=
+        "217년 11월   青岚城, 태현검종에서 떠나다.") throw new InvalidDataException("Journal actor overwritten");
+    Audit("advance", Tip("锈渍铁剑 ×1 已提升至灵阶。"), "녹슨 철검 ×1 승급 완료: 영품.");
     Audit("page", Panel("2 / 2 页 · 13组"), "2 / 2쪽 · 13묶음");
     Audit("skill", Panel("天刃诀 · 第5层"), "천인결 · 제5층");
     Audit("golden selection", Panel("金源金丹（九品）\n气血上限 +270　修炼速度 +18%\n战斗开始时，额外吸收两点金系灵气。"));
     Audit("loot", Tip("获得：天元神丹 ×2、定神珠 ×1、银月花 ×2。"), "획득: 천원신단 ×2, 정신주 ×1, 은월화 ×2.");
-    Audit("quest option", Choice("初入仙域（交付）"), "선역 첫걸음(납품)");
+    Audit("quest option", Choice("初入仙域（交付）"), "선역 첫걸음(완료 보고)");
     Audit("survey", Choice("细查潮门夹壁 · 1日"), "조문 협벽 세밀히 살피기 · 1일");
     Audit("discovery", Tip("启封取药\n耗时 3 日\n收获：天蝉灵叶 ×2\n完成后此处的其他处置将关闭。"));
     Audit("vein", Tip("听岚别院\n下品灵脉 · 1级（人界同等设施的10倍）\n升至下品灵脉 · 2级（人界同等设施的12倍）\n消耗100000灵石，是否继续？"));

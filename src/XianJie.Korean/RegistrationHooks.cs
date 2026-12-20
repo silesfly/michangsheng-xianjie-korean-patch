@@ -38,9 +38,9 @@ namespace XianJie.Korean
             "XianTiHeTiMod.HighRealmBeastDungeonController|Void CreateShopCard(Transform,HighRealmBeastShopItem,Vector2)|HighRealmBeastShopItem.Category",
             "XianTiHeTiMod.CultivationConcealmentController|Void Refresh()|EpochCultivationConcealmentSystem.GetSelectedDisplayName PostHuaShenRealmApi.GetDisplayName",
             "XianTiHeTiMod.RealmMainUiEntrySystem|Void UpdatePanel()|EpochCultivationConcealmentSystem.GetSelectedDisplayName",
-            "ToolTipsMag|Void Show(BaseItem)|BaseItem.GetName BaseItem.GetDesc1 BaseItem.GetDesc2 !BaseItem.GetName",
-            "ToolTipsMag|Void Show(BaseItem,Vector2)|BaseItem.GetName BaseItem.GetDesc1 BaseItem.GetDesc2",
-            "ToolTipsMag|Void Show(BaseSkill)|BaseSkill.Name BaseSkill.GetDesc1 BaseSkill.GetDesc2",
+            "ToolTipsMag|Void Show(BaseItem)|BaseItem.GetName BaseItem.GetQualityName BaseItem.GetDesc1 BaseItem.GetDesc2 !BaseItem.GetName",
+            "ToolTipsMag|Void Show(BaseItem,Vector2)|BaseItem.GetName BaseItem.GetQualityName BaseItem.GetDesc1 BaseItem.GetDesc2",
+            "ToolTipsMag|Void Show(BaseSkill)|BaseSkill.Name BaseSkill.GetQualityName BaseSkill.GetDesc1 BaseSkill.GetDesc2",
             "GUIPackage.StoreCell|Void Update()|item.itemNameCN",
             "GUIPackage.Inventory2|Void Show_Tooltip(item,Int32,Int32)|Inventory2.GetItemName",
             "GUIPackage.ItemCell|Void ShowName()|Inventory2.GetItemName",
@@ -50,7 +50,7 @@ namespace XianJie.Korean
             "PaiMai.PaiMaiUiMag|Void EndCurShop()|PaiMaiShop.ShopName",
             "PaiMai.PaiMaiUiMag|Void NextShop()|PaiMaiShop.ShopName PaiMaiShop.ShopName",
             "PaiMai.PaiMaiUiMag|Void EndPaiMai()|PaiMaiShop.ShopName PaiMaiShop.ShopName",
-            "XianTiMod.ImmortalTooltipColorPatch|Void Postfix(ToolTipsMag,Object)|BaseSkill.Name BaseItem.GetName",
+            "XianTiMod.ImmortalTooltipColorPatch|Void Postfix(ToolTipsMag,Object)|BaseSkill.Name BaseItem.GetName BaseSkill.GetQualityName BaseItem.GetQualityName",
             // Translate only the two verified reads. KoreanUIFixes owns AddText and recovery signs.
             "GUIPackage.Skill|Void ShowScroll(Entity,Entity,Int32)|Skill.skill_Name Skill.skill_Name",
             "GUIPackage.SkillCell|Void UpdateRefresh()|Skill.skill_Name",
@@ -307,13 +307,22 @@ namespace XianJie.Korean
         }
 
         // Only the existing tooltip read sites may translate an assembled item error.
+        private static string Quality(string source)
+        {
+            try { return DisplayPatterns.ItemDisplay(source, Plugin.Show); }
+            catch (Exception) { return source; }
+        }
+
         private static string ItemDescription(string source)
         {
             try
             {
                 if (!string.IsNullOrEmpty(source) && source.Contains("错误的"))
                     return DisplayPatterns.ItemError(source, Plugin.Show);
-                return View(source);
+                string known = View(source);
+                if (known != source || string.IsNullOrEmpty(source)) return known;
+                return source.Contains("本品进阶：") || source.Contains("仙界淬炼至") ||
+                    source.StartsWith("从上界妖兽身上取得的", StringComparison.Ordinal) ? Quality(source) : source;
             }
             catch (Exception) { return source; }
         }
@@ -413,6 +422,7 @@ namespace XianJie.Korean
                     continue;
                 }
                 string helper = key == "BaseItem.GetName" || key == "item.itemNameCN" || key == "PaiMaiShop.ShopName" ? nameof(ItemName) :
+                    key.EndsWith(".GetQualityName", StringComparison.Ordinal) ? nameof(Quality) :
                     key == "BaseItem.GetDesc1" ? nameof(ItemDescription) :
                     key == "Skill.skill_Name" && original.Name == "ShowScroll" ? nameof(CombatName) :
                     key.StartsWith("Skill.", StringComparison.Ordinal) || key.StartsWith("BaseSkill.", StringComparison.Ordinal) ||

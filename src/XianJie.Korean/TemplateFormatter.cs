@@ -58,7 +58,7 @@ namespace XianJie.Korean
                         info[1] = "주둔지：" + string.Join(arrow, path) + suffix;
                     }
                     for (int i = 2; i < info.Length; i++)
-                        info[i] = lookup(context, info[i]);
+                        info[i] = DisplayPatterns.Lines(info[i], lookup);
                     return string.Join("\n", info);
                 }
             }
@@ -114,9 +114,10 @@ namespace XianJie.Korean
                 }
             }
             string full = lookup(context, source);
-            if (source == null || source != full || !source.Contains("\n")) return full;
-            if (context == "story.info" && (source.Contains("\n耗时：") || source.Contains("\n消耗：") ||
-                source.Contains("\n还需等候 "))) return DisplayPatterns.Lines(source, lookup);
+            if (source == null || source != full) return full;
+            if (context == "story.info")
+                return source.Contains("\n") ? DisplayPatterns.Lines(source, lookup) : DisplayPatterns.Render(source, lookup);
+            if (!source.Contains("\n")) return source;
             string[] lines = source.Split('\n');
             for (int i = 0; i < lines.Length; i++)
                 lines[i] = lookup(context, lines[i]);

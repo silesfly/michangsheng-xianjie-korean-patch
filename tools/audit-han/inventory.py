@@ -187,6 +187,197 @@ for row in read(game/'d_staticSkill.py.JieDanData.json').values():
  if row['JinDanQuality']==9:
   desc=row.get('desc') or '原版金丹被动'
   assembled('HeTi:835',f"{row['name']}（九品）\n气血上限 +{row['HP']}　修炼速度 +{row['EXP']}%\n{desc}",'panel')
+# Pinned cross-review reproduction. No dependency on private probe files.
+stages=['化神后期']+[realm+step for realm in ('炼虚','合体','大乘','真仙','金仙','太乙','大罗','道祖','混沌道祖') for step in ('初期','中期','后期')]
+craft=config('Crafting')
+definitions={x['id']:x for group in (craft['items'],craft['furnaces'],craft['recipes'],config('Items')['items'],config('Legacy')['items']) for x in group if 'name' in x}
+tiers={x['id']:x['name'] for x in config('Items')['tiers']}
+def material(i):
+ return definitions[i]['name'] if i in definitions else item(i)
+def choice(site,text):assembled(site,text,'story.choice')
+def info(site,text):assembled(site,text,'action-info')
+def panel(site,text):assembled(site,text,'panel')
+def popup(site,text):assembled(site,text,'msg')
+for src in config('Production')['sources']:
+ live=[i for i in src['items'] if i not in (9903901,9903902)]
+ caption=f"{src['label']} · {len(live)}种"
+ choice('HeTi:22397',caption)
+ choice('HeTi:22397',caption+f"（尚需{src['cooldownDays']}日）")
+ info('HeTi:22461',src['label']+'\n材料与秘籍直接放入背包。每次可选择一种；同一地点、同类活动共享冷却。')
+ for tier,n in sorted(collections.Counter(definitions.get(i,{}).get('tier',4) for i in live).items()):
+  choice('HeTi:22423',tiers.get(tier,'天阶')+f' · {n}种')
+ for i in live:
+  name=material(i)
+  count=src['count']
+  stage=stages[definitions.get(i,{}).get('minimumStage',10)]
+  choice('HeTi:22439',f'{name} ×{count}')
+  choice('HeTi:22439',f'{name} ×{count}（需{stage}）')
+  popup('HeTi:22445',f"取得{name}×{count}\n耗时{src['days']}日，千灵石{src['merit']}；此项活动完成后休养{src['cooldownDays']}日。")
+  popup('HeTi:22502',f'已取得{name}×{count}。')
+info('HeTi:22402','此处可按目录收取仙材、誊录秘籍。各项活动分别休养，冷却保存在存档中。')
+for furnace in craft['furnaces']:
+ name=furnace['name']
+ choice('HeTi:22526','锻造'+name)
+ choice('HeTi:22584','养护'+name+' · 耐久37')
+ ingredients='、'.join(f'{material(i)}×{n}' for i,n in zip(furnace['ingredients'],furnace['counts'],strict=True))
+ popup('HeTi:22532',f"{name} · {tiers[furnace['tier']]}\n容量{furnace['capacity']}，耐久100。\n{ingredients}，另需{furnace['merit']}千灵石；耗时7日。")
+for npc in config('Npcs')['npcs']:
+ for topic in npc.get('topics',[]):
+  choice('HeTi:13523',topic['label'])
+  choice('HeTi:13523',topic['label']+'（已谈）')
+  if topic.get('minimumAffinity'):choice('HeTi:13523',f"{topic['label']}（交情需{topic['minimumAffinity']}）")
+residences=config('Residences')
+for inn in residences['inns']:
+ choice('HeTi:25741',inn['name']+'·租房与休憩')
+for cave in residences['caves']:
+ name=cave['name']
+ choice('HeTi:25752',name+('·探访洞府' if cave.get('guard') else '·洞府地契'))
+ popup('HeTi:26017',f'开辟{name}并立下洞府地契？' if cave.get('guard') else f"支付{cave['price']}灵石，购置{name}？")
+ranks=['外门弟子','内门弟子','亲传弟子','长老','太上长老']
+for nx,merit in enumerate((300,1200,3600,9000),1):
+ for status in ('内门登记无需斗法考核。' if nx==1 else '斗法考核已通过。','须亲自击败考核幻身；取消、逃跑与失败不计通过。'):
+  info('HeTi:24841',f'申请{ranks[nx]}\n境界：{stages[10+nx]}\n累计功绩：120 / {merit}\n{status}')
+for sect in [n['name'] for n in world['nodes'] if '宗' in n['name'] or '宫' in n['name']][:4]:
+ for rank in ranks:
+  info('HeTi:24579',f'灵界：{sect} · {rank}\n本宗贡献 120\n\n仙界：未加入\n\n自建宗门：未建立\n\n灵界、仙界各可加入一个宗门；自建宗门独立保留。职位、俸禄、宗务与贡献分别计算。')
+for rank,target in [('原阶','灵阶'),('原阶','仙阶'),('灵阶','仙阶')]:
+ panel('Core:9963',rank+'  →  '+target)
+for status in ('材料不足','可进阶','需达到真仙初期。','需达到真仙初期'):
+ for req in ('七品以上妖兽材料 · 灵韵2','十品以上妖兽材料 · 灵韵32'):
+  panel('Core:9967',status+'\n'+req+' ×3份')
+  popup('Core:10000','将「续命丹」×3 提升为仙阶，消耗'+req+' ×3份？')
+panel('Core:9969','可进阶\n'+'、'.join(material(i)+' ×2' for i in craft['furnaces'][0]['ingredients']))
+summary='可用灵韵：灵阶 12（每件2）　仙阶 64（每件32）；优先消耗低品材料'
+for rank in ('灵阶','仙阶'):
+ for mode in ('可进阶','全部'):panel('Core:9920',f'目标：{rank}　筛选：{mode}\n'+summary)
+grades='七品 八品 九品 十品 十一品 十二品 十三品 十四品 十五品'.split()
+popup('Core:10133',summary+'\n'+'\n'.join(f'{grade}材料：{i}份，每份灵韵{2**(i+1)}' for i,grade in enumerate(grades)))
+panel('Core:9970','进阶数量：3 / 背包 12')
+for amount in ('收入 12000灵石','支付 3000灵石'):panel('HeTi:10309',amount)
+# Representative rendered values per source expression. Never use the
+# joined-quote approximation as evidence of a display translation.
+def literals(site):
+ return origins[site][2]
+def heti(n):
+ return literals('XianTi.HeTi.decompiled.cs:'+str(n))
+def core(n):
+ return literals('XianTi.decompiled.cs:'+str(n))
+def example(site):
+ return next((ctx,text) for (kind,ctx,text),sites in rows.items() if kind=='assembled' and site in sites)
+def column(route,cases):
+ for site,text in cases.items():
+  if site in probes:raise ValueError(site)
+  probes[site]=(route,text)
+probes={}
+for n in (7845,8990,9528,9919,9920,9967,9969,9970,10133,13905):
+ probes['C'+str(n)]=example('Core:'+str(n))
+for n in (835,13163,13523,13799,22397,22423,22439,22532,22584,24579,24841,25752,26017):
+ probes['H'+str(n)]=example('HeTi:'+str(n))
+for code,site in [('H544','HeTi:591'),('H12093','HeTi:12086-93'),('H14694','HeTi:14755/option'),('H14755','HeTi:14755/survey'),('H24581','HeTi:24579')]:
+ probes[code]=example(site)
+column('panel',{
+ 'C1546':'五行：金','C1568':'第三词条：太乙解锁','C1574':'灵石：1,200,000\n十品以上妖兽材料：灵韵64\n当前典籍：3 / 32',
+ 'C1686':'我的典籍 · 3 / 32','C1690':'功法 · 무명','C9695':'法宝','C9954':'背包中没有可进阶的原版丹药。',
+ 'C11107':'战斗状态：2 → 4层','C11160':'法宝伤害：2 → 4',
+ 'C13946':'下一层 · 第6层（境界未解锁）\n매 턴 금속성 피해 증가',
+ 'C15261':'5000/5000 · 可突破','C17480':'道则 1 / 6：金生何行？　失配 0 / 3',
+ 'C17850':'引阴 +2','C17944':'3 · 浊','C18125':'仙界 · 大境界突破小游戏：开启  ✓',
+ 'C23240':'仙体 1.2亿/1.5亿\n气血 12000/15000','C13822':'1年2月',
+ 'H179':'仙灵力','H184':'轮回法则','H189':'混沌法则','H4149':'法天象地',
+ 'H864':'금역\n破境属性：기혈 +30\n领域：방어력 증가',
+ 'H1546':'已将剧情判定境界设为炼气初期。真实修为、属性与战斗能力没有改变；重新进入剧情后生效。',
+ 'H3559':'纪元NPC重建进度：3/40','H5850':'1 / 3　共 30 项','H5885':'丹药　品质 5　物品ID 5502','H5886':'120 积分',
+ 'H9603':'12000灵石','H10309':'收入 12000灵石','H11174':'点击修缮 · 12,000 灵石',
+ 'H12605':'宝\n遗落行囊','H16834':'自定义音乐：开','H19211':'灵界·青岚城',
+ 'H25110':'宗务','H25111':'领取俸禄','H25112':'晋升考核',
+ 'H39618':'道友的名帖还在册上。下回送报是217年11月，便是闭关百年，也少不了一卷。',
+ 'H39982':'217年11月刊    ·    两界纪事','H40072':'藏报  15  卷'})
+column('finished',{'C5776':'在1024年3月5日你与林沐心论道时，对剑道产生了感悟'})
+column('msg',{
+ 'C1641':'创制《무명》并领悟一层？\n消耗灵石1,200,000，以及青冥·精铁×3。\n方案创制后固定，仍需自行装备、闭关修炼。',
+ 'C8849':'需达到真仙初期。','C19362':'领悟《虚天炼神诀》，可在功法/神通界面装备。',
+ 'H7984':'等候至1024年3月5日，耗时12日。','H12759':'各类悟道经验已臻圆满。悟道点 +100。',
+ 'H30021':'主线酬谢：灵石 120000、修为 5000000','H30392':'太玄剑宗 · 攻占山门，耗二十缕灵蕴、门派声望100点。是否发兵？',
+ 'H30802':'太玄剑宗向长生谷发兵，耗二十缕灵蕴、本宗声望100。是否发兵？','H35410':'下一步：回城向沈青禾复命。'})
+column('registered-display',{
+ 'C2072':'修为+1亿（仅化神后期修为圆满后可服用）','C2545':'修为+1亿（仅化神后期修为圆满后可服用）',
+ 'C7635':'약재\n仙界淬炼至六品药力／材料能量，保留原有属性。',
+ 'C7751':'修为 +1亿；需自行突破，不增加丹毒。','C7752':'非战斗时恢复 200000 点气血、30000000 点仙体；不增加上限或丹毒。',
+ 'C7753':'清除 25 点丹毒。','C7754':'无需灵气，造成 50000 点仙伤，每回合一次。','C7755':'受到的伤害降低 5%；另保留重元甲的护身法诀。',
+ 'C7951':'仙阶下品','C8175':'仙阶中品','C8576':'仙阶上品','C19670':'太乙阶上品',
+ 'C11271':'原阶效果：기혈 +10\n本品进阶：\n法宝伤害：2 → 4','C11296':'原阶效果：기혈 +10\n本品进阶：\n战斗状态：2 → 4层',
+ 'C24123':'从上界妖兽身上取得的七品材料，保留原材的阴阳与五维属性。\n灵韵：2。用于洞府进阶台；不投入普通丹炉或炼器台。\n灵阶需七品以上材料、灵韵2；仙阶需十品以上材料、灵韵32。可混用，优先消耗低品；超出所需的灵韵不返还。'})
+tech='第5层。主修修炼速度：8100/月。装备后受到的伤害降低5%；施展有灵气消耗的任意神通后，自身获得【凝神】×3（本功法最多补至32层；同状态功法取最高值；原版神通同样生效）。同类功法加成取最高值。'
+skill='第5层。造成50000点高阶伤害；按施法前自身【剑气】层数提高伤害，每层5%，最多25%；结算后叠加1层。上界神通叠层最高32层，不削减已有层数。消耗6点金灵气。'
+column('realm',{'C20548':tech,'C20605':tech,'C20606':tech,'C20573':skill,'C20575':skill})
+column('npc.card',{'H6462':'种族：人族    性别：女','H6463':'灵根：金10  木15  水30  火20  土25',
+ 'H19790':'灵根：未知','H19769':'气血上限：15000','H19772':'行动：引灵使    状态：正常',
+ 'H19774':'身份：驻地 도우    标签：修士','H19789':'种族：人族    性别：男'})
+column('story.choice',{'H11950':'迎战攻城魇兽（炼虚初期） · 胜得千灵石61','H11966':'协助修补护城禁制 · 1日 · 万灵石2 → 千灵石30',
+ 'H14142':'功法·虚天炼神诀（已领悟）','H14298':'查证 · 问清失名者与经手人','H14331':'汇齐凭据 · 继续',
+ 'H20621':'도우 · 长老 · 真仙初期','H24659':'提议发兵 · 100声望','H25791':'进入客房（尚未租住）',
+ 'H25966':'开辟洞府（需勘察并击败守兽）','H30353':'太玄剑宗 · 本宗'})
+column('task',{'H17836':'地点：所择宗门','H17858':'已到访：太初仙域 → 接引台','H17862':'已击败：焚寂天凰',
+ 'H17884':'宗门事务·太玄剑宗','H29877':'主线·灵界·第5章·白峰断路','H35370':'安置伤者（1/2），每处一日。',
+ 'H35396':'听岚客栈大堂重新择宗\n回城向沈青禾复命。\n进场自动触发，取消后重进或点告示续办。'})
+campaign=read(m/'StoryPacks/ImmortalMainline/mainline.json')
+intro=campaign['introduction']+'\n\n当前目标：接下名册调查\n地点：太初仙域 → 接引台 → 仙籍殿\n所需境界：真仙初期'
+column('campaign',{'H9121':intro,'H14265':intro+'\n查证进度 0/2\n· 问清失名者与经手人\n· 核验原卷封存'})
+column('sect-info',{'H20444':'무명\n驻地：青岚城 → 무명\n宗主：도우　门人：10 / 50\n议事堂 1级　传法阁 1级　灵田 1级\n掌门：暂缺　长老：0人\n每月净得千灵石 10、万灵石 2。按月自动结算，跨月至多补结12个月。\n每十年补充10名炼气、筑基弟子，总人数上限50；距离下次开山尚有 120个月。\n千灵石：30　万灵石：5'})
+war='太玄剑宗进攻长生谷，遭守军击退。'
+news='1024年3月 '+war
+column('action-info',{'H7627':'每年，于3月1日至28日开拍，每届可参加一次。\n入场费12000灵石，可寄卖3件拍品。\n按原版灵石竞价与结算。\n本届正在开拍。',
+ 'H8015':'每隔5年，于3月1日至28日开拍，每届可参加一次。\n入场费12000灵石，可寄卖3件拍品。\n按原版灵石竞价与结算。\n尚未到开拍日期。',
+ 'H12717':heti(12717)[1]+heti(12717)[3],'H14002':'仙域委托\n千灵石：20　万灵石：5',
+ 'H20697':'도우 · 长老'+heti(20697)[0],'H20760':'闭关三十日，依当前主修功法与传法阁，预计获得修为 10,000。',
+ 'H21087':heti(21087)[0]+'共有3位故交可邀。','H24652':'太玄剑宗\n'+heti(24652)[0],
+ 'H24722':'太玄剑宗 · 外门弟子\n\n本宗声望 100，可用贡献 10，累计功绩 100\n每月俸禄 10000灵石，待领 20000灵石。至多补发十年；晋升前按旧职位结算。',
+ 'H24908':'击败：焚寂天凰，所得180贡献、180千灵石与18万灵石。',
+ 'H24912':'领取后到访：\n· 太初仙域 → 接引台\n所得150贡献、150千灵石与15万灵石。',
+ 'H25972':'听岚别院\n'+heti(25972)[2]+'\n需炼虚初期。',
+ 'H30346':'太玄剑宗 · 长老　声望 100　灵蕴 20 缕\n须晋升长老，方可议兵。',
+ 'H30359':'太玄剑宗 · 长老　声望 100　灵蕴 20 缕\n本季已议兵，下季再议。\n'+news,
+ 'H30379':'山门由太玄剑宗占领　战力 20　阵力 3　灵蕴 20'+heti(30413)[3],
+ 'H30413':'自主　战力 20　阵力 3　灵蕴 20'+heti(30413)[3],
+ 'H30461':war,'H30544':news,'H30695':heti(30695)[1]+news,
+ 'H30733':'本宗声望 120　灵蕴 20 缕　战力 30\n太上长老议兵免耗声望。每季可提议一次，需二十缕灵蕴。\n'+news,
+ 'H30769':'臣服于长生谷　战力20　阵力3　灵蕴 20 缕',
+ 'H30843':'自主　战力20　阵力3　灵蕴 20 缕\n本宗战力30　灵蕴 40 缕。占山每季收二十缕，臣服后改纳十缕。',
+ 'H31842':'接引台·陆衡：完成【初入仙域】。','H31863':'已到访：接引台',
+ 'H31867':'尚无胜绩：焚寂天凰','H31869':'背包丹药：朝元丹 1 / 2'})
+report=next(s for k,c,s in rows if k=='XianTi.HeTi.dll' and s.startswith('引灵台夜雨倒悬｜'))
+article='灵界来书 · '+report.replace('｜','\n　　')
+column('journal-body',{'H39153':'217年11月   '+article,'H38104':'12年3月   '+article,
+ 'H39040':'卷首特稿　'+article,'H39045':heti(39045)[0]+war+heti(39045)[1],
+ 'H39050':heti(39050)[0]+'陆衡破境，晋入真仙初期。'+heti(39050)[1]+'1'+heti(39050)[2],
+ 'H39055':heti(39055)[0]+'陆衡现身接引台。'+heti(39055)[1],
+ 'H39067':'217年11月   도우破境，晋入真仙初期。','H39073':'217年11月   도우离开太玄剑宗。',
+ 'H39077':'217年11月   도우拜入太玄剑宗，任外门弟子。','H39082':'217年11月   도우改任太玄剑宗长老。',
+ 'H39096':'217年11月   太玄剑宗在册门人较上次清点增2人，现有30人。',
+ 'H39123':'群 仙 录    ·    217年11月刊\n','H39342':'217年11月   도우（真仙初期）辞世。',
+ 'H39345':'217年11月   도우（真仙初期）辞世。','H39366':'217年11月   도우 · 도우의 기록',
+ 'H40631':'217年11月   陆衡出关，已入真仙初期。','H40638':'217年11月   陆衡现身接引台。',
+ 'H40660':'217年11月   听岚客栈的货单载有玄参。'})
+column('journal.rank',{'H40024':'도우 · 第1名'})
+# Only these six expression families have no player-facing result.
+internal={'H14333','H9194','H21719','H22938','H23168','H27131','H27161'}
+review=read(Path(__file__).with_name('review.json'))['synthetic']
+contracts=[]
+for (kind,route,value),sites in rows.items():
+ if kind!='pattern':continue
+ digest=hashlib.sha256(value.encode()).hexdigest()
+ if digest not in review:continue
+ for site in sorted(sites):
+  key=('H' if 'HeTi' in site else 'C')+site.split(':')[1]
+  if key in internal:
+   if review[digest]['consumer']!='config/identifier/predicate':raise ValueError(site)
+   continue
+  ctx,source=probes.pop(key)
+  if ctx not in review[digest]['runner'].split(', '):raise ValueError(('consumer mismatch',site))
+  contracts.append([digest,site,ctx,source])
+if probes:raise ValueError(('unbound examples',list(probes)))
+save('contracts',contracts)
+save('contract-input',([ctx,text] for _,_,ctx,text in contracts))
 import os
 cap=Path(os.environ.get("XJ_CAPTURE",r/'.local/rc-evidence/live-5090/v021'))
 mapping=[];counts=[]

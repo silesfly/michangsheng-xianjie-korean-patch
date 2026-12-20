@@ -199,6 +199,9 @@ namespace XianJie.Korean
             hooks.Patch(hooks.Runtime.Game.GetType("QiYu.QiYuOption", true), "Void Init(String,UnityAction)", self, prefix: nameof(LeaveOption));
             hooks.Patch(hooks.Runtime.Game.GetType("DongFuScene", true), "Void BuyArea(Int32,String,Int32)", self, transpiler: nameof(Sinks));
             hooks.Patch(hooks.Runtime.Game.GetType("AvatarInfoFile", true), "String getSaveFirstText(GameObject,Int32,Int32)", self, postfix: nameof(SaveCaption));
+            var insight = hooks.Runtime.Game.GetType("LingGuangMag", true);
+            hooks.Patch(insight, "String getDesc(JSONObject)", self, postfix: nameof(Insight));
+            hooks.Patch(insight, "Void ClickLingGuangCell(JSONObject)", self, postfix: nameof(InsightDetail));
             var codex = hooks.Runtime.Game.GetType("YSGame.TuJian.TuJianManager", true);
             hooks.Patch(codex, "Void CloseTuJian()", self, postfix: nameof(CodexTitle));
             hooks.Patch(codex, "Void OpenTuJian()", self, postfix: nameof(CodexTitle));
@@ -280,6 +283,22 @@ namespace XianJie.Korean
         {
             foreach (var field in names)
                 UiTreeLocalizer.Label(RegisteredText.Member(panel, field), s => DisplayPatterns.Render(s, Plugin.Show));
+        }
+
+        private static void Insight(ref string __result)
+        {
+            if (__result != null && __result.Contains("论道时，对")) SaveCaption(ref __result);
+        }
+
+        private static void InsightDetail(object __instance)
+        {
+            UiTreeLocalizer.Label(RegisteredText.Member(__instance, "desc"), text => {
+                const string prefix = "<color=#DE5900>思绪：</color>";
+                if (!text.StartsWith(prefix, StringComparison.Ordinal)) return text;
+                string raw = text.Substring(prefix.Length), result = raw;
+                Insight(ref result);
+                return result == raw ? text : "<color=#DE5900>생각:</color>" + result;
+            });
         }
 
         private static void SaveCaption(ref string __result)

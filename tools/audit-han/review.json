@@ -1103,6 +1103,7 @@
   },
   "synthetic": {
     "0230dd787e18cb923ca0751778a4d1e914905f11d66872fb97816c051d0d7a91": {
+      "runner": "action-info",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:30461": "0bddf1e8569f3a2eff5dbe72ee512fca942304e384a2b65b6af809c01e0ecb4b"
@@ -1110,6 +1111,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "04865fdb01568761108d8514a9f932ccc338728a2507305dcb8ed1c1176e310f": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:9920": "dcdbe4c6c88942446d39e2f9cd1f7bfafc5849fa89eea4e08bf3fcfe1cc5cc8a"
@@ -1117,6 +1119,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "052c47c21b95ed7e66c9062cad316b6a467faa35941263b953f4a3286e4c792c": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39045": "08e59421fb1f2cdf4fb5c379f081301e809a519d26f9802de802c3f325c5929b"
@@ -1124,6 +1127,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "0743bf5bd30a76052a64408c226b536d1ea8be4426be25080222564f65d648fe": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.HeTi.decompiled.cs:12093": "e5b8d37dfa05f8ffd0689caaa462bd5af60c485ffd098db8c4f09de28499f5f5"
@@ -1131,6 +1135,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "0b5a3a6be83ad6f59481dc4d16054b0a665cd13cfd45c9620125be7df3d9c387": {
+      "runner": "panel",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39618": "fc0c84c697dadb01798546a0651f2b4d0c223d130eb5d75bd212c4a4e509c702"
@@ -1138,6 +1143,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "0c7a7be892211defb339d2703d82c62b8b980be37c41d3bd8cd4746875267d22": {
+      "runner": "task",
       "consumer": "journal or task",
       "lines": {
         "XianTi.HeTi.decompiled.cs:17858": "7f0aa2fc708b94642a9e289e88a532fd462a2fa0775b59e3b4541ddfd9e581a9"
@@ -1145,6 +1151,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "0d20c8f996315eb24463dffa662420cfaaea2c8342b8d81eacf37b433edb98e2": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:1686": "69b215471cc089c829f638ca2f91d0c2b7b09b6f74183c3e01b112aafb6ed0aa"
@@ -1152,6 +1159,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "10651aa2e4a65b05ba6dbaadde9c63a0b75bb1d7e42b4bd2a9ab2cc9a3d21928": {
+      "runner": "action-info",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:30544": "c951e3f591b1c19e14b817d53454b071048dac8b1b1fcfca9d1c2ec379843412"
@@ -1159,6 +1167,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "113443ab46258828a045e9632e31b472b26721f0a67bdffd53c90754a41d641f": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.decompiled.cs:7845": "940689e8586fbcc4f9bca6af551c6e4d28ab0e629490c3f00776483886726978",
@@ -1167,6 +1176,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "11c79f81ab51aaf651cad8cd1d2806abaacc921ea3262c8013f13844d40490f6": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39345": "bacd3174c3443da032b2c0d4c775d246788af38aab3febd1a8b4d4546d0b4e7e"
@@ -1174,6 +1184,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "11e445581dc54fdcb21541710b01baf0d5d38475fdc8ce4c87de1c7e016972ed": {
+      "runner": "registered-display",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:19670": "7e6d8440dc806c21afe0234dd72a0e4c678f5df21aa3a124885a887a73edd1ca"
@@ -1181,6 +1192,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "1567cb7935639954a910834b021444f5a1643afb51bce122333cf5a6db4357d6": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39067": "35ba211834f10fb51f6b70a694fdd0d53f19a386cb2c3c44bcf85ead7bac6b38"
@@ -1188,6 +1200,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "158fe64be1b09f36b0bf4ad0bac9f0f7a18bf9ee3d138737d9d6ec0b719cfe74": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39342": "d6857986479a6d529cce35eeef115b751ac5716f58017bde77a9449c3cc27e61"
@@ -1195,6 +1208,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "17d74383ce3fa0a63220ee3e7afe17fbef97e573f4f81d1e3c219b061814b164": {
+      "runner": "registered-display",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:7754": "d6bc22b53251e8099190a09a61a10270f55645e5d6780699025574b0e1ec1192"
@@ -1202,6 +1216,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "1913e1f13c6c38a043d7f79356fc9291e0a49236e2f267c38367bb9f9add154e": {
+      "runner": "finished",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.decompiled.cs:5776": "ace688df11b6af6729cbd0ed2096eff42e0f960c627d792874bf566e6caa6a71"
@@ -1209,6 +1224,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "1920f96fe1f6ca2522bda67f85ccf96ad9fc64c4d727af93b1fd9b0d9db6ec1b": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:9695": "080e0525ccb533cafce9101dd1b7e286df15238ec3e11309d6bac62c1e5ed6f5"
@@ -1223,6 +1239,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "1a6fe821efa948da325c2631646631da640ae9d09c940f935f576a432908adac": {
+      "runner": "task",
       "consumer": "journal or task",
       "lines": {
         "XianTi.HeTi.decompiled.cs:17836": "99404f49689ef08ceedc00afa0cd5ddc0b23a50e00cf86cbd3b27795223fc38e"
@@ -1230,6 +1247,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "1bc205fcd867b21f7bf682ef07af38e61608cdd6fa2d7d6b554dbed9ce254b98": {
+      "runner": "realm",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:20605": "af81332a5692366f330c51bcd380662d3eaf56b2af789bf68bae426f0f8ce7e9"
@@ -1237,6 +1255,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "1c51e980d2944461ea7d143c3268171b4c0a6c3582859433b42a5d1c7c1ced82": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39096": "404f0a995c08a243f15d06f85c4e997be67fcac8664c9c4f5325a657c7ea5398"
@@ -1244,6 +1263,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "1ca9d7670b8dc1513015e590b0e5ca3d2e5dea198f2c2481e3254d15552cc975": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:13799": "a18c2d436c6dd54d004de1710bca379cde7d20f03124de43d361c9774ff987f6"
@@ -1251,6 +1271,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "1d641db20e44d1ed1a993e05fdfebdfabfd63f57df60f925205a47b591adffc3": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:11950": "62317ed1b0a6f36c9bba342abeb16f1b433a1a86e7b36a6560a4ee6ea23e1f4f"
@@ -1258,6 +1279,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "1ef6a77646144a6d8db6be70b05077ac4e3dfabe5bd984766d43746ac3af4e27": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:10309": "a1f17271761e358df947f4fb44c1751cf11147e9630033c8e912c758deb516c8"
@@ -1265,6 +1287,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "1f620eccf82b73e37ee13514becb5e439e8019a18685ff39b44ae8485a1d0c23": {
+      "runner": "realm",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:20606": "32787b40fd5ee190d937dbbdfe4fe440aa08c3328b4b29444eacf1ac4e98f838"
@@ -1272,6 +1295,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "22bc34faa224c19e0d408ab5d8674790420dfcc16c59584459928d9d8b5b0f6d": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:14002": "a3bd52075cc0cabd5b9ab09a374e5314caf3251196418b5644940fcec6bfc1c8"
@@ -1279,6 +1303,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "267a334090cfbce2f6c6d85f15176fe14ae0051eb04353d88a834bba91c13c14": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:19211": "b2ce8f30c74e7877fdcab81081b1f53b2ae0dcf37dab2ef65c1c4c2e311a7b28"
@@ -1286,6 +1311,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "2b6a399ce0d26cba80ed4b31127451ada233c1eef94177b5879c0ac09bb71c92": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:1690": "4445490faa98b07bf1815d4290252d4803d0a457c414d08d194606b8a40a3294"
@@ -1293,6 +1319,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "2c1436b24a0c0d42f7a21d2db93ffaacfdbdce1751a488f0a2709dd171ed9f0c": {
+      "runner": "journal.rank",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:40024": "bfedbe016edbcd48a3122de9ce2da36a36eabfb27f6357bbdf88f9b38226614e"
@@ -1300,6 +1327,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "2ce6d42a295e9c78353587ea9a27fd0e340def2a2bc07847a8797e41be0813c1": {
+      "runner": "registered-display",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:7753": "ceb511224c6865290cd9993e53f3ec38d9a5eb612e6f3b0d1d65938b670542f7"
@@ -1307,6 +1335,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "2d31b2c9193474ac0383a7e3bd50bf6a1a713793ae581db8c5d0557d980770ef": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:1568": "d2e2c7677d64ff217d838f21e79a96c964d44a55f68339b88e7732bc6f3bab7f"
@@ -1314,6 +1343,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "2d63ed4c1bc0fac087d2dbf017bf46d6ba2824af06744295686f58a3c7044f47": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.HeTi.decompiled.cs:35410": "4bd809e385f46fbd30b7f80ebe2706e495f94252446434529c371a78074a35eb"
@@ -1321,6 +1351,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "2f3a6f1bff5c32f38be7d9391bb7fef7a2ad007a7460acb0bfd55da71d054b28": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:13163": "49bfc24e01748603537664ef0f0ac46885f56a9ffa6138d95b1cdc9dbeab5f53"
@@ -1328,6 +1359,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "3646e66b9ab111e7d00d502e5f407cd2d2448bbe5981df1ce73400aa5359ddcd": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:17480": "fda8d55b5a02360b07078685388996ecdf0c84e2d51ac268f23f410d4095b584"
@@ -1335,6 +1367,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "36a4abbe5b667f45f281e84bf65b9d2b1a17bd492fd1f030efdb329f34352226": {
+      "runner": "npc.card",
       "consumer": "npc.card",
       "lines": {
         "XianTi.HeTi.decompiled.cs:6462": "3a62734ebcbc38fc4cb9a855d3cec8c78495ef17f6eb00deeedb5e4c14769362"
@@ -1342,6 +1375,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "3a8f634c9ab8a087090fa045306fec0e5611795e4f54f6dbdce5981375bd6749": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:17850": "372dc5c4dc3f194ed4b7510146b091ca8558dad12873173d72d2cd66bc1f294d"
@@ -1349,6 +1383,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "3aa1933446dc0a59895ba4d733a4bda3b7ce519d1fb2dc5ef6fa3363b0e631c6": {
+      "runner": "registered-display",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:11271": "93ea29d0d46ccd4e05741e4f81308bdb16970c3ddd4a96e80657e7b79682c462",
@@ -1357,6 +1392,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "3bb381fe71433824ee37381b0e42dfffb5c7263f5415152ef5005f7f62cd454c": {
+      "runner": "realm",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:20573": "230405e66c20580e547ba9f1eb51faceec131faddd65e143a77127882cead20a"
@@ -1364,6 +1400,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "3d16d49af6fb152bb858591530842f5bb3b547a1e1f19f305554474e5bd01bf3": {
+      "runner": "action-info",
       "consumer": "journal or task",
       "lines": {
         "XianTi.HeTi.decompiled.cs:31867": "8b49280d445e0f050ba0d4b51fec03c02d77405f74a191929acdb80e102a842e"
@@ -1371,6 +1408,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "3e97f7dc36a589b0be945da713881ae4edca29ec1f8071baa49be99cfaeadad7": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39123": "35181f72076e196cb5da820c06d8c85677c00b008f63c8a6a48cd178dc81eab9"
@@ -1378,6 +1416,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "40c2ba0a49ae1d29e8cf2a86b9ba141c01aa0ef09f55f53bfb8877658bcd4444": {
+      "runner": "panel",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:11107": "e837fc3685b6acf0a9f7b27f97b2f66577884fe12db2c5b7dbb95b39930f5c8b"
@@ -1385,6 +1424,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "41a4ac18b8f7ae9d89c3c4316e1951cbea79a9c7b153393604742616fcb645b2": {
+      "runner": "task",
       "consumer": "journal or task",
       "lines": {
         "XianTi.HeTi.decompiled.cs:29877": "28ec4509d49a5433a4eaa862062cde7c52e43667bb2f809e19b5e99428045e16"
@@ -1392,6 +1432,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "4226ef5f8bbef8abe08f9177630930f6ce07343118ccb120b1676323a14a85f8": {
+      "runner": "campaign",
       "consumer": "journal or task",
       "lines": {
         "XianTi.HeTi.decompiled.cs:14265": "a72f03c3e17d1bd824d71d5688349ef4b9f18746377e974f067afaf9fb7c3123"
@@ -1399,6 +1440,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "42c7dbea14e0b84430eb3c8dfa539c24b75a539105e3496aa79fccbd891d1834": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.HeTi.decompiled.cs:30802": "ae7433fd72a5796608a594532f43adc7cd6b5f6e1df26ea62d7fc3c9bb71aceb"
@@ -1406,6 +1448,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "46438f7a8f5443c8e1aedb63b9c4f311cc2cb49d8bb3cc9a641f877cfa29471f": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.HeTi.decompiled.cs:14755": "b2451f3867083275b55c182e71507d751b5f3c7414d0c10404615b3369605228"
@@ -1413,6 +1456,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "47080fe05d510ebf1b81aff819c1bd1fe98c61b294f92c11cc3aed953084e070": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39366": "db7ffb5ecfecc0daf498c9ed7f6cea3b7d7a9ccc6f2ceec64c01ef4a3462f4d4"
@@ -1420,6 +1464,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "4932d77cde79730d15241d373781d3fdc3a3125b0112c6f087b9f5b757dd95b6": {
+      "runner": "npc.card",
       "consumer": "npc.card",
       "lines": {
         "XianTi.HeTi.decompiled.cs:19774": "879c6700cdce0253c73c4bd71cdb5cb2674b3d997c260c9bf87cadc999c3bb9c"
@@ -1427,6 +1472,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "4980a4e39e9472928abddb91ed6c3f90138c3bbb3a8ca26ac901e51491a883a9": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:24841": "371ce93f91dd9588027e5ad30e370bad79df6c0ae1ac03efa89081fe2d0d9242"
@@ -1434,6 +1480,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "4af668a9eb8128c94436bec5d5e581adba44786772c60ed9733a8a10eec5781c": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.HeTi.decompiled.cs:7984": "290b1314576cb722c03b36fee35d5953fa570ce29f04245e791c440444ea736f"
@@ -1441,6 +1488,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "4b9afe4d516cc2d3bd03206f1e53bec1355cf3996f1bad52f6b0560bb1fb0c0e": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:20697": "7e47ab7078e15e0434feed73ba6e58fe0c8a459329b29312f5641cb6fc28348d"
@@ -1448,6 +1496,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "4ce007c237461f974a35599704f215b6e811f9ef4823ccdb8976fc354ff1bc60": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.decompiled.cs:1641": "f5fb4b9a85178480a0a1d1ecd39888313798715a601ab8d38cd4ee08988e3085"
@@ -1455,6 +1504,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "54bb6fd3f25c90ace80bbe2ec3bc910e470f166bedabad760373b322684c93ac": {
+      "runner": "npc.card",
       "consumer": "npc.card",
       "lines": {
         "XianTi.HeTi.decompiled.cs:19769": "52863c7cd5ecf9b682d0d2184070242ea2ad78620f0302e652adb21d6a7fbec1"
@@ -1462,6 +1512,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "5576f5db71397fc8a01b7fa46a6b3468e3880f5daa0318a96be7a518f9331f1e": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:13946": "cca7e1f0f06fb6d6ee0f0eec0aa2e7ac15456331b2338811ed0e205674027d73"
@@ -1469,6 +1520,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "5cadd7ff180bb70f86e058b54e510c2f14651f2b5a8cf7b5d207835c7dcee728": {
+      "runner": "task",
       "consumer": "journal or task",
       "lines": {
         "XianTi.HeTi.decompiled.cs:35396": "cb20ff55db29ba6d585103a1520d0896760c166fb5f09b34c6cca53a16209a0f"
@@ -1476,6 +1528,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "5fcda364d8b55050e3162387ed4edf69c964fdc0b7f775d3617df68e0b7fc8e8": {
+      "runner": "npc.card",
       "consumer": "npc.card",
       "lines": {
         "XianTi.HeTi.decompiled.cs:19790": "52d2ed8ebd740ee6a48b22e4e06ca21ac6cfd4396a4719070bd4b71dfee88ae9",
@@ -1484,6 +1537,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "61246fe68533866944e25f434db8995fe3f0a6679e2080c66116b18b7baa4e66": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:30413": "3213e5c386d145b5e9775db3d250d7ff9b6bd296256f7f3159148d4741435e80"
@@ -1491,6 +1545,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "613623d3363fa3355c3b545a9f42172a172a53c6c0098b4a2d02adfa292cc4c9": {
+      "runner": "realm",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:20548": "94b0a4751b3b3927bc71f2c0c9416a8bb6ecd14f93c2fc17820f36c6514e5105"
@@ -1498,6 +1553,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "65bf87f3a00b64b6c8164d723d19c7618a96fd57f7fe8b3c8bade4f1c130492e": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:14298": "b0030a1fdabbc14f537d3e0cf3d25ba6f31ca4f9ca986a723ba7c59de96e3530"
@@ -1505,6 +1561,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "6648586960375e383f31d6d95081628aebb89ba14caf89c42591f3a98281bc3f": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:9954": "3f72d1706c124a6b4987008d1f4ed5c68d6c06f94e9a6e4accd6db1eda5c7ec0"
@@ -1512,6 +1569,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "675284ca925e5746445305f62663bdcc32f995fe1cf4d2dfb9096208c3c35624": {
+      "runner": "registered-display",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:7755": "9f1f2313178d87cd67a2f60486fbf8ce3380db5ec89abea235fc750b4f05bd1c"
@@ -1519,6 +1577,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "67f575fff59cf5163be51e37b0cff4f2a28a7cdbdcb5fedfb3c01d14b4b50929": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:1574": "dc4a402271f3dd181ab6ca074254ea0b731893ffb1dc53d0c9b597f1200f6d38"
@@ -1526,6 +1585,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "6aae8eef5c38d27b29b5346e6c609b81002afc420f84d8e847949983746cca89": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:1546": "771cf91b17fe424e93729f2a3d0a515a3d7e5680d9fd9121811d471ca4a48289"
@@ -1533,6 +1593,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "6b7c405832f1eb7f5ec83ae854330bd8c2b6c7bb7305e5bdf9bcce3bbea919fd": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.HeTi.decompiled.cs:14694": "6d5147180d10a496abf8f10952ca928a75ac88658f9328825f558a3d5992a791"
@@ -1540,6 +1601,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "6cbd4617c8512c5c053f452caf2656d252a41cfbe817ee668b2d9046e2960452": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:14142": "5d03e0ca3a44bdc7de8261f74ca30d9c3cba1789c99158a641ee8019371a8274"
@@ -1547,6 +1609,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "6d61f9373a01957d3671cf8028089884a6c8ff35d5fee207f579e396a04b010a": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39082": "944111273827b8872a8665a311d001e4285567d788d06ee7c0cd332210e03f4c"
@@ -1554,6 +1617,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "6fdcc6813f96176fb7450ff57f6428fdcffd2f07262661eb739514e341e41b96": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:179": "caf91444921365a5ad5b9d7510257d565100694652fd8bd7d6ab9195e9b9a22c"
@@ -1561,6 +1625,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "706d9c309bf0daf010d093eefc0802c5107748ec614b6630affbf4f7dbc53fee": {
+      "runner": "npc.card",
       "consumer": "npc.card",
       "lines": {
         "XianTi.HeTi.decompiled.cs:19772": "fb257d191b0f56172dc871457d3a3682034c5e68763f962cd36c9095186d1c86"
@@ -1568,6 +1633,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "708a166ed91e573e9e4d36ef86b0b93bcab57bd6e636c4ccecc775f0cc1e17ac": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.HeTi.decompiled.cs:544": "821f4328adb0380d8862ded258e266509cd14eecf66dac6b6d2a14b822cfaf88"
@@ -1575,6 +1641,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "71261763b7cfb13b8cd2523588c41cf91512cb62356868b72f935251c1f16389": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:11966": "ac1cd6463eeb2032bf495291d3452374fe8e6605405f8a3cfbb889814ebb5617"
@@ -1582,6 +1649,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "714cbc0341fc05746ad08f4a36fe064e16216253bcadf54e99758d3d6ff9c3f0": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.HeTi.decompiled.cs:22532": "68cd0dab70dadadddb37069c6cb022fcb0eedf1271a38b5414fdd1f5b2e52c9f"
@@ -1589,6 +1657,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "71527fdd93216495771bae05ad34d35a496d88249c78db0f6d6af1bdba4dbe78": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:4149": "44e3fd2051949cdc6990340e6e770fa1ab5a3f2650048fa4bad00fd0735527a4"
@@ -1596,6 +1665,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "74dd4366dfad30874fbf9c72f87ca278ef9749f7691a80d87fd2cb8ee9dc7932": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:13905": "c6f6dba54f27450640b8b0dad0bdac3f64674120fd3a28dc10299e3bc2855585"
@@ -1603,6 +1673,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "76551555e429236fa2243f0dd9efa7a92b46be831aafdaf0b6d7b0c149d8ff53": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39050": "d7f91f047a0cc41a1ca3140b97a2a4e05751d0111cb2e50b6936d2516b23c87b"
@@ -1610,6 +1681,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "7aeddc093cf3118006c1b33409a3c80dff6920d4da27a020f3d9302bdc79e80e": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:30733": "b398d9224162d1cc4ca9d601c291aee62907a06871e0b96bab409afd4f21666a"
@@ -1617,6 +1689,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "7d32d531413eb87ec51706018b6852c07c871e71806bae761b6b397b9c766c9e": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:864": "c9ee99ec388a38735cf3ab48df18ef159d01790489f3a7ad28346fea95019dd3"
@@ -1624,6 +1697,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "7f869ed54c189cba48fb4f8be1d9d5db318fd885c3cfa41600641b7af144c195": {
+      "runner": "action-info",
       "consumer": "journal or task",
       "lines": {
         "XianTi.HeTi.decompiled.cs:31869": "7171174e422bbee38c1ffdc8116cc419895772a0f89e7dd3e1d6ba4dd7281bd8"
@@ -1631,6 +1705,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "7f9768aba1635a1ec71fd25bc7a83c5da3aea46a97c741671e986b14280aec5a": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:38104": "e5702abaf5ab7912a435ac837bae132dd93a738c4b4d718294e40dba80a4e06a"
@@ -1638,6 +1713,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "80d97631852c6e3a71736201166f1aedd437b30240b6894911772781ca7943eb": {
+      "runner": "npc.card",
       "consumer": "npc.card",
       "lines": {
         "XianTi.HeTi.decompiled.cs:19789": "349aa69a9a1400091e6e95c505c1e4336e85dfc039a835d03385f6cc35b42fec"
@@ -1645,6 +1721,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "81fd85803e1deb3d400204219f80788d1d321caf9d1533e1002351524ceed403": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:16834": "af327f0bf529eafa5033b03838298374b99a6f3af64948ee76c7b9457fb5a289"
@@ -1652,6 +1729,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "871264fff3ec86c8f271cdac12cfd2b15ca4e0b3f0d11d4deac000421e6edecc": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:3559": "ae05a97242cf5a7835b37481698c71f32cba3ea0d991c83c435dc51236779b9b"
@@ -1659,6 +1737,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "8735b5bdc5952f07769f683038d8e5eb4158b2f03ddfae9022e7b074347c9ed1": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:25111": "201c7b96e8eea679e475dd50c945f7afd4996a4f9f3ec415d9793b25b2dfc172"
@@ -1666,6 +1745,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "879efca2b5a1b0294a5360527c4148ccaf95410bd06d14de2a920f9160135d97": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:14331": "385602b7b6cb250ecab21202c10be37b55a13da832276bd104f95a22f3894ef6"
@@ -1673,6 +1753,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "87ff7b3bba9e0d59b9de3ec265a081a2178ee36507cec81ecb5a3251f309b239": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.decompiled.cs:8849": "e1d52bb7a86b853822d1b019cf9a70218d8d6fa344e24508dc3570666357ae95"
@@ -1695,6 +1776,7 @@
       "reason": "selector or key, not display"
     },
     "8a45492270d4ba722e072afa259fa5fc003cdf917a9027e36a616f5f56beb206": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:9919": "4b0bf028e5f5b9ad10b4ba119ca5d734d8d515e7e048a1521b66e39504c71647"
@@ -1702,6 +1784,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "8ae29755625d948976dd3143251850593e6f0b7697cf935a379650e9d289e7bf": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:9967": "eb9253ea13244842b5109853e3cb8fb92387a6d12e6b84069edd12f18f6b73d4"
@@ -1709,6 +1792,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "8e3578f685232f1b9c8f4544618498b0c09977b171ccb28707d70f62f6716122": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:30769": "a3926ec3ac1b95eb8607a19966c8f74bd04108c8b26ed807d52834688ec5d88b"
@@ -1716,6 +1800,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "8ef59ee7da93af30e4f4ca07a3dcbecf0c926564cd2538180167201c6aef921a": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:24912": "46ec7168760d487fe9568dec107640d73772cc5e3e558129184afd8263ec7edd"
@@ -1723,6 +1808,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "8f163963902ffd3838cb22d863f3d8ad4cf85c3de5cedf832d7fdb8c23355459": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:5885": "07158eb3570331aef6942b833a255a19d54d81cf11799f45c2aa6a3debda40f0"
@@ -1730,6 +1816,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "8f2576b80c2e8a2122f03553c13090d95005a219f8f2ebc8e5d0e8c8f00718b7": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:11174": "67f03f33da8fa45545321efaad0de25bfb976490b5a4f08055b2b1eaa7f2f367"
@@ -1737,6 +1824,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "906af1c3bda6f13eaa23ed7dd5c77660a21c1efa3e470dc1f0c8a3b73aea9407": {
+      "runner": "task",
       "consumer": "journal or task",
       "lines": {
         "XianTi.HeTi.decompiled.cs:35370": "204dd142f9fd6fb0ea771ac40d7136486d659fb11e5aadbdc83123008b0e12e8"
@@ -1751,6 +1839,7 @@
       "reason": "selector or key, not display"
     },
     "926c63393813e79bd1d1879147b17bae7104bdcd51b6bd12675dc282e7d09a29": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.HeTi.decompiled.cs:30392": "fc252c6f84568c860381a0f1e9eeb5188ab6617aa5b06eed2e7f06a807a14ea0"
@@ -1758,6 +1847,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "9278221a604177287906be2fa309f2ddd3ce2f430c6f3055e444636164479a63": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:9970": "0f13e048e71e385acf3da2984fb4679c7a4a0a1dc6db5c4436541e6d2e73c720"
@@ -1772,6 +1862,7 @@
       "reason": "selector or key, not display"
     },
     "96f1767142df5737cec050dee12db55b79caa337fa9087ddce3bafad4d2240da": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.HeTi.decompiled.cs:30021": "4049d8268959981f5efe4f58acefbd14067a190a8501340b6db7510dd78c24fe"
@@ -1779,6 +1870,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "988443033e7e8390e154a58d9518eba14711f465c2b91b48395160f7f6a983c5": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:25966": "5ca825f0f8ac3fe2bf5142c08e179ba3a6aa032c32017fd7167019e304a06970"
@@ -1786,6 +1878,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "98d362c24d93856669f5f2e28ba01dcb2c9a76f2df95072ef0ef9442f13e5f6e": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:40631": "72beb955c47cb32debed5f335c4170c195cd46ead3617eb818258f0950655af9"
@@ -1793,6 +1886,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "99f8f566622ae354563dda4167dfb8a7ffb3afe18dfacf765e66b95b8f43a2be": {
+      "runner": "action-info",
       "consumer": "journal or task",
       "lines": {
         "XianTi.HeTi.decompiled.cs:31863": "b8a52d27179441b6b7e1b2ff17480d00a566041590163c68a3ea1ad62836f0e7"
@@ -1800,6 +1894,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "9cc3fc65a840dba14c432a3ac7435f11ff4ad43b3814f5d8fa430bdb788a7e11": {
+      "runner": "msg",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:10133": "de13dd816f946446530dfdd6100b2fa83b731332541536c0bc9ae3d51b04ff91"
@@ -1807,6 +1902,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "9cc4b01eee20dbed423d2685180b146b184fece28bef8cb2c105929a2b7a9884": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:23240": "e742b6da539a86cf324bef133e01b26094ee8c03b6c80d41570ad862e9dffffe"
@@ -1814,6 +1910,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "9d2d72cd336dd914944a590af075ab2312f290b331ed370ed58dab1f77aedaf2": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:9969": "806e06253e632af52ba97356a14592ddec589e8e5bc342059134eeacd2fe493c"
@@ -1821,6 +1918,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "9e51b17459c9c58f24b3974a2fb6b9a6ed0f5236aee55a4601138036c98e7853": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:30353": "a6fee67af9c0398adbab6fd04cb1bc14208ac7eaed1a12761b7f3d9340192615"
@@ -1828,6 +1926,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "9ebed6a8343eb105d64c88aea79954951e3b8d2b870c44d94270da65d67546ea": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39982": "fb8a23fb7440801e081e2a274d9cb8ceecc98d18948ab91560b1b674ff9499ab"
@@ -1835,6 +1934,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "a0d8a245c9b15287c869cb332e2d8bc19aa44e5e1bcfceeaf8bb5a1d89ce4ee3": {
+      "runner": "registered-display",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:7635": "6016e048fe90f0911d3e939c1dd93bbd2151be55fd217a5abba3d92ae1a93669"
@@ -1842,6 +1942,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "a1c49b445e1b9ea4a57f8a56b3a613025091b89f0888894d33ee18cf9c1fb5f4": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:24652": "751dc9b1c0f69faf67f3c434907b00c534fab734e15cf92c6a20c1e281fb70e9"
@@ -1849,6 +1950,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "a1ebe959824eae5f768d7b89a7b953a5feeebc3b94dabd89643d18cf83e7b09b": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:18125": "c11bb49935625775e35826ee8dd1265c42358a91628cbe04c2baad31f131f2ca"
@@ -1856,6 +1958,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "a22d255f7ccec7b0b8d1c958e2e1f163f11bdbda8894a9e3d6d0336ad1c1e692": {
+      "runner": "registered-display",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:7951": "97fa0a686964654e861cc2a5b4f4ac00852e0f57b0eb009d6ee4a136f0fbce69",
@@ -1865,6 +1968,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "a551e53aed7c21c07bd10c2f0c38b4c7a32b52401f7d30ee13e68983f86edaa8": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:25791": "139e5a35dfd054f5c7578ae0cae067d6f687c77580fe9f3271e46177461d1d1f"
@@ -1872,6 +1976,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "a5c28b36384734f0a5289f9ce1690c4bebc9381f392d235a090a78225f3b769b": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39040": "c872055740d7345b85ff78fee60780cc9ac66d54e61f857cf7cd77814c3d5059"
@@ -1879,6 +1984,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "a7a3f9d4ea29e54880987647b3c0f8d1bc8ab06c1392601f69d638929c067389": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.decompiled.cs:19362": "cc864dd86088d8da1e6121149f91255a8fafc0b195587441842bc284d93a14fd"
@@ -1886,6 +1992,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "a7c10591370108b9430b71c5b9b3cc812ac5a3b5bc2681041f6b98236d2cdb12": {
+      "runner": "registered-display",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:7751": "caa8659cb50da83d3e1e50d8b6790974becb94be6a3518c75b32bbdf5fd9ebd5"
@@ -1893,6 +2000,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "a833aad4699630d71fd4317014972277e398351c56d8dde482a73f44edbb87af": {
+      "runner": "registered-display",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:2072": "c23bc48a17731f689d1b690dccec6b8a9f8d32a1dc98e21e5eea7c9aef4cadff",
@@ -1901,6 +2009,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "aadf9ff9cf654735df02745c7d6696e520e154ce99bdb62b1bd0aff688d4ad5b": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:1546": "d97ab0449818e3dd62e3caf6472a2afd36a724080706b73bf7ab7bdfe06386ce"
@@ -1908,6 +2017,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "ab4cbea5f1219cbe9ea89a6db0ddeb6190390286d8b0293de53ea7603bbf4782": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:40638": "b302276f886e30eadf66dd62bd1bc11f3408c09839b95b396f93682dd9e2bef6"
@@ -1915,6 +2025,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "ae179d019664cc20aeecb45dfec15b271755e32e6b92a93e94ccde43c68cc49d": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:189": "d1f6058eb8bf0035aaf6e76ac816ef3b6a1c73136769d56c0e6c61fb12276501"
@@ -1922,6 +2033,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "ae2ec62329faa8c57a81f8a0f4aa8042406f7238ce06cccd1f81315363388914": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:30379": "04aaef540060e0e47e0c4beb82fed575a09206e698d1261bf0666c8adcb5120c"
@@ -1929,6 +2041,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "ae588e88b02688ecb05585f18ed86bb81cd518d08eaf0652b6f67b3f61f0c0cb": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:5886": "1d042bf452082c23c7ed9863b8061223a29c99102f050015854072645beef35f"
@@ -1936,6 +2049,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "aee3a4d34f6407c04d023bc5d1537093c33ea8d7603520580a12eeaf6d1e6a1a": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39077": "3e072625f73c6c6c43498a02a01de9d6dfbb1106ce4640a0168808839ad7f022"
@@ -1943,6 +2057,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "b17af65f925c5730702ccccf5b4b77df56c50dbf1eac47141e327937d4d5dac7": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:5850": "893256998ab5fcd364e6a4c0f4f1473dbefc374263a344ab62c62f773fe3fcbb"
@@ -1950,6 +2065,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "b19b367e90fd4954b2774079dcdf6a000267f49e387019b9ce26a5ad0c791ec6": {
+      "runner": "action-info",
       "consumer": "journal or task",
       "lines": {
         "XianTi.HeTi.decompiled.cs:31842": "8fe58556605e14c28304d367cb0f2ba137529bc14e99598f97c446e8410be310"
@@ -1957,6 +2073,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "b3e433f5a11fb606cd211b55bd9390e4346d4d76f3775b3144baf71913dd33da": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:24659": "dda16011ac487f63c793f6edba782e382803912ae8a034cc11212e3385489d31"
@@ -1964,6 +2081,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "b40a6aa03d764395148d4d23e01649abd0964e0900a1eb9d1267c15e9facbbca": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:835": "e893149090eaedaab15524fd134b8ea88a7140e0d39f5a407c0936819b07e851"
@@ -1978,6 +2096,7 @@
       "reason": "selector or key, not display"
     },
     "b8d8de38f093341a9282beadd199c71d277b3c55d9c7280ddc6effb1e234585b": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:30695": "f908173f7021624baf8345bac7cf1c43790c0dfa4569860f996dbbc79a7c6064"
@@ -1985,6 +2104,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "b903d6b48279620561c8a8352c3528320e5699badbbf9ac0568eb0ba394c85fe": {
+      "runner": "realm",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:20575": "a7b08196722503a16b3f9ebe4dfd78e6c49de73cbbbb119e5e1e4b6bfa393024"
@@ -1992,6 +2112,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "b95accd68b6c582ea07792268880022457279ad8096ef795aba43c9da7e01736": {
+      "runner": "task",
       "consumer": "journal or task",
       "lines": {
         "XianTi.HeTi.decompiled.cs:17884": "9cd1405f64e4a674801868f317a058916c45ed7f3a3c672bfa881577dc8a91b7"
@@ -1999,6 +2120,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "ba57180e3f81ebb9dea5484d07b1d648cfc5b08165ff136d92699c926390f8f1": {
+      "runner": "task",
       "consumer": "journal or task",
       "lines": {
         "XianTi.HeTi.decompiled.cs:17862": "82ec4c3505f2553b4e2a96e00c7e87ba6d5b0b71f2d06f80700ad5dfdeb399c2"
@@ -2006,6 +2128,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "ba9f02f696aad7e18083b631011b8fd497fae90585db876949b83a0e87688aaa": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:24908": "d0b3bd6b1ea5b174c68ff0d0c18a6ca36948f238dd66ae109f8d809ce768a216"
@@ -2013,6 +2136,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "bb17946ab4a665abc5a93a074f05f2aaedb9f85f64e852648c4f0ae1cbeb34c3": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:22423": "7c730cf0cb0baccd75af850d09d651e37da979d7064f89dd38a3b85a891d02f3"
@@ -2020,6 +2144,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "bd08a1d45c6c164616d3c7576b293370bae3261cfb14521415053c0f6adad000": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:22439": "7d4e5d4b72438ebcf93d285237431431267798248d88758e6d3e354e459eff8e"
@@ -2027,6 +2152,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "c00125628ed15f5edbe4da5b58b3c1760c626d7649ad7aa65b87a4031059565f": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:20760": "fb8140ca6ad183fecfd5c02d8b494adf668a7d229fa5a68cf8b5cdc6c5b09cd9"
@@ -2034,6 +2160,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "c01875316cadb2bf051998bc85fce289d79bf7d10b13570313bd7fe6baf7584d": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:30359": "266b49b541e740f3576fb7ee708efaa09761a3267c8a1965818da8ba70efb494"
@@ -2041,6 +2168,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "c01e3586a0d214aa855cc2ed355f739ff575d703746d1ea7fd5447d12f7ece19": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:25972": "5f04b7b692965f57f3aeeda1bdcf9bb6091bf7f274dd3aa419bd2cfff3c08489"
@@ -2048,6 +2176,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "c0a1f34b1adca074eb5c88abe6449a95b9000dd6919aa400a9078535a82f55b4": {
+      "runner": "sect-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:20444": "e7d033cb5e55eb5118be280babd2cb821c41c9c7801706c6e7e5f739e5cc2090"
@@ -2055,6 +2184,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "c1b387e5c4edd9697998efc6c319b9e03989b2cca2a6bfaa3fc9cb3f19321719": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:21087": "8b5aaa7bcdb9758fcd12e66755046cb29536b1c35cacf5c7550611ac96571cdb"
@@ -2062,6 +2192,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "c21327b2a4ade3001a65a07b88b8aff87857c98c870f1433b752f69c4e20fb71": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:30346": "660f5a11082dd0e21ac208a665ea74fe1cf1a10ee71f113b665a87fe09077ee1"
@@ -2069,6 +2200,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "c2f0ba00622019910bc5d76571df87f5215d28a4c69fb5d5b008853ab6ace920": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:12605": "37fd7e9b4764559c082d52b4bdfb2281bb5a686ce5b51bf9b8a32e8200633fda"
@@ -2076,6 +2208,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "c3a9c7a5efd8dd05a71f8be6c29e564e75cc5d5d25b62b87e67524f1f72e508e": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.decompiled.cs:9528": "31f19b46faffbdca72010f2c977267c952f803b2cdf9b241ea4b538085df2a81"
@@ -2083,6 +2216,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "c7f60637aa751f1567a7312c24189fde1df3c8dab02857aff467edfa611846bc": {
+      "runner": "registered-display",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:7752": "99a3d11dc10415f22bf4b7499a958b223e5fa096570ae8b3a8b8d1e661be4920"
@@ -2090,6 +2224,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "c8a3d9f84dfdeefc4996cae9c5a8727b1919a24d9ef22fa4dc40008d8f6528f2": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:20621": "21133f64ac1a20f9742fc51b95104d404aa5d2eaf39bc010bd7688ca19d65871"
@@ -2097,6 +2232,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "cec4f625b72e4e0402eac1b42175ca464a429c1f7855885e7ec7e3491d8a702e": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.HeTi.decompiled.cs:12759": "ba2d97b604748522ff0225cc9403518847801fa7114290f26b78292957edbf8e"
@@ -2104,6 +2240,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "cf3d7ce84e6bff89665f38e0549bcef0af92f1fe4eb337fa4eae98134f26bab3": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:40660": "26174889a93db7c21fdd0cb2e1beec7b4c865a045b2960cd4050fa95875bb2a6"
@@ -2111,6 +2248,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "cfac4304837b11a6626bf510904e4501df5735a2fda550e7b33d1f6de8ddc410": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:25110": "8feca7ea02aede8f27d81426160d66257d5552588e05e0227bdb95b4e3ffc7f1"
@@ -2118,6 +2256,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "d074cba8387befdacf0f765973bf03838ce941c2307c97732b1a16535d323b62": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:24579": "e5044b19f4120d5d1205e613085645d5433dd57c8a1e23622afeb1030dc69666"
@@ -2125,6 +2264,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "d26e3200b5a2dcddd6d0328d8578552c3f4e3bf3d9e815f0b64286865608d6a2": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:22397": "3a27b097627bd23250a60de00941bf57c9fa9ef27dc60c217c4ffd79d3b75679"
@@ -2132,6 +2272,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "d4924d4ba57449a35dca1fc0cf4d048f1566d38871f77f1391d612d81ad24c11": {
+      "runner": "panel",
       "consumer": "currency display",
       "lines": {
         "XianTi.HeTi.decompiled.cs:9603": "3ff9dff9181760f93854da3efd9667372678d812c83e641f3996a28c60a4c4e4"
@@ -2139,6 +2280,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "d645e7cde4a5ac4f2daf29d9cb5bf406933e061ca57c65bd897d85473d5dda87": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39073": "1f63419cd7f04fd79caa730cc5f965709d292b894f30d259e1446a08212de17c"
@@ -2146,6 +2288,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "d9c4822789bad4ccb71b7ede3c63f721b01b1c645df827bb83eb0a5cea6879fc": {
+      "runner": "journal-body, panel",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39153": "8160d6d37f2b0ff90aa920a2d469328987382f9f8c96d3ad9ddecc83e31d781d",
@@ -2154,6 +2297,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "d9fff5703725eef1b7a9cc0715ab096187e41ce8aaf802b806575d3e6f902cd4": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:184": "a445cee5a8aaf200b19e1d01b498bcda25097442349db31d804c049f7199d2a9"
@@ -2161,6 +2305,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "da3fc0ccf3e033baf692e0e849d71c2fea38590872f8da7761ae9944a8442464": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:8015": "1db372f92492b959ca530e1ae9113645c4c687cf84dbf0bff6765c393e97b55a"
@@ -2168,6 +2313,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "de522fd1d85a4ad875a0f72f3827ec32ed6a16177afb591514e16764d4359003": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:24722": "539b933d9951218df1d648082c3004f115a109582daed0ec86cf1d3cd85969d1"
@@ -2175,6 +2321,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "e02a102120ec6188b29ae499fb2da65b045d974d35ef01ca52c8ce1e62909d7a": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:30843": "f3f274b7e8eb93c9e7523969dd9a1336a39885b910d39b75d7baf1920bc7e5a1"
@@ -2182,6 +2329,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "e1a0273b4ce0396bc991ea3a26bcd8412266bfda51caecae770e8894f2580221": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:40072": "24d5d0e9dc6987629a56c25d6d3cb31a2bd021f40b4e3979c4a5ecd66cbc69cb"
@@ -2189,6 +2337,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "e355365a33fb9ca108fa8f5a145948b4eb98447df2bcf6f08a7dce2e6379cdb2": {
+      "runner": "journal-body",
       "consumer": "gazette or dialogue",
       "lines": {
         "XianTi.HeTi.decompiled.cs:39055": "c543c035cecf09091fdbe876b6dc235b52df42c997a8ada325462ad81e751071"
@@ -2196,6 +2345,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "e36d307c5982d63a1ca650f2755d89a8dd2c5f8fc7ea60170a89c9dca2ce1329": {
+      "runner": "campaign",
       "consumer": "journal or task",
       "lines": {
         "XianTi.HeTi.decompiled.cs:9121": "44d89be74b049da137b73ec51382f4e9ab69bd482cb68120f096b24dd10025ff"
@@ -2203,6 +2353,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "e3daba36b3c56373ca4208650c14a2209c00ee64924562dc1c0b3df73c7af6bd": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.HeTi.decompiled.cs:25112": "83ca8226e61e80411d258ef2edfc7dcf5c67a8642c2d274100c924d0de929aef"
@@ -2210,6 +2361,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "e532fbd0dba6c60b12e3aa6704b26b0073cf5d57cdc3aabf6ffa388b7230a19d": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:13523": "b0e4c1837204dcb9b75ea31fcebb7e736718f6356fcaeab927c0102a894504c7"
@@ -2217,6 +2369,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "e5c02a6d4ecab10bf23d80e7510a9dbb5d628a3aa404402d1025a4bb6f8347cf": {
+      "runner": "registered-display",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:24123": "784ae13895df6d79dd96e6ba812a327d949c5be6d0634e50d2a96506e42fdf7b"
@@ -2224,6 +2377,7 @@
       "reason": "keys, object names or formatter arguments concatenated to captions"
     },
     "ec9a7bdbb79e27fddc243e0424152bfd86d7f0f51be85286306ae311c4ba7bab": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:17944": "b4c9a5303690c97588f457b3c45c59206d0e517e7873559ae2ccfecac5e5eec6"
@@ -2231,6 +2385,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "f0595276c1c27d33a31097b3c9aed2969dace761e00e5a62b64a72fa97900780": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:7627": "7b6819d280fa15459b9cf16c61d2ac7a027b73da42d81391624fbbd5486c0af5"
@@ -2238,6 +2393,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "f3d101399d752677bd31ec60192c9ce94e8f3a89cb7778310fe3c40a199a4199": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:24581": "4906e6d7d9f557a72842b2ad5afa7c9d29be0b68b91ea5e81f19647f90e0c1ad"
@@ -2245,6 +2401,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "f534dea4433df04d9b3e160d9f6ac721096fe1015768034a5653da4ad4906854": {
+      "runner": "panel",
       "consumer": "panel",
       "lines": {
         "XianTi.decompiled.cs:15261": "b8272d931844f53c9c68b2f69b3856ee81459921dcdc0de01d75cff9e932d05c"
@@ -2252,6 +2409,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "f96edd2d43a18b31e3e75c9cc251d0e556c4bffea5725175e5e3d724ed9863fe": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:22584": "d9493e430880f2a419111650c27501993ef3335215d065ca4d87a39dcbaf76a5"
@@ -2259,6 +2417,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "fa5c3809ea7c1e2609888d00bfa5c3c227b35f9cca65f91620e7d9c91a836bc4": {
+      "runner": "msg",
       "consumer": "msg",
       "lines": {
         "XianTi.HeTi.decompiled.cs:26017": "06f796369c1c63b648cc55cbb0d959c06fd1143e1daa88ac34f0972a3d3b10ed"
@@ -2266,6 +2425,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "fb20bde1751c194a5a99cb140bbc3c297d4d41d79103a84332af65a400fce22c": {
+      "runner": "story.choice",
       "consumer": "story.choice",
       "lines": {
         "XianTi.HeTi.decompiled.cs:25752": "9d33e6e58e2d45fc5cc57ff532b05bd4581f6ea13822305f6646799d26010383"
@@ -2273,6 +2433,7 @@
       "reason": "mutually exclusive branches, arrays or choice arguments"
     },
     "fe80c7b9a91cc5414e94fc701e886d978f995e52db2310ef3b5d88c95dc9d0e3": {
+      "runner": "panel",
       "consumer": "item or skill display",
       "lines": {
         "XianTi.decompiled.cs:11160": "9025ebdfef29aa7d48263906b3cc0b8cc0d49f69546f37039611a9307439ed6e"
@@ -2280,6 +2441,7 @@
       "reason": "unassembled event, date, currency, list or page component"
     },
     "ffd6f5ea9696a875f51e79e5d0f71ebf76377a824a654f7c9da7d0f2073ac369": {
+      "runner": "action-info",
       "consumer": "story.info",
       "lines": {
         "XianTi.HeTi.decompiled.cs:12717": "0d3cf4a54bcdf06c39f99230a4eeac9f1cb7d8a30f1ad186515f9d1010a939dc"

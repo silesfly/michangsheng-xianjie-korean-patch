@@ -53,11 +53,28 @@ def reason(kind, source, sites, evidence, game):
     return None
 
 
+def contract_status(entry, checks):
+    # One obligation per expression. Every consumer site must pass independently.
+    if entry['consumer'] == 'config/identifier/predicate':
+        if checks:
+            raise ValueError('display consumer cannot be excluded')
+        return 'excluded'
+    if not checks or set(checks) != set(entry['lines']):
+        raise ValueError('missing display consumer')
+    for failure in ('anomaly', 'mixed', 'unchanged'):
+        if failure in checks.values():
+            return failure
+    if set(checks.values()) != {'complete'}:
+        raise ValueError('display exemption')
+    return 'complete'
+
+
 def reviewed_pattern(source, sites, review, origins, components):
     # A quoted C# expression is not a rendered string. Only allow a reviewed
     # reconstruction artifact when every real Han literal is accounted for in
     # the same assembly's independently extracted IL. Never apply this rule to UI.
-    entry = review.get(hashlib.sha256(source.encode()).hexdigest())
+    key = hashlib.sha256(source.encode()).hexdigest()
+    entry = review.get(key)
     if not entry:
         return None
     if not sites or sorted(entry['lines']) != sites or not entry['reason']:
@@ -72,7 +89,7 @@ def reviewed_pattern(source, sites, review, origins, components):
             if state not in ('complete', 'excluded'):
                 raise ValueError('unreviewed component at ' + site)
             evidence[state] += 1
-    return [entry['reason'], sites, dict(evidence), entry.get('consumer')]
+    return [entry['reason'], sites, dict(evidence), entry.get('consumer'), key]
 
 
 def check_consumer(site, reason, chain):
@@ -129,6 +146,19 @@ def score(version, output, root):
             check_consumer(site, proof['reason'], consumers[site])
     components = {}
     references = collections.Counter()
+    contracts = list(map(json.loads, (work / 'contracts.jsonl').read_text().splitlines()))
+    if fingerprint(contracts) != '3d1581c66859e7508be7e3da18877ed7b63d3b3f809610e7abd4eb0a59d1765f':
+        raise ValueError('consumer binding drift')
+    checked = collections.defaultdict(dict)
+    with (work / 'contract-result').open() as results, (work / 'contract-input.jsonl').open() as inputs, \
+            (work / (version + '.contracts.jsonl')).open('w') as report:
+        for (key, site, route, text), raw, result in zip(contracts, inputs, results, strict=True):
+            if json.loads(raw) != [route, text] or site in checked[key]:
+                raise ValueError('duplicate or misrouted display check')
+            rendered = json.loads(result)
+            status = verdict(route, text, rendered)
+            checked[key][site] = status
+            print(json.dumps([status, key, site, route, text, rendered], ensure_ascii=False), file=report)
     seen_patterns = set()
     assembled = []
     traces = collections.defaultdict(list)
@@ -155,8 +185,16 @@ def score(version, output, root):
                     if not proof[3]:
                         raise ValueError('missing consumer for ' + repr(sites))
                     coverage[proof[3]] += 1
-                # Neither translated nor excluded: these are not real UI strings.
-                counts['pattern']['reviewed' if proof else status] += 1
+                    key = proof[4]
+                    status = contract_status(review['synthetic'][key], checked.get(key))
+                    counts['contract'][status] += 1
+                    counts['total'][status] += 1
+                    if status == 'excluded':
+                        print(json.dumps([proof[0], 'contract', sites, key]), file=excluded)
+                    elif status != 'complete':
+                        print(json.dumps([status, key, checked[key], 'contract', proof[3], sites]), file=residual)
+                else:
+                    counts['pattern'][status] += 1
                 continue
             if why:
                 status = 'excluded'
@@ -178,9 +216,10 @@ def score(version, output, root):
         raise ValueError('reviewed source lines missing')
     print('Synthetic expressions:', len(seen_patterns), 'IL components:', dict(references))
     print('Synthetic only (outside totals):', dict(counts['pattern']), 'review origins:', dict(coverage))
-    if sum(counts['pattern'].values()) != 402:
+    if sum(counts['pattern'].values()) != 234 or sum(counts['contract'].values()) != 168 or \
+            counts['contract']['excluded'] != 6 or set(checked) - review['synthetic'].keys():
         raise ValueError('synthetic inventory drift')
-    if fingerprint(assembled) != 'bb670d54fa982d66c45e8bed787b70bdb63df86ecf527a7f8346db1ad1be7301':
+    if fingerprint(assembled) != 'b4233a1aca13a72bfac65f4661ab4b424b2320343144529da98689e124fedc5a':
         raise ValueError('assembled input or consumer drift')
     if {k: fingerprint(v) for k, v in traces.items()} != {
         'XianTi.dll': 'cd6d6160037984eecae1f4c1b2a19dd352a49d5083516b753270fe837885f682',
@@ -214,7 +253,7 @@ def score(version, output, root):
                 print(json.dumps([status, key, source, callee], ensure_ascii=False), file=todo)
     if len(seen_sites) != 525 or review['indirect'].keys() - seen_sites:
         raise ValueError('missing indirect evidence')
-    if sum(counts['total'].values()) != 25833 - 402 + 525 + 2182:
+    if sum(counts['total'].values()) != 25833 - 402 + 525 + 3821 + 168:
         raise ValueError('incomplete audit population')
     (work / (version + '.counts.json')).write_text(json.dumps(counts, indent=2))
     print(version, 'indirect', dict(counts['indirect']), 'total', dict(counts['total']))

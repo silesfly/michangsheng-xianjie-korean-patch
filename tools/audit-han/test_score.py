@@ -2,10 +2,22 @@
 import hashlib
 import unittest
 
-from score import check_consumer, fingerprint, ADDRESSED, TITLE, reviewed_pattern, verdict
+from score import contract_status, check_consumer, fingerprint, ADDRESSED, TITLE, reviewed_pattern, verdict
 
 
 class AuditChecks(unittest.TestCase):
+    def test_no_display_exemption(self):
+        entry = {'consumer': 'panel', 'lines': {'a': '', 'b': ''}}
+        for checks in ({}, {'a': 'complete'}, {'a': 'complete', 'b': 'excluded'}):
+            with self.assertRaises(ValueError):
+                contract_status(entry, checks)
+        for status in ('unchanged', 'mixed', 'anomaly', 'complete'):
+            self.assertEqual(contract_status(entry, {'a': 'complete', 'b': status}), status)
+        entry['consumer'] = 'config/identifier/predicate'
+        with self.assertRaises(ValueError):
+            contract_status(entry, {'a': 'complete'})
+        self.assertEqual(contract_status(entry, {}), 'excluded')
+
     def test_route_not_just_text_is_pinned(self):
         site = ['HeTi:14021']
         choice = [(site, 'story.choice', '初入仙域（交付）')]
