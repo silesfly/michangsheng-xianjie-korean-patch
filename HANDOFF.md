@@ -1,6 +1,22 @@
 # 인계 — 선계 한국어 애드온
 
-## RCD7E0158 · 2026-12-20 19:42 KST · REJECT 후 재감사 (이전 표 대체)
+## RCD7E0158 · 2026-12-20 20:10 KST · 후속 REJECT 수정 / 이전 표 대체
+
+로컬 fix/xj-v021-RCD7E0158 코드·검사기 f78e54d53492e9ccf152d9bfb2280254543e9dcd. 5090 실행·푸시·업로드 없음.
+
+| 동일 정적 감사 | 모집단 | 완료 | 비표시·추출물 제외 | 미번역 | 혼합 | 미확정 | 종료 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0b8554b v0.2.0 | 26381 | 23782 | 2209 | 271 | 119 | 0 | 1 |
+| f78e54d v0.2.1 | 26381 | 24170 | 2211 | 0 | 0 | 0 | 0 |
+
+- 양쪽 tools/audit-han/audit.sh 새 패키지 실행. IL·소비처·입력·출처 7종 cmp 일치. 25,833행 + 간접 525곳 + 조립 후 23행. 신규 5행 모두 이전 미번역→완료. 표는 정적 입력/호출 위치 단위이며 실화면 수가 아니다.
+- RESOLVED: c784a2b RegistrationHooks.cs:308–312 접두 조건이 Bag/BaseItem.cs:106,249–251 및 Bag/SlotBase.cs:170–190과 불일치. 10000번 원문/번역 설명 뒤 물품·기술·비술 ID 접미문 처리. 미확인 설명은 완문 유지. DisplayPatterns.cs:292–312는 TuPo/BigTuPoResultIMag.cs:129–140 및 JieDanData 143·144 확인 후 영근 없는 설명 허용.
+- RESOLVED: c784a2b DisplayPatterns.cs:268,275,323 및 WorldUiHooks.FightLine이 localization/exclusions.json:77 직접 작명 보호, XianTi:1859,1901–1906,20465와 KoreanUIFixes:368–386에 어긋남. AddText 중복 훅 제거. ShowScroll의 이름 읽기 2곳만 등록 ID와 원명 대조. 창제 ID 및 파생 레벨 제외. 사용자명 青岚城은 한자 보존이 정답이므로 표와 별개로 검사. 본편 KoreanUIFixes.dll SHA 2137697b3429844c711b8e33552d049e9bc257b6e3fb131d02ed71b07a8df802 확인 후 순수 AddTextPrefix로 피해·회복(-375→375) 완문 대조. 본편 포매터 미설치 시 애드온이 전투 문장을 대신 번역하지 않는다.
+- RESOLVED: c784a2b review.json 잘못된 근거 6곳을 UIBase.cs:47,59, UINPCData.cs:673,731, GUIPackage/Skill.cs:973,1010으로 정정 및 원문 대조. 제외 수 변화 없음.
+- 패키지 DLL SHA-256 1fde0d068a2cff0a1451d509350433e1d25c7455054a5d6fd370b7217df6298f. Release·HookProbe 빌드 경고/오류 0, 패키지 HookProbe 78 서명·52 호출·13 등록, 56개 메서드·94개 표시 읽기, 19,228 조회. 감사 단위 4 + Python 31, strict 6816/12412 통과. Duplication Guard NO_NEW_DUPLICATION. 주 체크아웃 .local/rc-evidence/live-5090/v021/audit-f78e54d/audit.sha256 11개 검증, SHA-256 bc78f393c1e9aa4048912a2ad28f9c25a0ce16f63626dc93e5022e2ff368161e.
+- 신규 DLL 실게임·실제 Harmony 적용·Unity LoadImage·후속 독립 검토 NOT_RUN. 이전 39개 캡처는 5480683만 해당. 다음 실행 전 리드 승인 필요.
+
+## RCD7E0158 · 2026-12-20 19:42 KST · c784a2b 이력 (후속 리뷰 REJECT, 아래 표 폐기)
 
 코드·테스트·감사기 cd95ed1d41a3cb4dd3eda95928e5df8aad5e0250. 로컬 fix/xj-v021-RCD7E0158. 5090 실행·푸시·업로드 없음. 실게임은 리드 승인 대기.
 
