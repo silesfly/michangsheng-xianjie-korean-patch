@@ -1,6 +1,15 @@
 # 인계 — 선계 한국어 애드온
 
-## RCD7E0158 · v0.2.1 작업본(9570593 기준) — 실게임 검증 전, 배포 금지
+## RCD7E0158 · v0.2.1 작업본(9570593 기준) — 실게임 부분 검증, 배포 금지
+
+2026-12-20 16:21 KST · fix/xj-v021-RCD7E0158 로컬 a0b81b2. 기존 5d25bab의 연결 장애는 해소. 후보 5 DLL SHA-256 11de463851d50c7ad1a1769fecb837d0f97679cff7ab0de3683bc5781edc7067. Managed 168개 Release·HookProbe 경고/오류 0, 69개 시그니처·45개 호출 검사·19,228 조회·89개 지명·4,136 동적 전개 통과, 검사 말뭉치 missing=0. Python 31 OK·strict 6816/12412(후보 3 시점, 이후 C#만 변경). 새 패키지·독립 검토·전체 원시 리터럴 분류 NOT_RUN.
+
+- 원본 XianTi.ImmortalWorld.json domains/nodes 기준: 975102 청람성과 976110 현황천성은 **모두 영계**(kind=spirit). 아래 ‘선계 976110’은 과거 오기. 실제 선계는 태초선역 970100도 별도 사본으로 실행했다.
+- 본 저장소 주 체크아웃의 .local/rc-evidence/live-5090/v021/{verification.md,screen-counts.tsv,v021.sha256}. 증거 목록 186개 검증, 목록 SHA-256 42d874b46d4b5b5d92363242067ccaeb8bb37ce77ea20307910041da290ef1fa. 5090 세션 1 숨김 QA 보조 DLL로 사본 로드 및 UI 호출. 실제 진행·전투 승리 검증 아님. 후보 2 c-spirit/task/city/inn/talk/book/paper/sec1~6/store/shop, d-intro/choices/immortal/north/final, 후보 4 f-world/terrace 스크린샷에서 한자 0. 화면에 안 보이는 TuJianPanel 탭 만象图鉴 3자는 활성 라벨에 남음. 기존 v020의 공유 UI 제외 판단은 현 범위에 적용하지 않는다. 실제 탭을 열어 판정 필요. HeTi 32979 보라색 고단계 요수 던전, 32833/32985 녹색 판정: 연기 초기 확인. ‘물품…’ 미재현.
+- 후보 4 f-intro/p2/p3 선로장명 조사 진행도 포함 본문 및 f-hall 선적전 수락 질문에 한자 잔류. 후보 5에서 조합식·완문 수정 및 회귀 통과. 16:21:09 세션 1 입력 IdleMs=0으로 설치 전에 중단. **후보 5 실게임 NOT_RUN**. 다음에 5분 유휴 확인 후 태초선역 campaign 두 페이지·선적전·동부와 앞서 본 장면 재검증. 임시 QA·저장·증거 배포 금지.
+- 16:21:26 cleanup-v021.txt: 게임·예약작업 0, 라이브 저장/테스트 모드/QA 설정 없음. Managed 168, Workshop DLL 61, 임시 입력 160, 원본 p7 75 지문 일치. Windows %TEMP%\\XJ-RCD7E0158-v021-guard 1,022파일과 Linux $TMPDIR/xj-v021.4tkUmhQg 작업트리·빌드 보관. 삭제·푸시·업로드 없음.
+
+### 아래는 초기 중단 당시 기록(현재 상태는 위 참조)
 
 ### 5090 재개 시 참고 (ad136d4 + 7797ebb)
 - 2026-12-20 15:07 KST 세션 1에서 Paseo(Chrome_WidgetWin_1) 전경, 입력 없음 807,187ms. 이전 desktopOrSteam 판정은 폐기. tools/Test-GameIdle.ps1 (SHA-256 6c098e2ce51563577ebc515e38070b56fee0fdc2b4c5babb49f8468ec6074482)을 대화형 세션에서 실행해 Ready가 참일 때만 진행한다. Win32 GetTickCount와 GetLastInputInfo를 사용한다. 제목은 -IncludeTitle로 로컬에서만 기록한다.
