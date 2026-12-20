@@ -134,9 +134,16 @@ namespace XianJie.Korean
                 else if (date.Success)
                 {
                     // Journal.Observe: player names are opaque, even if identical to a place.
+                    var farewell = System.Text.RegularExpressions.Regex.Match(entry, @"\A(.+?)辞别(.+?)，离开师门。\z");
                     var actor = System.Text.RegularExpressions.Regex.Match(entry,
                         @"\A(.+?)(破境，晋入|离开|拜入|改任|卸任)(.+)。\z");
-                    if (actor.Success && !entry.Contains(" · "))
+                    if (farewell.Success)
+                    {
+                        string farewellSect = lookup("panel", farewell.Groups[2].Value);
+                        if (farewellSect != farewell.Groups[2].Value && !DynamicTextTranslator.HasHan(farewellSect))
+                            shown = farewell.Groups[1].Value + ", " + farewellSect + "에 작별을 고하고 사문을 떠납니다.";
+                    }
+                    else if (actor.Success && !entry.Contains(" · "))
                     {
                         string name = actor.Groups[1].Value, role = actor.Groups[3].Value;
                         string actorKo = lookup("journal.actor", name);
@@ -206,7 +213,11 @@ namespace XianJie.Korean
                 }
                 else if (entry.StartsWith("群 仙 录", StringComparison.Ordinal))
                     shown = DisplayPatterns.Render(entry, lookup);
-                else shown = lookup("journal.body", entry);
+                else
+                {
+                    shown = lookup("journal.body", entry);
+                    if (shown == entry) shown = DisplayPatterns.Render(entry, lookup);
+                }
                 lines[i] = (date.Success ? date.Groups[1].Value + "년 " + date.Groups[2].Value + "월   " : "") + shown;
             }
             return string.Join("\n", lines);

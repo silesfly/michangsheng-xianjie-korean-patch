@@ -1,7 +1,10 @@
 """Offline checks for the exhaustive display-assembly gate."""
 import unittest
 
-from assemble import cover, fragments_of, unknown_runs, verdict
+import sitegen
+from assemble import (cover, coverage_for, coverage_gate, fragments_of,
+                      unknown_runs, verdict)
+from unittest.mock import patch
 
 
 class AssemblyChecks(unittest.TestCase):
@@ -31,6 +34,36 @@ class AssemblyChecks(unittest.TestCase):
         rendered = '原阶效果：生命值上限+3\n승급 효과:\n단독: 원래 수치의 50%'
         self.assertEqual(['原阶效果：生命值上限+3'], fragments_of(source, rendered))
         self.assertEqual([source], fragments_of(source, source))
+
+    def test_display_site_without_generated_input_fails(self):
+        line = 'Label("五行：" + "金木水火土"[_draft.Element], 1);'
+        segs, missing, coverage = coverage_for(line, 'display', [])
+        self.assertEqual('uncovered', coverage)
+        self.assertEqual(segs, missing)
+        gate = coverage_gate([{'status': 'display', 'coverage': coverage}])
+        self.assertEqual(1, len(gate))
+        _, missing, partial = coverage_for(line, 'display', ['五行：金'])
+        self.assertEqual('partial', partial)
+        self.assertTrue(missing)
+        _, missing, complete = coverage_for(line, 'display', ['五行：金木水火土'])
+        self.assertEqual('covered', complete)
+        self.assertFalse(missing)
+
+    def test_expand_uses_cover_and_real_numeric_units(self):
+        self.assertEqual('1.2亿', sitegen.compact(120000000))
+        self.assertEqual('1.5万', sitegen.compact(15000))
+        pools = {'num': ['1', '9', '120000000', '150000000'], 'generic': ['3'],
+                 'stage': ['炼虚初期'], 'beast': ['x'], 'node': ['y'], 'item': ['z'],
+                 'npc': ['n'], 'sect': ['s'], 'map': ['m']}
+        with patch('sitegen.cover', wraps=sitegen.cover) as spy:
+            rows = sitegen.expand_site('"第" + level + "层。";', pools)
+            self.assertTrue(spy.called)
+            self.assertTrue(any('第1层' in r[0] or '第9层' in r[0] for r in rows))
+        self.assertEqual('1.2亿', sitegen.compact(120000000))
+        self.assertEqual('1.5亿', sitegen.compact(150000000))
+        pools2 = dict(pools, pair=['1.2亿/1.5亿', '9000/1.2万'])
+        rows = sitegen.expand_site('"仙体 " + xianTiPair + "\\n气血 " + hp + "/" + hpMaximum;', pools2)
+        self.assertTrue(any('1.2亿/1.5亿' in r[0] for r in rows))
 
     def test_unknown_runs_separate_synthetic_names(self):
         corpus = '金虹剑派进攻竹山宗。 是否发兵？\n妖兽的骨，可用于炼器。'

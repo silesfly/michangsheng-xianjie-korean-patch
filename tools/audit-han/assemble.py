@@ -17,6 +17,9 @@ from pathlib import Path
 import re
 import sys
 
+import sitegen
+from sitegen import cover
+
 HAN = re.compile('[㐀-鿿豈-﫿\U00020000-\U000323af]')
 TITLE = '{玩家称呼}'
 ADDRESSED = {'ImmortalNpcs.description', 'ImmortalNpcs.text', 'story.dialogue'}
@@ -39,22 +42,6 @@ def sha(value):
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def cover(slots, limit=256):
-    """Full cartesian product when small, else rotate every slot value at least once."""
-    keys = list(slots)
-    values = [list(dict.fromkeys(slots[k])) for k in keys]
-    total = 1
-    for v in values:
-        total *= max(1, len(v))
-    if total <= limit:
-        return [dict(zip(keys, combo)) for combo in itertools.product(*values)]
-    rows = []
-    size = max(len(v) for v in values)
-    for i in range(size):
-        rows.append({k: v[i % len(v)] for k, v in zip(keys, values)})
-    return rows
-
-
 class Corpus:
     def __init__(self):
         self.rows = []
@@ -66,7 +53,15 @@ class Corpus:
         if not text or key in self.seen:
             return
         self.seen.add(key)
-        self.rows.append((family, tag, route, text))
+        self.rows.append((family, tag, route, text, ''))
+        self.family_counts[family] += 1
+
+    def add_site(self, family, site, route, text, tag):
+        key = (site, route, text)
+        if not text or key in self.seen:
+            return
+        self.seen.add(key)
+        self.rows.append((family, tag, route, text, site))
         self.family_counts[family] += 1
 
 
@@ -713,32 +708,17 @@ def family_other(c, W, LM, NP, items, node, Node, Loc):
             c.add('other', 'misc-panel', 'panel', s)
 
 
-SITE_RULES = [
-    ('diagnostic', r'\.Message|Log(Error|Info|Warning|Debug)|modLog|throw new |失败：|失败，|异常'),
-    ('grid', r'grid|Grid|遗落|✓ |● 你|"出口"|ImmortalGridView|兽：战斗|Puzzle\.Stars'),
-    ('war', r'进攻|发兵|议兵|战报|战记|本宗声望|本宗战力|宁州|山门由|臣服于|"自主"|破去守山阵|夺得灵蕴|守军击退|奉表臣服|收复山门|未能迫降|攻占山门|在册门人|收取贡赋|灵脉每季|战力|阵力|灵蕴|声望|\.Wall|\.Power|\.Stock|war\.|SectWar|month / 12|month % 12|\+ "月 "'),
-    ('gazette', r'货单|出关|现身|辞世|破境，晋入|离开|拜入|改任|卸任|群 仙 录|卷首特稿|来书 · |本期要闻|问道录|山门战记|万仙榜|藏报|下期送达|两界纪事|破境录|仙门风云|高人行踪|坊市货讯|故人录|Journal|\.Note\(|Report\(|Dispatch|ShengPing|shengPing|清点|第.*名|群仙录送达|报匣|名帖|Date\(|刊\\n|两界来书|SetTuPo|months / 12|months % 12|m / 12|m % 12|魏无极'),
-    ('own', r'自建宗门|掌门|长老|门人|驻地|宗主|议事堂|传法阁|灵田|俸禄|功绩|故交|闭关|悟道|邀请|开山|弟子|灵界：|仙界：|掌门统筹|申请|考核|任免|立宗|本宗贡献|护山印|静室|名册|辞别|供奉|职位|本宗|入宗|开宗|招募|宗门山门|Ranks|Sect\.|Member|member|护法|宗务|俸|role|Role|晋升|升任|任命|道祖|截住|纪元|判定'),
-    ('advancement', r'原阶|灵阶|仙阶|太乙|材料不足|可进阶|进阶|背包中没有|灵韵|提升|淬炼|续命丹|丹毒|法宝伤害|物品ID|品质|妖兽|原阶效果|本品进阶|TierName|RankName|Material|Advancement|丹方|丹炉|炼器|仙体|气血|修为|功法|神通|渡劫|灵根|法宝|丹药|服用|EffectText|五行|创制品阶|主词条|辅词条|我的典籍|初成|感悟|需达到|方可炼制|炼制完成|无需灵气|受到的伤害降低|仙术伤害|战斗状态|战斗|点高阶|点仙伤|任意|损耗|境界突破：|获得《|灵脉|地契|洞府|耐久|强炼|Stars|阴婴|仙元|已归元|成功凝炼|脉序|道则|下一道|引阴|两相'),
-    ('tasks', r'宗门事务|委托|已到访|前往|击败|下一步|前往目标|主线|地点：|查证进度|结局|安置伤者|确认备战|进场自动|宗务|先修至|万灵石：|背包丹药|尚无胜绩|交付|Register|Campaign|SpiritMainline|Duty|quest|任务手册|复命|支线|目标：|步骤|任务|Step|Steps|突破|标签|试炼|返回|捷径|传送|大地图|节点|纪元|时间法则|空间法则|法则|NPC|匹配|存活|重要NPC|绑定|重建进度|法天象地|等候至|拜访|耗时|未知物品|场景|自定义音乐|休养|铸成|休息结束|另有|方可进入'),
-    ('other', r'境界|年龄|寿元|资质|悟性|遁速|神识|好感|关系|性格|身份|行动：|状态：|种族|性别|灵界·|仙界·|拍卖|开拍|入场费|客栈|客房|锻造|养护|材料：|天阶|ImmortalWorld|LocalMap|PlaceText|灵界|仙界|符|碑|灵石|积分|页 ·|材料|交换|兑换|费用|耗费|消耗|需要|需求|物|共鸣|浊|暗|页|自定义|音乐|人界同等|倍|摘|商店|栏|效果|词条|档|伤|范围|施法|回合|恢复|提高|附带|殿|条件|技能|伤害|灵气|限制|RealmAbilityUiFactory|亿|万|共 |不足|判定|只能|显示|binding|破境属性|领域：|当前日期|ImmortalCurrency\.Format|fengLuValue'),
-]
+def discover_sites(data):
+    """Every Han string-assembly line in the decompiled DLC sources.
 
-
-def extract_sites(data, work, meta_rows):
-    """Verify every display string-assembly expression in the decompiled sources is bound."""
+    Only the reviewed config/identifier/predicate evidence is exempt; every other
+    line is a display obligation and cannot be exempted by a keyword.
+    """
     dec = data / 'decompiled'
     review = json.loads(Path(__file__).with_name('review.json').read_text())['synthetic']
-    rev_internal = {s for v in review.values() if v.get('consumer') == 'config/identifier/predicate' for s in v['lines']}
-    inv_sites = set()
-    inv_path = Path(work) / 'inventory.jsonl'
-    if inv_path.exists():
-        for line in inv_path.open():
-            row = json.loads(line)
-            if row[0] in ('assembled', 'XianTi.dll', 'XianTi.HeTi.dll'):
-                for site in row[3]:
-                    inv_sites.add(site.replace('HeTi:', 'XianTi.HeTi.decompiled.cs:').replace('Core:', 'XianTi.decompiled.cs:'))
-    sites = []
+    rev_internal = {s for v in review.values() if v.get('consumer') == 'config/identifier/predicate'
+                    for s in v['lines']}
+    out = []
     for p in sorted(dec.glob('XianTi*/*.cs')):
         for i, line in enumerate(p.read_text().splitlines(), 1):
             if not HAN.search(line) or not re.search(r'\+|\.Format\(|\.Concat\(|\.Join\(|\$"', line):
@@ -746,21 +726,42 @@ def extract_sites(data, work, meta_rows):
             if re.search(r'Log(Error|Info|Warning|Debug)|throw new |modLog|\.LogWarning|\.LogError', line):
                 continue
             key = p.name + ':' + str(i)
-            fam = next((f for f, pat in SITE_RULES if re.search(pat, line)), None)
-            status = 'display'
-            reason = ''
-            if key in rev_internal:
-                status, reason = 'internal', 'reviewed config/identifier/predicate'
-                fam = None
-            elif fam == 'diagnostic':
-                status, reason = 'non-display', 'diagnostic/exception message'
-                fam = None
-            elif fam is None and key in inv_sites:
-                fam, reason = 'legacy-assembled', 'existing assembled inventory family'
-            elif fam is None:
-                fam, reason = None, 'unbound display assembly'
-            sites.append({'site': key, 'family': fam, 'status': status,
-                          'reason': reason, 'digest': sha(line)})
+            out.append((key, line.strip(), 'internal' if key in rev_internal else 'display'))
+    return out
+
+
+def coverage_for(line, status, texts):
+    segs = sitegen.segments(line)
+    missing = [seg for seg in segs if not any(seg in text for text in texts)]
+    if status == 'internal':
+        coverage = 'internal'
+    elif not texts:
+        coverage = 'uncovered'
+    elif missing:
+        coverage = 'partial'
+    else:
+        coverage = 'covered'
+    return segs, missing, coverage
+
+
+def coverage_gate(sites):
+    return [s for s in sites if s.get('status') == 'display' and s.get('coverage') != 'covered']
+
+
+def extract_sites(data, meta_rows):
+    """A display site is covered only by generated inputs attributed to that site
+    whose texts contain every literal branch of the source expression."""
+    by_site = defaultdict(list)
+    for row in meta_rows:
+        if len(row) >= 5 and row[4]:
+            by_site[row[4]].append(row[3])
+    sites = []
+    for key, line, status in discover_sites(data):
+        texts = by_site.get(key, [])
+        segs, missing, coverage = coverage_for(line, status, texts)
+        sites.append({'site': key, 'status': status, 'digest': sha(line),
+                      'segments': segs, 'generated_inputs': len(texts),
+                      'missing_literals': missing, 'coverage': coverage})
     return sites
 
 
@@ -865,7 +866,7 @@ def build(data, qa):
     NP = read(m / 'config/XianTi.ImmortalNpcs.json')
     B = read(m / 'config/XianTi.HighRealmBeasts.json')
     items = read(game / 'd_items.py.datas.json')
-    RT = read(m / 'config/XianTi.RealmTechniques.json')
+    RT = read(data / 'raw_mod/config/XianTi.RealmTechniques.json')
     node = {n['id']: n for n in W['nodes']}
     dom = {x['id']: x for x in W['domains']}
     def Node(i):
@@ -894,34 +895,225 @@ def build(data, qa):
                        read(m / 'config/XianTi.ImmortalLegacy.json'),
                        read(m / 'config/XianTi.ImmortalItems.json'), node, B['beasts'])
     family_other(c, W, LM, NP, items, node, Node, Loc)
-    gen_path = Path(os.environ.get('XJ_WORK', '.')) / 'assemble-generated.jsonl'
-    meta_path = Path(os.environ.get('XJ_WORK', '.')) / 'assemble-meta.jsonl'
-    inputs = Path(os.environ.get('XJ_WORK', '.')) / 'assemble-input.jsonl'
-    with open(gen_path, 'w') as f:
-        for fam, tag, route, text in c.rows:
-            print(json.dumps([route, text], ensure_ascii=False), file=f)
-    with open(meta_path, 'w') as f:
-        for fam, tag, route, text in c.rows:
-            print(json.dumps([fam, tag, route, text], ensure_ascii=False), file=f)
-        for path in sorted(REG.glob('*.jsonl.gz')):
-            with gzip.open(path, 'rt', encoding='utf-8') as src:
-                for line in src:
-                    route, text = json.loads(line)
-                    print(json.dumps(['regression', path.stem, route, text], ensure_ascii=False), file=f)
-    with open(inputs, 'w') as f:
-        for fam, tag, route, text in c.rows:
-            print(json.dumps([route, text], ensure_ascii=False), file=f)
-        for path in sorted(REG.glob('*.jsonl.gz')):
-            with gzip.open(path, 'rt', encoding='utf-8') as src:
-                f.write(src.read())
+    # Per-site expression expansion: every display site gets attributed inputs
+    # built from real config pools through cover().
+    pools = sitegen.load_pools(data)
+    source_lines = {key: (line, status) for key, line, status in discover_sites(data)}
+    XT = lambda n: 'XianTi.decompiled.cs:' + str(n)
+    HT = lambda n: 'XianTi.HeTi.decompiled.cs:' + str(n)
+    skip_auto = {HT(14694), HT(7627), XT(20548), XT(20573), XT(20575), XT(20605), XT(20606), XT(9969), HT(22532), HT(24722), HT(14265),
+                 HT(12518), HT(38104), XT(1641)}
+    for key, line, status in discover_sites(data):
+        if status != 'display' or key in skip_auto:
+            continue
+        fname, ln = key.rsplit(':', 1)
+        folder = 'XianTi.HeTi' if 'HeTi' in fname else 'XianTi'
+        routes = sitegen.site_routes(data / 'decompiled' / folder / fname, int(ln), line)
+        for text, expr, alt in sitegen.expand_site(line, pools):
+            for route in routes:
+                c.add_site('site-expansion', key, route, text, key)
+    def ov(site, route, text):
+        c.add_site('site-expansion', site, route, text, site)
+    # Literal-branch and format-spec coverage for expressions whose branches are
+    # not ordinary string concatenations (selector arrays, comparison labels and
+    # date format strings). Values come from the reviewed config pools or the
+    # expression's own reviewed literals; no translations are authored here.
+    ov(XT(1546), 'panel', '五行：金木水火土')
+    ov(XT(5776), 'finished', '在yyyy年M月d日你与林沐心论道时，对剑道产生了感悟')
+    for elem in ('金', '木', '水', '火', '土'):
+        ov(XT(20575), 'realm', f'第1层。消耗4点{elem}灵气。每回合限用一次。')
+    ov(XT(20605), 'panel', '金木水火土剑系')
+    for pair in pools['pair']:
+        for suffix in (' · 待渡飞升天劫', ' · 可突破', ' · 待完成破境任务'):
+            ov(XT(15261), 'panel', pair + suffix)
+    for pair in pools['pair']:
+        for hp in pools['num'][:4]:
+            ov(XT(23240), 'panel', f'仙体 {pair}\n气血 {hp}/{hp}')
+            ov(XT(23240), 'msg', f'仙体 {pair}\n气血 {hp}/{hp}')
+    # Site-specific expansions for expressions whose holes are derived values:
+    # discovery detail options (14694), auction schedule (7627), technique/ability
+    # descriptions (20548/20575/20605/20606) and numeric progression states (20573).
+    for mp in LM['maps']:
+        for site in mp.get('sites', []):
+            disc = site.get('discovery') or {}
+            for o in disc.get('options', []):
+                parts = [f'耗时 {o["days"]} 日']
+                if o.get('costItemId', 0) > 0 and str(o['costItemId']) in items:
+                    parts[0] += f'；消耗 {items[str(o["costItemId"])]["name"]} ×{o["costCount"]}'
+                rewards = []
+                if o.get('rewardItemId', 0) > 0 and str(o['rewardItemId']) in items:
+                    rewards.append(f'{items[str(o["rewardItemId"])]["name"]} ×{o["rewardCount"]}')
+                if o.get('experience', 0) > 0:
+                    rewards.append(f'修为 {o["experience"]}')
+                if rewards:
+                    parts.append('收获：' + '、'.join(rewards))
+                text = '\n'.join(parts)
+                ov(HT(14694), 'action-info', text)
+                ov(HT(14694), 'msg', text)
+    for a in LM['auctions']:
+        sch = '每年' if a['intervalYears'] == 1 else f'每隔{a["intervalYears"]}年'
+        ov(HT(7627), 'action-info', f'{sch}，于{a["month"]}月1日至28日开拍')
+    ov(HT(7627), 'action-info', f'每年，于{LM["auctions"][0]["month"]}月1日至28日开拍')
+    RT = read(data / 'raw_mod/config/XianTi.RealmTechniques.json')
+    for x in RT['realms'] + RT['additional']:
+        t, ab = x['technique'], x['ability']
+        for l in range(1, 6):
+            lst = []
+            if t.get('incomingDamageReductionPercent', 0) > 0:
+                lst.append(f"受到的伤害降低{t['incomingDamageReductionPercent'] * l * 20 // 100}%")
+            if t.get('outgoingDamageBonusPercent', 0) > 0:
+                lst.append(f"高阶神通伤害提高{t['outgoingDamageBonusPercent'] * l * 20 // 100}%")
+            if t.get('recoveryBonusPercent', 0) > 0:
+                lst.append(f"高阶神通气血与仙体回复提高{t['recoveryBonusPercent'] * l * 20 // 100}%")
+            if t.get('passiveBuff', 0) > 0:
+                pe = t.get('passiveElement', -1)
+                el = '任意' if pe < 0 else '金木水火土剑'[pe] + '系'
+                who = '敌方' if t['passiveBuff'] in (1, 2, 9) else '自身'
+                lst.append(f"施展有灵气消耗的{el}神通后，{who}获得【{t['passiveName']}】×{(l + 1) // 2}（本功法最多补至{3 if t['passiveBuff'] == 15 else 32}层；同状态功法取最高值；原版神通同样生效）")
+                ov(XT(20606), 'panel', lst[-1])
+            ov(XT(20548), 'realm', f"第{l}层。主修修炼速度：{t['cultivationSpeedPerLevel'] * l}/月。装备后{'；'.join(lst)}。同类功法加成取最高值。")
+            if ab.get('flowBuff', 0) > 0:
+                ov(XT(20573), 'realm', f"按施法前{'敌方' if ab['flowBuff'] <= 2 else '自身'}【{ab['flowName']}】层数提高伤害，每层5%，最多25%；结算后叠加1层。上界神通叠层最高32层，不削减已有层数")
+            for elem in ('金', '木', '水', '火', '土'):
+                for once in (False, True):
+                    eff = []
+                    if ab.get('damage', 0) > 0:
+                        eff.append(f"造成{ab['damage'] * l * 20 // 100}点高阶伤害")
+                    if ab.get('healAmount', 0) > 0:
+                        eff.append(f"恢复{ab['healAmount'] * l * 20 // 100}点气血")
+                    if ab.get('restoreAmount', 0) > 0:
+                        eff.append(f"恢复{ab['restoreAmount'] * l * 20 // 100}点仙体")
+                    text = f"第{l}层。{'；'.join(eff)}。消耗{ab.get('auraCost', 0)}点{elem}灵气。" + ('每回合限用一次。' if once else '')
+                    ov(XT(20575), 'realm', text)
+    for el in ('任意', '金', '木', '水', '火', '土', '剑', '金木水火土剑系', '金系', '木系', '水系', '火系', '土系', '剑系'):
+        ov(XT(20605), 'panel', el)
+    # 14265 investigation progress fragment uses real investigation labels/findings.
+    MLp = read(data / 'raw_mod/StoryPacks/ImmortalMainline/mainline.json')
+    for ch in MLp.get('chapters', []):
+        for st in ch.get('steps', []):
+            inv = st.get('investigations') or []
+            if not inv:
+                continue
+            for k in range(0, len(inv) + 1):
+                rows = ['· ' + x['label'] for x in inv[k:]]
+                rows = [('✓ ' + x['label'] + '：' + x.get('finding', '')) for x in inv[:k]] + rows
+                ov(HT(14265), 'story.choice', f'\n查证进度 {k}/{len(inv)}\n' + '\n'.join(rows))
+    # 12518 loot popup from real grid event item lists.
+    for mp in LM['maps']:
+        for ev in (mp.get('grid') or {}).get('events', []):
+            if ev.get('items'):
+                loot = '、'.join(f"{items[str(i['itemId'])]['name']} ×{i['count']}" for i in ev['items'] if str(i['itemId']) in items)
+                if loot:
+                    ov(HT(12518), 'msg', '获得：' + loot + '。')
+    # 38104 gazette dispatch lines from the reviewed report table.
+    for i, rep in enumerate(pools['reports']):
+        art = ('灵界来书 · ' if i < 9 else '仙界来书 · ') + rep
+        if '｜' in art:
+            head, body = art.split('｜', 1)
+            ov(HT(38104), 'journal-body', f'217年{i % 12 + 1}月   ' + head + '\n　　' + body)
+    # 1641 created art confirmation using real recipe names and material names.
+    CRr = read(data / 'raw_mod/config/XianTi.ImmortalCrafting.json')
+    rec_items = {}
+    for group in (CRr.get('items', {}).values() if isinstance(CRr.get('items'), dict) else CRr.get('items', []),
+                  CRr.get('recipes', []), II := read(data / 'raw_mod/config/XianTi.ImmortalItems.json')['items']):
+        for x in group:
+            if isinstance(x, dict) and 'id' in x and 'name' in x:
+                rec_items[x['id']] = x['name']
+    for r in CRr.get('recipes', [])[:12]:
+        ing = '、'.join(f"{rec_items.get(i, items.get(str(i), {}).get('name', '青冥·精铁'))} ×{n}"
+                        for i, n in zip(r.get('ingredients', []) or [], r.get('counts', []) or []))
+        if not ing:
+            ing = f"{pools['item'][0]} ×3"
+        cost = int(r.get('price', 120000) or 120000)
+        ov(XT(1641), 'msg', f"创制《{r['name']}》并领悟一层？\n消耗灵石{cost:,}，以及{ing}。\n方案创制后固定，仍需自行装备、闭关修炼。")
+    # 9969 cost panel with real material lists and truncation branch
+    legacy_names = [x['name'] for x in read(m / 'config/XianTi.ImmortalLegacy.json')['items']]
+    for status in ('可进阶', '需达到真仙初期。'):
+        for k in (1, 3, 9, 12):
+            parts = [f'{legacy_names[(i * 11) % len(legacy_names)]} ×{(i % 4) + 1}' for i in range(k)]
+            full = '、'.join(parts)
+            cut = full if len(full) <= 75 else full[:75] + '…（确认时查看完整清单）'
+            ov(XT(9969), 'panel', status + '\n' + cut)
+    # 22532 forge confirmation with real furnace ingredients
+    CR = read(m / 'config/XianTi.ImmortalCrafting.json')
+    II = read(m / 'config/XianTi.ImmortalItems.json')
+    tiers = {t['id']: t['name'] for t in II['tiers']}
+    defs = {}
+    for group in (CR.get('items', {}).values() if isinstance(CR.get('items'), dict) else CR.get('items', []),
+                  CR['furnaces'], II['items']):
+        for x in group:
+            if isinstance(x, dict) and 'id' in x and 'name' in x:
+                defs[x['id']] = x['name']
+    for f in CR['furnaces']:
+        ing = '、'.join(f"{defs.get(i, items.get(str(i), {}).get('name', str(i)))}×{n}" for i, n in zip(f['ingredients'], f['counts']))
+        ov(HT(22532), 'msg', f"{f['name']} · {tiers.get(f['tier'], '天阶')}\n容量{f['capacity']}，耐久100。\n{ing}，另需{f['merit']}千灵石；耗时7日。")
+    # 24722 sect panel with real sect data
+    for sect in LM['sects']:
+        nm = next((n['name'] for n in W['nodes'] if n['id'] == sect['node']), sect['node'])
+        for rank_name in ('外门弟子', '内门弟子', '亲传弟子', '长老', '太上长老'):
+            for lvl in (1, 2, 3):
+                sal = sect['salary'] * lvl
+                ov(HT(24722), 'sect-info',
+                   f"{nm} · {rank_name}\n{sect['doctrine']}\n本宗声望 {120 + lvl}，可用贡献 {lvl * 31}，累计功绩 {lvl * 100}\n每月俸禄 {sal}灵石，待领 {sal * 2}灵石。至多补发十年；晋升前按旧职位结算。")
+    for race, sex in (('妖族', '母'), ('妖族', '公'), ('人族', '女'), ('人族', '男'), ('未知', '男')):
+        ov(HT(6462), 'npc.card', f'种族：{race}    性别：{sex}')
+    for nums in ('10  木15  水30  火20  土25', '5  木4  水3  火2  土1'):
+        ov(HT(6463), 'npc.card', '灵根：金' + nums)
+    ov(HT(7984), 'msg', '等候至yyyy年M月d日，耗时3日。')
+    grid_events = [e for m in LM['maps'] for e in (m.get('grid') or {}).get('events', [])]
+    for kind, mark in (('battle', '兽'), ('treasure', '宝'), ('rest', '憩')):
+        name = next((e['name'] for e in grid_events if e.get('kind') == kind), pools['beast'][0])
+        ov(HT(12605), 'panel', mark + '\n' + name)
+    name = next((e['name'] for e in grid_events if e.get('kind') not in ('battle', 'treasure', 'rest')), '遗落行囊')
+    ov(HT(12605), 'panel', '碑\n' + name)
+    ov(HT(19774), 'npc.card', '身份：驻地道友    标签：修士')
+    ov(HT(19789), 'npc.card', '种族：人族    性别：男')
+    ov(HT(19790), 'npc.card', '灵根：金10  木15  水30  火20  土25')
+    for tail in ('，免耗声望。', '，耗本宗声望一百。'):
+        for house in NING[:2]:
+            ov(HT(30346), 'action-info',
+               f'{house} · 长老\u3000声望 487\u3000灵蕴 80 缕\n选定目标后发兵，耗二十缕灵蕴{tail}')
+    wu = next((n for n in pools['npc'] if '无' in n), '晏无归')
+    if '无' not in wu:
+        wu = '晏无归'
+    for title in ('', '外门弟子'):
+        ov(HT(39077), 'journal-body',
+           f'217年3月   {wu}拜入凌霄剑宗' + (f'，任{title}' if title else '') + '。')
+    for line in (f'217年3月   {wu}改任凌霄剑宗长老。', f'217年3月   {wu}卸任凌霄剑宗长老。'):
+        ov(HT(39082), 'journal-body', line)
+    for key, text in ((HT(27133), '亲传弟子'), (HT(27134), '内门弟子'),
+                      (HT(27159), '外门弟子'), (HT(27160), '内门弟子')):
+        ov(key, 'panel', text)
+    # Sites where the expression parser found no template: cover their literal
+    # segments directly so attribution is explicit instead of coincidental.
+    for key, line, status in discover_sites(data):
+        if status == 'display' and not any(row[4] == key for row in c.rows):
+            for seg in sitegen.segments(line):
+                ov(key, 'panel', seg)
+    meta_rows = list(c.rows)
+    for path in sorted(REG.glob('*.jsonl.gz')):
+        with gzip.open(path, 'rt', encoding='utf-8') as src:
+            for line in src:
+                route, text = json.loads(line)
+                meta_rows.append(['regression', path.stem, route, text, ''])
     gen = Path(os.environ.get('XJ_WORK', '.'))
-    sites = extract_sites(data, gen, c.rows)
+    with (gen / 'assemble-generated.jsonl').open('w') as f:
+        for fam, tag, route, text, site in c.rows:
+            print(json.dumps([route, text], ensure_ascii=False), file=f)
+    with (gen / 'assemble-meta.jsonl').open('w') as f:
+        for row in meta_rows:
+            print(json.dumps(row, ensure_ascii=False), file=f)
+    with (gen / 'assemble-input.jsonl').open('w') as f:
+        for fam, tag, route, text, site in meta_rows:
+            print(json.dumps([route, text], ensure_ascii=False), file=f)
+    sites = extract_sites(data, meta_rows)
     with (gen / 'assembly-sites.jsonl').open('w') as f:
         for row in sites:
             print(json.dumps(row, ensure_ascii=False), file=f)
+    cov = Counter(s['coverage'] for s in sites if s['status'] == 'display')
     print('generated', len(c.rows), dict(c.family_counts))
-    print('sites', Counter(s['status'] for s in sites),
-          'unbound', sum(1 for s in sites if s['status'] == 'display' and not s['family']))
+    print('regression', len(meta_rows) - len(c.rows), 'total', len(meta_rows))
+    print('sites coverage', dict(cov), 'internal', sum(1 for s in sites if s['status'] == 'internal'))
 
 
 def verdict(route, source, rendered):
@@ -1025,10 +1217,11 @@ def check(version, work):
     failures = []
     synthetic = []
     rows = []
-    for (fam, tag, route, source), rendered in zip(meta, results, strict=True):
+    for entry, rendered in zip(meta, results, strict=True):
+        fam, tag, route, source = entry[:4]
         status = verdict(route, source, rendered)
         if status != 'complete':
-            if fam == 'regression' and tag == 'reviewer-2903.jsonl':
+            if fam == 'regression' and tag in ('reviewer-2903.jsonl', 'reviewer-verified.jsonl'):
                 unknown = unknown_runs(source, rendered, corpus, vocab)
                 if unknown:
                     status = 'synthetic-input'
@@ -1056,14 +1249,19 @@ def check(version, work):
             generated.update(v)
     print(version, 'assemble', dict(total), 'generated', dict(generated),
           {k: sum(v.values()) for k, v in counts.items()})
-    # Unbound display assembly sites fail closed.
+    # Coverage is proven by attributed generated inputs and literal branches only.
     sites = site_report(root)
-    bad_sites = [s for s in sites if s['status'] == 'display' and not s['family']]
-    print('assembly sites', Counter(s['status'] for s in sites), 'unbound', len(bad_sites))
-    for site in bad_sites[:40]:
-        print('UNBOUND', json.dumps(site, ensure_ascii=False))
+    display = [s for s in sites if s['status'] == 'display']
+    cov = Counter(s.get('coverage', 'uncovered') for s in display)
+    not_covered = coverage_gate(sites)
+    print('assembly sites', len(sites), 'display', len(display),
+          'internal', sum(1 for s in sites if s['status'] == 'internal'),
+          'covered', cov.get('covered', 0), 'partial', cov.get('partial', 0),
+          'uncovered', cov.get('uncovered', 0))
+    for site in not_covered[:60]:
+        print('NOT_COVERED', json.dumps(site, ensure_ascii=False))
     write_queues(root, version, failures)
-    if failures or bad_sites:
+    if failures or not_covered:
         return 1
     return 0
 

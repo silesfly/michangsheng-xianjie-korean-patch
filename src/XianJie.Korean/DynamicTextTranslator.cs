@@ -46,6 +46,22 @@ namespace XianJie.Korean
             @"^主线 *· *(?:([^·]+?) *· *)?第([0-9零〇一二三四五六七八九十百千两]+)章 *· *(.+)$");
         private static readonly Regex Han = new Regex(@"[\u3400-\u9fff]");
         private static readonly Regex Unit = new Regex(@"(?<=[0-9亿万억만])[亿万年月层阶日]");
+        // Only the fixed element selector literals used by the mod's technique
+        // descriptions; compose from the already reviewed single-character Terms.
+        internal static string ElementArray(string value, Func<string,string,string> lookup)
+        {
+            if (string.IsNullOrEmpty(value)) return value;
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (char c in value)
+            {
+                if ("金木水火土剑".IndexOf(c) < 0) return value;
+                string translated = Token("panel", c.ToString(), lookup);
+                if (translated == c.ToString() || HasHan(translated)) return value;
+                parts.Add(translated);
+            }
+            return string.Concat(parts);
+        }
+
         internal static string Token(string context, string s, Func<string,string,string> lookup)
         {
             if (string.IsNullOrEmpty(s) || !Han.IsMatch(s)) return s;
@@ -81,6 +97,9 @@ namespace XianJie.Korean
 
         internal static bool HasHan(string value) => !string.IsNullOrEmpty(value) && Han.IsMatch(value);
 
+        internal static string Units(string value) =>
+            Unit.Replace(value, m => "억만년월층단일"["亿万年月层阶日".IndexOf(m.Value[0])].ToString());
+
         internal static string Format(string context, string source, Func<string,string,string> lookup)
         {
             if (!HasHan(source)) return source;
@@ -99,6 +118,8 @@ namespace XianJie.Korean
                 return Regex.Replace(source, @"\A([^\r\n]+) · 第([0-9]+)名\z", "$1 · $2위");
             if (context == "journal.reward")
             {
+                string exactReward = lookup(context, source);
+                if (exactReward != source) return exactReward;
                 // UIPopTip.CreateTipObject has already assembled the final message.
                 if (source == "获得一条新的传闻") return lookup("panel", source);
                 if (source.StartsWith("下一步：", StringComparison.Ordinal)) return DisplayPatterns.Render(source, lookup);
@@ -114,6 +135,8 @@ namespace XianJie.Korean
                     string display = lookup("panel", key);
                     if (display != key) return display.Replace("{0}", limit.Groups[2].Value);
                 }
+                string rewardRendered = DisplayPatterns.Render(source, lookup);
+                if (rewardRendered != source) return rewardRendered;
                 return Regex.Replace(source, @"\A群仙录 x ([0-9]+) 획득\z", "군선록 x $1 획득");
             }
             // Already-paged journal text from the base dialogue renderer. Keep page counters
