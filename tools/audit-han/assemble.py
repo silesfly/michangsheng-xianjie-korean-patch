@@ -1018,7 +1018,9 @@ def check(version, work):
         raise ValueError('assemble result count mismatch')
     data = Path(os.environ.get('XJ_DATA', '/home/jiyoung/workspace/무협위키/.local/graph/'
                                'michangsheng-xianjie-data'))
-    corpus, vocab = CORPUS_CACHE[data] if data in CORPUS_CACHE else (data_corpus(data), None)
+    if data not in CORPUS_CACHE:
+        data_corpus(data)
+    corpus, vocab = CORPUS_CACHE[data]
     counts = defaultdict(lambda: Counter())
     failures = []
     synthetic = []
