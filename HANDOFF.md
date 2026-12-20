@@ -1,6 +1,22 @@
 # 인계 — 선계 한국어 애드온
 
-## RCD7E0158 · 2026-12-20 21:14 KST · 교차 검토 REJECT 수정 / 합성식 분리
+## RCD7E0158 · 2026-12-20 23:25 KST · 445a780 소비처 계약 감사 검증 (v0.2.1)
+
+로컬 fix/xj-v021-RCD7E0158, 코드 445a78053349ebaabb5a899398a7f2d6ab4d715d (c8acb8c 다음 커밋). 작업 트리 clean, 중단 직전 미커밋 변경 없음. 이 기록은 HANDOFF 커밋으로 추가했다. 푸시·업로드·5090 실행 없음.
+
+| 동일 정적 감사 | 모집단 | 완료 | 비표시 제외 | 미번역 | 혼합 | 이상 | 종료 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0b8554b v0.2.0 | 29945 | 23880 | 2047 | 3230 | 788 | 0 | 1 |
+| 445a780 v0.2.1 | 29945 | 27896 | 2049 | 0 | 0 | 0 | 0 |
+
+- 445a780 `tools/audit-han/score.py`: 합성식 면제 168건은 표시 162건·내부 키 6건 모두 `counts['total']`에 포함한다. 표시 162건은 `contracts.jsonl` 169개 사이트를 패키지 DLL로 실행한 결과(`contract_status`)로 판정하며 미번역·혼합·이상·소비처 누락은 ValueError/종료 1이다. 총계 밖으로 빼서 0을 만드는 구조가 아니다. 총계 밖 234개 보조 패턴도 unchanged/mixed면 종료 1이다.
+- 445a780·0b8554b `bash tools/audit-han/audit.sh` 새 패키지 재실행. IL·consumers·inputs·inventory·indirect·pattern-lines·contracts·unity·mapping·images·patterns 13종 `cmp` 동일. 445a780은 residual 0·indirect-pending 0·screen-diff 0. 계약 162 완료+6 제외, 간접 305 완료+220 제외, 완문 3,821 완료, 보조 패턴 234 완료.
+- 리뷰어 실설정 15,694건과 소비처 1,577건을 445a780 패키지 DLL·러너로 재실행: 한자 잔존 0·실패 0. 이전 4f2161b의 819건은 `previous-out`으로 재현된다.
+- 빌드/검증: Release net472 경고 0·오류 0, 패키지 DLL SHA-256 `80d90c8098c0edd862e5f5ba90c1c53313a8bac246cbc2334496366be0428fa6`. HookProbe net8.0 경고 0·오류 0, 서명 80·호출점 52·등록 13·CoreSites 30/46/63·WorldSites 49/109/156·UI 56/99·패널 14/36·표시 리터럴 1,648/로드 1,770·조회 19,228·동적 전개 4,136, missing=0, 맵 3종 PASS. 감사 단위 6/6, Python 31/31, `validate.py` strict `PASS CONTENT 6816 12412`.
+- `.local/kopatch-queue/xianjie-v021-untranslated.jsonl`: 0행. 445a780 감사 잔여와 리뷰어 실설정 재실행 모두 미번역·혼합 0이라 번역 대기 없음.
+- NOT_RUN: 5090 실게임·실제 Harmony 패치·Unity LoadImage·후속 독립 검토·푸시·업로드. 표시식 162건의 임의 저장 데이터·모든 런타임 분기는 미검증.
+
+## RCD7E0158 · 2026-12-20 21:14 KST · 교차 검토 REJECT 수정 / 합성식 분리 (구 4f2161b 기준, 445a780으로 대체)
 
 로컬 fix/xj-v021-RCD7E0158, 코드·검사기 4f2161bcae2d5bb54083080780d0a18f6a86c390. 푸시·업로드·5090 실행 없음.
 
