@@ -1,3 +1,16 @@
+## RCD7E0158 · 2026-12-21 KST · KOPATCH 입력 준비·용어 통일, 설정 필드 커버리지 확장 (7f8d571)
+
+로컬 `fix/xj-v021-RCD7E0158`, 코드 `7f8d57195a47e64f9a501deccf6b198387c33922`. 이 기록은 HANDOFF 커밋으로 추가했다. 5090 실행·게임·푸시·업로드·번역문 직접 작성 없음.
+
+- **A1 통일 용어 (glossary.json `terms` 추가, 빈도 근거):** `交付`=물품 26 workbatch 행 중 `납품` 15(58%) > `보고` 4·`전달` 4·`납부` 1·`건네` 2(base `材料交付`도 `납품`) → `"납품"`; 宗务·임무는 workbatch 8 + base 7행 합계에서 `보고` 7(47%) > `납품` 5·`제출` 1·`전달` 1·`완수` 1 → `"보고"`(`交付(宗务·임무)`). `掌门`=workbatch 13/13 표기 행 `장문`(0 `장문인`), base 단독 `장문` 256행/281회 vs `장문인` 11행/12회 → `"장문"`. `进阶`=workbatch 12/13 `진급`(0 `승급`), base 9행에도 `승급` 0 → `"진급"`. `晋升`=workbatch 13/13 `승급`, base 10/17 `승급`(0 `진급`), 합계 23행 → `"승급"`.
+- **A2/A3 KOPATCH 입력 변환 (`kopatch_input.py`):** 원본 큐 보존, `*.kopatch-input.jsonl` + `xianjie-v021-kopatch-mapping.jsonl` 생성. `@` 슬롯은 순서대로 `{0}`,`{1}`로 변환하고 `raw_source`·원본 SHA-256·슬롯 `raw_offset`/`placeholder` 매핑 기록(repolish `@进攻@，...` → `{0}进攻{1}，...`, 슬롯 2개). GLYPH_UNSUPPORTED(`【】［］「」『』《》〈〉〔〕〖〗｜`)는 번역 세그먼트에서 제거하고 글리프 앞뒤 문맥을 세그먼트 행으로 분리하며, 매핑에 `pieces`(텍스트/글리프 순서)·`glyphs`(raw_offset)·세그먼트별 `template_source`/슬롯을 기록해 원문 글리프를 그대로 재삽입하게 한다(`】交付核对` → `交付核对` + prefix glyph 매핑). 현재 untranslated 262건 → 386행(72건 글리프 분리), repolish 71건 → 71행(글리프 1건·슬롯 2개), 매핑 333건.
+- **B 커버리지:** 144 uncovered 중 48개를 실제 설정 필드 값으로 채워 **covered 323 / uncovered 96**(입력 0 79 + 리터럴 분기 누락 17), partial 0, 내부 7. `sitegen.py` 파서의 `}` 경계·중첩 괄호·else 분기 처리와 실제 설정 풀(기술/아이템 설명·제련로 레코드·발견 옵션/조사 기록·전투 기록/수배열·장·생산 라벨·사망 표시·지역/제련로/아이템 가격·작은 수치 등)을 사용했다. 리터럴 주입·범용 풀·가짜 값은 쓰지 않았고, 설정 필드가 아닌 런타임 계산·사용자 작명·조건 비교 리터럴 등 96개는 uncovered 유지. 새로 드러난 미번역 조각은 untranslated.jsonl에 추가했다.
+- **v0.2.1 감사 집계:** 입력 47,561 = 생성 24,052(큐레이션 17,480 + 사이트 확장 6,572) + 회귀 23,509. 결과 **complete 47,089 · mixed 41 · unchanged 422 · synthetic-input 9**(X:1641 `天衍诀` 사용자명 슬롯 9행). real2 2,050 입력 중 비-사용자명 유출 0, 사용자명 슬롯 9, raw Han 9. **기준선 578cfec 완료 출력 변경 0/47,561**(회귀 보존).
+- **대기열(메인 체크아웃 `.local/kopatch-queue/`):** `xianjie-v021-untranslated.jsonl` **262건**(설정 결박 새 입력의 미번역 조각 포함, 회귀 전용 합성/가짜 입력 제외), `xianjie-v021-repolish.jsonl` **71건**, KOPATCH 입력·매핑 파일 동시 생성.
+- **검증:** Release net472 빌드 경고 0·오류 0, 감사 패키지 DLL SHA-256 `a631f861185062b37954233e6052b043abb9cc38ec01b0a984c54510e46b70b0`(C# 변경 없음, c11da8b와 동일). 감사 단위 13/13, Python 31/31, `validate.py` `PASS CONTENT 6816 12412`. 전체 assemble gen·runner·check 실행 및 578cfec 기준선 비교 완료.
+- **NOT_RUN:** 5090 실게임, 실제 Harmony 적용, Unity LoadImage, 푸시·업로드, 이번 라운드 HookProbe 재실행(C# 무변경), KOPATCH 번역 반영 후 재감사.
+- **코드-문서 충돌:** RESOLVED — 직전 3dfa31e 절의 covered 275/uncovered 144·입력 46,751·큐 120, glossary 미기재, KOPATCH 변환 규칙 부재가 실제 도구/파일과 충돌 → glossary·`kopatch_input.py`·README·HANDOFF를 이 절로 정정. PENDING 없음.
+
 ## RCD7E0158 · 2026-12-21 KST · 교차 리뷰 지적 반영, 설정 전용 결박·검수 조각 조합 감사 (3dfa31e)
 
 로컬 `fix/xj-v021-RCD7E0158`, 코드 `3dfa31ed2b70cde3fa9605e4f69609122c0ce2c6`. 이 기록은 HANDOFF 커밋으로 추가했다. 5090 실행·게임·푸시·업로드·번역문 직접 작성 없음.
