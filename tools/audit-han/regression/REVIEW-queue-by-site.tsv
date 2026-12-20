@@ -1,0 +1,57 @@
+site	queue_entries	coverage_basis	hole_kinds	sample_queue_source	source_line
+XianTi.HeTi.decompiled.cs:39050	21	auto	generic,num	"3本卷收得破境消息共1则。有人问本报，何以只记出关，不记入定？前者尚有贺客为证，后者连同门也未必知道。一炉香烧尽，山外已换了几代守门人。"	return "问道录\u3000出关的日子\n\u3000\u3000" + array[0].T + "本卷收得破境消息共" + array.Length + "则。有人问本报，何以只记出关，不记入定？前者尚有贺客为证，后者连同门也未必知道。一炉香烧尽，山外已换了几代守门人。";
+XianTi.HeTi.decompiled.cs:39123	21	auto	num	"群 仙 录    ·    1000000000刊\n"	StringBuilder stringBuilder = new StringBuilder("群 仙 录    ·    " + Date(m) + "刊\n");
+XianTi.HeTi.decompiled.cs:591	19	auto	cave,generic,generic,generic	"云极城"	string text = cave.Name + "\n" + current.Summary(basis) + "\n升至" + next.Summary(basis) + "\n消耗" + price + "灵石，是否继续？";
+XianTi.HeTi.decompiled.cs:14265	14	manual-ov-only	num,num,num	"· 交呈名册、船簿与正牒记录"	return "\n查证进度 " + step.Investigations.Count((ImmortalInvestigation i) => p.Evidence.Contains(step.Id + ":" + i.Id)) + "/" + step.Investigations.Count + "\n" + string.Join("\n", step.Investigations.Select((ImmortalInvestigation i) => (p.Evidence.Contains(step.Id + ":" + i.Id) ? "✓ " : "· ") + i.Labe
+XianTi.HeTi.decompiled.cs:7150	14	auto	generic,schedule,node_path,npc,cur	"道友见字如晤。3每隔10年，于1月1日至28日开拍。本届已备妥品目，恭候莅临。\n地点：太初仙域 → 接引台，请找陆衡办理入场。\n入场费1灵石，可寄售三件物品，每届只能参加一次。以灵石竞价，按原版规则结算。附上本届品目，若已错过日期，请等候下一届通知。"	return "道友见字如晤。" + a.Name + a.Schedule + "。本届已备妥品目，恭候莅临。\n地点：" + ImmortalLocalConfig.Current.Trail(immortalLocalDefinition.Key, ImmortalWorldConfig.Current) + "，请找" + immortalNpc.Name + "办理入场。\n入场费" + ImmortalCurrency.Format(ImmortalCurrency.Price(a.Fee)) + "，可寄售三件物品，每届只能参加一次。以灵石竞价，按原版规则结算。附上本届品目，若已
+XianTi.HeTi.decompiled.cs:39077	12	auto+manual	npc,sect,npc,sect,role	"傅云帆拜入青莲仙宗，任长老。"	Note(m, "两界纪事", name + "拜入" + school + ((title == "无") ? "" : ("，任" + title)) + "。");
+XianTi.decompiled.cs:1641	12	manual-ov-only	user,n0,generic	"创制《大罗复元丹》并领悟一层？\n消耗灵石120,000，以及青冥·精铁 ×4、青冥·精铁 ×5、青冥·精铁 ×4、青冥·精铁 ×5、青冥·精铁 ×4。\n方案创制后固定，仍需自行装备、闭关修炼。"	NativeConfirmation.Show("创制《" + recipe.Name + "》并领悟一层？\n消耗灵石" + recipe.MoneyCost.ToString("N0") + "，以及" + text2 + "。\n方案创制后固定，仍需自行装备、闭关修炼。", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:32154	12	auto	node,map	"空间法则已生效：瞬移至 冷焰宗 所在的天关禁域。"	message = "空间法则已生效：瞬移至 " + destination.Name + " 所在的" + destination.LocationName + "。";
+XianTi.HeTi.decompiled.cs:19772	12	auto	action_label,generic,action_label	"行动：候舟馆调息 · 4日 / 10仙缘    状态：太虚吞云兽"	"行动：" + Action(npc) + "    状态：" + (npc.ZhuangTaiStr ?? "正常"),
+XianTi.HeTi.decompiled.cs:30733	10	auto	sect,num,num,num,generic,num,num,num,generic,num,num,num,generic,num,num,num,generic	"万松门 · 议兵"	ImmortalWorldController.Instance.Show(h.Name + " · 议兵", "本宗声望 " + immortalRealmSectState.Prestige + "\u3000灵蕴 " + h.Stock + " 缕\u3000战力 " + h.Power + ((immortalRealmSectState.Rank == 4) ? "\n太上长老议兵免耗声望。" : "\n每次发兵耗本宗声望一百，完成宗务可积累声望。") + ((h.Proposed >= num / 3) ? "本季已出兵。" : "每季可提议一次，需二十缕灵蕴。") + "\n" 
+XianTi.HeTi.decompiled.cs:30508	10	auto	empty_prefix,sect	"万松门奉表臣服，每季纳贡。"	text = text + front2.Name + "奉表臣服，每季纳贡。";
+XianTi.HeTi.decompiled.cs:30515	10	auto	empty_prefix,sect	"万松门收复山门，自立门户。"	text = text + front.Name + "收复山门，自立门户。";
+XianTi.HeTi.decompiled.cs:15255	10	auto	node_path	"北寒仙域 → 冷焰宗  （离开：返回上层）"	component.text = ImmortalLocalConfig.Current.Trail(Definition.Key, ImmortalWorldConfig.Current) + "  （离开：返回上层）";
+XianTi.HeTi.decompiled.cs:24836	10	auto	sect,ranks	"升任万松门太上长老。"	SectWar.Personal("升任" + i.Name + ImmortalRealmSectState.Ranks[next] + "。");
+XianTi.HeTi.decompiled.cs:7984	10	auto+manual	date,num	"等候至12年3月，耗时10日。"	string text = "等候至" + start.ToString("yyyy年M月d日") + "，耗时" + days + "日。";
+XianTi.HeTi.decompiled.cs:30379	10	auto	sect,sect,sect,sect	"臣服于万松门占领"	string text2 = (string.IsNullOrEmpty(text) ? "自主" : ((front.Occupied ? "山门由" : "臣服于") + war.Houses[text].Name + (front.Occupied ? "占领" : "")));
+XianTi.HeTi.decompiled.cs:32089	9	auto	generic,generic	"3 · 节点3"	AddNpcLocations(dictionary, item4.Value, NpcLawDestinationKind.Dungeon, item4.Key, item3.Key, GetSceneName(item3.Key) + " · 节点" + item4.Key);
+XianTi.decompiled.cs:15496	9	auto	generic	"3万"	return ((decimal)value / 10000m).ToString("0.##", CultureInfo.InvariantCulture) + "万";
+XianTi.decompiled.cs:15492	9	auto	generic	"3亿"	return ((decimal)value / 100000000m).ToString("0.##", CultureInfo.InvariantCulture) + "亿";
+XianTi.HeTi.decompiled.cs:39982	9	auto	generic,generic	"3刊    ·    3"	Label((section == 6) ? "万仙榜    ·    三界在世修士" : ((book.Books.Count == 0) ? "五载一卷" : (Journal.Date(selected) + "刊    ·    " + Sections[section])), 320f, 57f, 480f, 64f, 28, Red);
+XianTi.HeTi.decompiled.cs:39045	9	auto	generic	"3山下散修最先问的，往往是往来山门的旧符还能不能用。护山大阵一换阵主，昨日可行的生门，明日便可能成了死地。近来要借道的道友，宁可在山外多等一道回符。"	return "山门战记\u3000阵破之后\n\u3000\u3000" + entry2.T + "山下散修最先问的，往往是往来山门的旧符还能不能用。护山大阵一换阵主，昨日可行的生门，明日便可能成了死地。近来要借道的道友，宁可在山外多等一道回符。";
+XianTi.HeTi.decompiled.cs:39342	9	auto	generic	"3辞世。"	Report("故人录", __state + "辞世。");
+XianTi.HeTi.decompiled.cs:12789	9	auto	generic	"3道祖"	return (surname ?? string.Empty).Trim() + "道祖";
+XianTi.HeTi.decompiled.cs:544	9	auto	generic,generic	"3（人界同等设施的3倍）"	return Label + "（人界同等设施的" + ((decimal)(basis * Percent) / 100m).ToString("0.##") + "倍）";
+XianTi.HeTi.decompiled.cs:40072	9	auto	generic,num	"下期送达  3"	Label(flag ? "依境界、生命、神识与遁速推算" : ((book.Due > 0) ? ("下期送达  " + Journal.Date(book.Due)) : ("藏报  " + keys.Count + "  卷")), 305f, 651f, 337f, 48f, 21, Ink);
+XianTi.HeTi.decompiled.cs:610	9	auto	cave,generic	"云极仙居已升至青霄蕴元丹"	UIPopTip.Inst.Pop(cave.Name + "已升至" + next.Label, (PopTipIconType)0);
+XianTi.decompiled.cs:8161	9	auto	tiers,generic	"仙阶太虚吞云兽品"	__result = ImmortalItemApi.TierName(num2) + val.GetPinJieName() + "品";
+XianTi.HeTi.decompiled.cs:39040	9	auto	generic	"卷首特稿　3"	return "卷首特稿\u3000" + entry.T.Replace("｜", "\n\u3000\u3000");
+XianTi.decompiled.cs:5776	9	auto+manual	date,generic,empty_prefix	"在1024年3月5日你与3论道时，对产生了感悟"	string text3 = "在" + player.worldTimeMag.getNowTime().ToString("yyyy年M月d日") + "你与" + npcName + "论道时，对" + text + "产生了感悟";
+XianTi.HeTi.decompiled.cs:39618	9	auto	generic	"道友的名帖还在册上。下回送报是3，便是闭关百年，也少不了一卷。"	say.StoryText = ((book.Due > 0) ? ("道友的名帖还在册上。下回送报是" + Journal.Date(book.Due) + "，便是闭关百年，也少不了一卷。") : (book.Books.ContainsKey(Now) ? "这卷道友已经取过了。若嫌往来麻烦，留张名帖，往后让灵鹤送去便是。" : "哪家山门换了主人，哪位前辈破境出关，都记在这卷《群仙录》里。道友要捎一份么？"));
+XianTi.HeTi.decompiled.cs:39073	9	auto	user,generic	"도우离开云极城。"	Note(m, "两界纪事", name + "离开" + oldSchool + "。");
+XianTi.decompiled.cs:11113	8	auto	generic	"丹毒：原值的云极城%"	lines.Add("丹毒：原值的" + NativeRealmAdvancement.ToxicityPercent(to) + "%");
+XianTi.HeTi.decompiled.cs:14717	8	auto	generic,generic	"云极城 · 云极城日"	list.Add(new ImmortalWorldController.Choice(discovery.Survey + " · " + discovery.SurveyDays + "日", (UnityAction)delegate
+XianTi.decompiled.cs:13905	8	auto	generic,generic	"云极城 · 第云极城层"	__instance.RightTitle.text = ToolsEx.RemoveNumber(tmpSkill.skill_Name) + " · 第" + tmpSkill.Skill_Lv + "层";
+XianTi.decompiled.cs:13822	8	auto	generic,generic	"云极城年云极城月"	__instance.SetTuPo(icon, months / 12 + "年" + months % 12 + "月");
+XianTi.HeTi.decompiled.cs:9603	8	auto	generic	"云极城灵石"	return ((decimal)value * 1000m).ToString("0") + "灵石";
+XianTi.HeTi.decompiled.cs:19768	8	auto	generic,generic	"年龄：云极城年    寿元：云极城年"	"年龄：" + npc.Age + "年    寿元：" + text2 + "年",
+XianTi.HeTi.decompiled.cs:30683	8	auto	generic	"收取贡赋 · 云极城灵石"	list.Insert(0, new ImmortalWorldController.Choice("收取贡赋 · " + (long)war.Revenue * 1000L + "灵石", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:4499	8	auto	generic,generic	"法天象地已激活：本回合所有技能伤害×云极城，受到伤害降低云极城%！"	message = "法天象地已激活：本回合所有技能伤害×" + GetSkillDamageMultiplier(player) + "，受到伤害降低" + GetDamageReductionPercent(player) + "%！";
+XianTi.HeTi.decompiled.cs:365	8	auto	generic	"消耗1点仙灵力：金木水火土灵气各增加云极城点。"	message = "消耗1点仙灵力：金木水火土灵气各增加" + GetAuraPerElement(player) + "点。";
+XianTi.HeTi.decompiled.cs:20353	8	auto	generic,generic	"灵田 云极城级，每月出产 云极城 枚万灵石。已结算至当前月份。"	Show("灵田 " + immortalWorldState.Sect.Garden + "级，每月出产 " + immortalWorldState.Sect.Garden * 2 + " 枚万灵石。已结算至当前月份。", new List<ImmortalWorldController.Choice>
+XianTi.HeTi.decompiled.cs:605	8	auto	generic	"灵石不足，还差云极城灵石。"	UIPopTip.Inst.Pop("灵石不足，还差" + (price - ((AvatarBase)owner).money) + "灵石。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:14755	8	auto	generic,generic,generic,generic	"耗时 云极城 日。"	USelectBox.Show((immortalDiscoveryOption == null) ? (site.Discovery.Survey + "\n耗时 " + site.Discovery.SurveyDays + " 日。") : (immortalDiscoveryOption.Label + "\n" + Details(immortalDiscoveryOption) + "\n完成后此处的其他处置将关闭。"), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:25937	8	auto	cave	"进入云极仙居"	list.Add(new ImmortalWorldController.Choice("进入" + DongFuManager.GetDongFuName(cave.NativeId), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:39055	7	auto	generic	"云极城"	return "本期要闻\u3000飞书所载\n\u3000\u3000" + entry3.T + "\n\u3000\u3000传音符传得快，诸家所述却时有出入。本报先录可考的一笔，至于前因，待后来者携信相证。";
+XianTi.HeTi.decompiled.cs:35390	7	auto	stage,generic	"先修至化神后期。3"	text2 = "先修至" + PostHuaShenRealmApi.GetStageDisplayName(spiritMainlineStep.MinimumStage) + "。" + text2;
+XianTi.HeTi.decompiled.cs:32570	7	auto	generic	"没有找到姓名或称号匹配“云极城”的 NPC。"	message = "没有找到姓名或称号匹配“" + text + "”的 NPC。";
+XianTi.HeTi.decompiled.cs:20697	7	auto	user,generic	"도우 · 云极城"	Show(name + " · " + sect.Role(captured) + "\n掌门统筹宗务，每月增加20千灵石；每位长老每月增加5千灵石，并提高宗内静修所得2%，传法加成最多计5位长老。玩家保留宗主权柄，可随时任免。", list2);
+XianTi.HeTi.decompiled.cs:5885	5	auto	item_category,num,num	"丹药材料　品质 105000000000　物品ID 105000000000"	CreateText(val.transform, "Meta", item.Category + "\u3000品质 " + item.Quality + "\u3000物品ID " + item.ItemId, 14, (FontStyle)0, new Vector2(-124f, -20f), new Vector2(270f, 30f), Ivory, (TextAnchor)3);
+XianTi.decompiled.cs:20573	5	auto+manual	flow_name,flow_name	"按施法前敌方【中毒】层数提高伤害，每层5%，最多25%；结算后叠加1层。上界神通叠层最高32层，不削减已有层数"	list.Add("按施法前" + ((d.FlowBuff <= 2) ? "敌方" : "自身") + "【" + d.FlowName + "】层数提高伤害，每层5%，最多25%；结算后叠加1层。上界神通叠层最高32层，不削减已有层数");
+temper	3			"妖兽的牙，可用于炼器，操控最强、灵性次之，但亲和为零。"	
+adv-desc-pill	2			"原阶效果：修为+180"	
+XianTi.HeTi.decompiled.cs:13463	2	auto	generic	"返回3"	list.Add(new Choice("返回" + node.Name, (UnityAction)delegate
+XianTi.decompiled.cs:5774	1	auto	empty_prefix	"对的感悟"	string text2 = "对" + text + "的感悟";
+XianTi.HeTi.decompiled.cs:40005	1	auto		"报匣尚空。可向客栈的报使闻星辞购报。"	string text2 = ((num < 0) ? "报匣尚空。可向客栈的报使闻星辞购报。" : text.Substring(num + Sections[section].Length + 2).Trim());
+XianTi.HeTi.decompiled.cs:864	1	bare-segments-only	sect,empty_prefix,empty_prefix	"破境属性："	_description.text = value.Name + "\n破境属性：" + text + "\n领域：" + text2;

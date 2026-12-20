@@ -46,8 +46,6 @@ namespace XianJie.Korean
             @"^主线 *· *(?:([^·]+?) *· *)?第([0-9零〇一二三四五六七八九十百千两]+)章 *· *(.+)$");
         private static readonly Regex Han = new Regex(@"[\u3400-\u9fff]");
         private static readonly Regex Unit = new Regex(@"(?<=[0-9亿万억만])[亿万年月层阶日]");
-        // Only the fixed element selector literals used by the mod's technique
-        // descriptions; compose from the already reviewed single-character Terms.
         internal static string ElementArray(string value, Func<string,string,string> lookup)
         {
             if (string.IsNullOrEmpty(value)) return value;
@@ -105,6 +103,11 @@ namespace XianJie.Korean
             if (!HasHan(source)) return source;
             string result = Compose(context, source, lookup);
             if (!HasHan(result)) return result;
+            if (context == "npc.card")
+            {
+                string cardRendered = DisplayPatterns.Render(source, lookup);
+                if (cardRendered != source && !HasHan(cardRendered)) return cardRendered;
+            }
             // Commit complete translated rows, not speculative substitutions inside a row.
             if (source.Contains("\n") && (context == "story.choice" || context == "panel" || context == "task") &&
                 !Regex.IsMatch(source, @"\A[\u3400-\u9fff](?:\n[\u3400-\u9fff])+\z"))

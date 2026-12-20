@@ -43,7 +43,7 @@ class AssemblyChecks(unittest.TestCase):
         gate = coverage_gate([{'status': 'display', 'coverage': coverage}])
         self.assertEqual(1, len(gate))
         _, missing, partial = coverage_for(line, 'display', ['五行：金'])
-        self.assertEqual('partial', partial)
+        self.assertEqual('uncovered', partial)
         self.assertTrue(missing)
         _, missing, complete = coverage_for(line, 'display', ['五行：金木水火土'])
         self.assertEqual('covered', complete)

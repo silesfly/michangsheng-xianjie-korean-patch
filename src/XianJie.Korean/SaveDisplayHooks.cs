@@ -121,54 +121,25 @@ namespace XianJie.Korean
                 string shown = entry;
                 if (entry.EndsWith("）" + death, StringComparison.Ordinal))
                 {
-                    int start = entry.LastIndexOf('（');
-                    shown = entry.Substring(0, entry.Length - death.Length) + " 별세.";
+                    int lead = 0;
+                    while (lead < entry.Length && (entry[lead] == '　' || entry[lead] == ' ')) ++lead;
+                    string prefix = entry.Substring(0, lead), line = entry.Substring(lead);
+                    int start = line.LastIndexOf('（');
+                    shown = prefix + line.Substring(0, line.Length - death.Length) + " 별세.";
                     if (start > 0)
                     {
-                        string actor = entry.Substring(0, start);
+                        string actor = line.Substring(0, start);
                         string actorKo = ActorName(actor, lookup);
-                        string stageKo = lookup("panel", entry.Substring(start + 1, entry.Length - start - 2 - death.Length));
-                        if (!DynamicTextTranslator.HasHan(stageKo)) shown = actorKo + "（" + stageKo + "） 별세.";
+                        string stageKo = lookup("panel", line.Substring(start + 1, line.Length - start - 2 - death.Length));
+                        if (!DynamicTextTranslator.HasHan(stageKo) && !DynamicTextTranslator.HasHan(actorKo))
+                            shown = prefix + actorKo + "（" + stageKo + "） 별세.";
                     }
                 }
                 else if (date.Success)
                 {
                     // Journal.Observe: player names are opaque, even if identical to a place.
-                    var farewell = System.Text.RegularExpressions.Regex.Match(entry, @"\A(.+?)辞别(.+?)，离开师门。\z");
-                    var actor = System.Text.RegularExpressions.Regex.Match(entry,
-                        @"\A(.+?)(破境，晋入|离开|拜入|改任|卸任)(.+)。\z");
-                    if (farewell.Success)
-                    {
-                        string farewellSect = lookup("panel", farewell.Groups[2].Value);
-                        if (farewellSect != farewell.Groups[2].Value && !DynamicTextTranslator.HasHan(farewellSect))
-                            shown = farewell.Groups[1].Value + ", " + farewellSect + "에 작별을 고하고 사문을 떠납니다.";
-                    }
-                    else if (actor.Success && !entry.Contains(" · "))
-                    {
-                        string name = actor.Groups[1].Value, role = actor.Groups[3].Value;
-                        string actorKo = lookup("journal.actor", name);
-                        if (actorKo != name && !DynamicTextTranslator.HasHan(actorKo)) name = actorKo;
-                        switch (actor.Groups[2].Value)
-                        {
-                            case "破境，晋入": shown = name + " 돌파, " + lookup("panel", role) + " 경지에 오르다."; break;
-                            case "离开": shown = name + ", " + lookup("panel", role) + "에서 떠나다."; break;
-                            case "拜入":
-                                string[] parts = role.Split(new[] { "，任" }, StringSplitOptions.None);
-                                shown = name + ", " + lookup("panel", parts[0]) + " 입문" +
-                                    (parts.Length == 2 ? ", " + lookup("panel", parts[1]) + " 임명" : "") + ".";
-                                break;
-                            default:
-                                foreach (string title in new[] { "外门弟子", "内门弟子", "亲传弟子", "太上长老", "长老", "掌门" })
-                                    if (role.EndsWith(title, StringComparison.Ordinal))
-                                    {
-                                        shown = name + ", " + lookup("panel", role.Substring(0, role.Length - title.Length)) +
-                                            " " + lookup("panel", title) + (actor.Groups[2].Value == "改任" ? " 취임." : " 사임.");
-                                        break;
-                                    }
-                                break;
-                        }
-                        if (DynamicTextTranslator.HasHan(shown.Substring(name.Length))) shown = entry;
-                    }
+                    string actorShown = ActorEvent(entry, lookup);
+                    if (actorShown != entry) shown = actorShown;
                     else if (entry.Contains(" · "))
                     {
                         int dot = entry.IndexOf(" · ", StringComparison.Ordinal);
@@ -191,6 +162,11 @@ namespace XianJie.Korean
                             shown = journalActor + " · " + shownBody;
                     }
                     else shown = DisplayPatterns.Render(entry, lookup);
+                    if (DynamicTextTranslator.HasHan(shown))
+                    {
+                        string eventKo = ReviewedDisplay.JournalEvent(entry, lookup);
+                        if (eventKo != null) shown = eventKo;
+                    }
                 }
                 else if (entry == "山门战记　阵破之后" || entry == "问道录　出关的日子" || entry == "本期要闻　飞书所载")
                     shown = lookup("journal.body", entry + "\n" + indent).TrimEnd();
@@ -201,6 +177,17 @@ namespace XianJie.Korean
                     if (end > 0)
                     {
                         string lead = DisplayPatterns.Render(content.Substring(0, end + 1), lookup);
+                        if (DynamicTextTranslator.HasHan(lead))
+                        {
+                            string line = content.Substring(0, end + 1);
+                            string actorKo = ActorEvent(line, lookup);
+                            if (actorKo != line) lead = actorKo;
+                            else
+                            {
+                                string eventKo = ReviewedDisplay.JournalEvent(line, lookup);
+                                if (eventKo != null) lead = eventKo;
+                            }
+                        }
                         string tail = content.Substring(end + 1);
                         var count = System.Text.RegularExpressions.Regex.Match(tail, @"\A本卷收得破境消息共([0-9]+)(则。.+)\z");
                         if (count.Success)
@@ -217,10 +204,52 @@ namespace XianJie.Korean
                 {
                     shown = lookup("journal.body", entry);
                     if (shown == entry) shown = DisplayPatterns.Render(entry, lookup);
+                    if (DynamicTextTranslator.HasHan(shown))
+                    {
+                        string actorKo = ActorEvent(entry, lookup);
+                        if (actorKo != entry) shown = actorKo;
+                        else
+                        {
+                            string eventKo = ReviewedDisplay.JournalEvent(entry, lookup);
+                            if (eventKo != null) shown = eventKo;
+                        }
+                    }
                 }
                 lines[i] = (date.Success ? date.Groups[1].Value + "년 " + date.Groups[2].Value + "월   " : "") + shown;
             }
             return string.Join("\n", lines);
+        }
+
+        private static string ActorEvent(string entry, Func<string,string,string> lookup)
+        {
+            var actor = System.Text.RegularExpressions.Regex.Match(entry,
+                @"\A(.+?)(破境，晋入|离开|拜入|改任|卸任)(.+)。\z");
+            if (!actor.Success || entry.Contains(" · ")) return entry;
+            string name = actor.Groups[1].Value, role = actor.Groups[3].Value;
+            string actorKo = lookup("journal.actor", name);
+            if (actorKo != name && !DynamicTextTranslator.HasHan(actorKo)) name = actorKo;
+            string shown = entry;
+            switch (actor.Groups[2].Value)
+            {
+                case "破境，晋入": shown = name + " 돌파, " + lookup("panel", role) + " 경지에 오르다."; break;
+                case "离开": shown = name + ", " + lookup("panel", role) + "에서 떠나다."; break;
+                case "拜入":
+                    string[] parts = role.Split(new[] { "，任" }, StringSplitOptions.None);
+                    shown = name + ", " + lookup("panel", parts[0]) + " 입문" +
+                        (parts.Length == 2 ? ", " + lookup("panel", parts[1]) + " 임명" : "") + ".";
+                    break;
+                default:
+                    foreach (string title in new[] { "外门弟子", "内门弟子", "亲传弟子", "太上长老", "大长老", "长老", "掌门", "执事", "弟子" })
+                        if (role.EndsWith(title, StringComparison.Ordinal))
+                        {
+                            shown = name + ", " + lookup("panel", role.Substring(0, role.Length - title.Length)) +
+                                " " + lookup("panel", title) + (actor.Groups[2].Value == "改任" ? " 취임." : " 사임.");
+                            break;
+                        }
+                    break;
+            }
+            if (DynamicTextTranslator.HasHan(shown.Substring(name.Length))) return entry;
+            return shown;
         }
 
         private static string ActorName(string actor, Func<string,string,string> lookup)

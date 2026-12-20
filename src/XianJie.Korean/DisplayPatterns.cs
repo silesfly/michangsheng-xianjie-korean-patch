@@ -228,7 +228,6 @@ namespace XianJie.Korean
             Add("初成\n@\n\n圆满\n@", "초성\n{0}\n\n원만\n{1}");
             Add("修为+1亿（仅化神后期修为圆满后可服用）", "수위 +1억(화신 후기 수위 원만 이후에만 복용 가능)");
             Add("在#年#月#日你与@论道时，对@产生了感悟", "{0}년 {1}월 {2}일, {3} 도우와 논도하다가 {4}에 대한 깨달음을 얻었다.");
-            Add("在@年@月@日你与@论道时，对@产生了感悟", "{0}년 {1}월 {2}일, {3} 도우와 논도하다가 {4}에 대한 깨달음을 얻었다.");
             Add("受到的伤害降低 #%；另保留重元甲的护身法诀。", "받는 피해 {0}% 감소. 중원갑의 호신 법결은 유지됩니다.");
             Add("服用@：@", "{0} 복용: {1}");
             Add("背包中没有可进阶的原版丹药。", "소지품에 승급 가능한 본편 단약이 없습니다.");
@@ -241,7 +240,6 @@ namespace XianJie.Korean
             Add("每年，于#月1日至28日开拍", "매년 {0}월 1~28일 경매 개최");
             Add("每隔#年，于#月1日至28日开拍", "{0}년마다 {1}월 1~28일 경매 개최");
             Add("等候至#年#月#日，耗时#日。", "{0}년 {1}월 {2}일까지 대기했습니다. {3}일 소요.");
-            Add("等候至@年@月@日，耗时#日。", "{0}년 {1}월 {2}일까지 대기했습니다. {3}일 소요.");
             Add("道友见字如晤。@。本届已备妥品目，恭候莅临。\n地点：@，请找@办理入场。\n入场费@，可寄售三件物品，每届只能参加一次。以灵石竞价，按原版规则结算。附上本届品目，若已错过日期，请等候下一届通知。", "도우께 문안드립니다. {0}. 이번 경매의 출품 준비를 마치고 도우를 기다립니다.\n장소: {1}. {2}에게 입장을 신청하세요.\n입장료는 {3}입니다. 물품 세 점까지 위탁할 수 있으며 회당 한 번만 참가할 수 있습니다. 영석으로 입찰하며 본편 규칙에 따라 정산합니다. 이번 출품 목록을 동봉합니다. 기한이 지났다면 다음 안내를 기다려 주세요.");
             Add("点击修缮 · # 灵石", "수리하기 · 영석 {0}개");
             Add("游历遭遇·@", "유력 중 조우 · {0}");
@@ -328,43 +326,6 @@ namespace XianJie.Korean
             Add("纪元NPC重建进度：#/#", "기원 NPC 재구성 진행도: {0}/{1}");
             Add("法天象地已激活：本回合所有技能伤害×#，受到伤害降低#%！", "법천상지 발동: 이번 턴 모든 기술 피해 ×{0}, 받는 피해 {1}% 감소!");
             Add("击败 @，获得 @。当前积分：#。", "{0} 격파, {1} 획득. 현재 점수: {2}.");
-            Add("击败 @，获得 #@。当前积分：#。", "{0} 격파, {1}{2} 획득. 현재 점수: {3}.");
-            Add("@截住去路，主动向你出手！", "{0} 앞길을 가로막고 먼저 공격해 왔습니다!");
-            Add("仙体 @/@", "선체 {0}/{1}");
-            Add("仙体 @/@（损耗@）", "선체 {0}/{1}(손실 {2})");
-            Add("需要境界：@。", "필요 경지: {0}.");
-            Add("需要境界：@", "필요 경지: {0}");
-            Add("找到多个匹配 NPC，请输入数字 ID：@", "일치하는 NPC가 여럿 있습니다. 숫자 ID를 입력하세요: {0}");
-            Add("道祖敕命已生效：NPC # 的境界、寿元、战斗属性与悟道已更新。", "도조의 칙명 발효: NPC {0}의 경지·수명·전투 능력치·오도를 갱신했습니다.");
-            Add("道祖敕命已生效：NPC # 的境界、寿元、战斗属性与悟道已更新。 当前为@。", "도조의 칙명 발효: NPC {0}의 경지·수명·전투 능력치·오도를 갱신했습니다. 현재 경지: {1}.");
-            Add("大地图节点#", "대지도 노드 {0}");
-            Add("山门由@占领", "{0}의 산문 점령");
-            Add("\u3000绑定 #", "\u3000바인딩 {0}");
-            Add("山门由@", "{0}의 산문 점령");
-            Add(" 获得千灵石#。", " 천영석 {0}개를 획득했습니다.");
-            Add("货物#", "화물 {0}");
-            Add("@（损耗#）", "{0}(손실 {1})");
-            Add("施展有灵气消耗的@神通后，@获得【@】×#（本功法最多补至#层；同状态功法取最高值；原版神通同样生效）", "{0} 신통 시전 후 {1}에게 【{2}】×{3} 부여(최대 {4}층까지 보충, 같은 상태는 가장 높은 효과만 적용, 본편 신통에도 적용)");
-            Add("功法·@（已领悟）", "공법·{0}(깨우침)");
-            Add("神通·@（已领悟）", "신통·{0}(깨우침)");
-            Add("功法·@", "공법·{0}");
-            Add("神通·@", "신통·{0}");
-            Add("查证进度 #/#", "검증 진행도 {0}/{1}");
-            Add("臣服于@", "{0}에 복속");
-            Add("自主", "독립");
-            Add("申请入门 · @", "입문 신청 · {0}");
-            Add("进入考核 · @", "고사 진입 · {0}");
-            Add("登记晋升 · @", "승급 등록 · {0}");
-            Add("@考核·@", "{0} 고사·{1}");
-            Add("@ · @ · 好感#", "{0} · {1} · 호감 {2}");
-            Add("@ · 万灵石交易", "{0} · 만영석 거래");
-            Add("@护阵长老", "{0} 호진 장로");
-            Add("@已养护至100耐久。", "{0} 내구 100까지 정비 완료했습니다.");
-            Add("@只能在自己的普通行动阶段使用。", "{0} 자신의 일반 행동 단계에서만 사용할 수 있습니다.");
-            Add("@不足。", "{0} 부족합니다.");
-            Add("@/年", "{0}/년");
-            Add("千灵石 +#。", "천영석 +{0}.");
-            Add("十品以上材料不足：需要灵韵#", "십품 이상 재료가 부족합니다: 필요 영운 {0}");
             Add("兑换成功：@ ×1，消耗 @。", "교환 완료: {0} ×1, {1} 소모.");
             Add("原版妖兽模板 # 不存在，请检查副本 JSON。", "본편 요수 원형 {0}이 없습니다. 던전 JSON을 확인하세요.");
             Add("等候开拍 · #日", "경매 시작까지 대기 · {0}일");
@@ -390,20 +351,10 @@ namespace XianJie.Korean
             Add("为“~”选择驻地。确认后扣除500千灵石和20枚万灵石，并启用当地的宗门山门。", "‘{0}’의 주둔지를 정합니다. 확인하면 천영석 500개와 만영석 20개를 소모하여 현지 산문을 엽니다.");
             Add("在@开宗立派，号~，自任宗主。", "{0}에 {1} 문파를 세우고 직접 종주가 되었습니다.");
             Add("已立宗。山门位于@。 ", "종문을 세웠습니다. 산문 위치: {0}. ");
-            Add("@已立宗。山门位于@。 ", "{0} 종문을 세웠습니다. 산문 위치: {1}. ");
             Add("（#/5） · #千灵石 / #万灵石", "({0}/5) · 천영석 {1}개 / 만영석 {2}개");
-            Add("@（#/5） · #千灵石 / #万灵石", "{0} ({1}/5) · 천영석 {2}개 / 만영석 {3}개");
             Add("门人名册（共#人）", "문인 명부(총 {0}명)");
-            Add("@门人名册（共#人）", "{0} 문인 명부(총 {1}명)");
             Add("十年开山，已有#名炼气、筑基弟子入门（#/50）。", "십 년 만에 산문을 열어 연기·축기 제자 {0}명이 입문했습니다({1}/50).");
-            Add("@十年开山，已有#名炼气、筑基弟子入门（#/50）。", "{0} 십 년 만에 산문을 열어 연기·축기 제자 {1}명이 입문했습니다({2}/50).");
             Add("已加入~，列为弟子。", "{0}에 제자로 입문했습니다.");
-            Add("@已加入@，列为弟子。", "{0}, {1}에 제자로 입문했습니다.");
-            Add("@应征入门，已列入门人名册。每月可招募一人，门人在驻地及宗门内常驻，可通过附近的人进行原版交互。", "{0} 응모하여 입문했으며 문인 명부에 올랐습니다. 매월 한 명을 모집할 수 있으며, 문인은 주둔지와 종문 내에 상주해 주변 인물을 통해 원판 상호작용을 할 수 있습니다.");
-            Add("仙道传承", "선도 전승");
-            Add("可用：@", "사용 가능: {0}");
-            Add("领悟后请在原版功法、神通界面装备。", "깨우친 뒤 원판 공법·신통 화면에서 장착하세요.");
-            Add("支线·", "서브·");
             Add("邀请~加入“~”？入宗后迁居山门，保留原有境界、背包和关系；原有门派身份将解除。", "{0}에게 ‘{1}’ 입문을 권하시겠습니까? 산문으로 이주하며 경지·소지품·관계는 유지되지만 이전 문파 신분은 사라집니다.");
             Add("任免完成：~现任@。", "임면 완료: {0}의 새 직위는 {1}입니다.");
             Add("取得@×#\n耗时#日，千灵石#；此项活动完成后休养#日。", "{0} ×{1} 획득\n{2}일 소요, 천영석 {3}개. 완료 후 {4}일 휴식.");
@@ -502,13 +453,15 @@ namespace XianJie.Korean
         {
             if (string.IsNullOrEmpty(source)) return source;
             if (source.Contains("\n本品进阶：\n") || source.Contains("\n仙界淬炼至") ||
-                source.StartsWith("从上界妖兽身上取得的", StringComparison.Ordinal) || source.Contains("\n"))
+                source.StartsWith("从上界妖兽身上取得的", StringComparison.Ordinal))
                 return Lines(source, lookup);
             return Render(source, lookup);
         }
 
         internal static string Lines(string source, Func<string,string,string> lookup)
         {
+            string whole = ReviewedDisplay.Translate(source, lookup);
+            if (whole != source) return whole;
             var lines = source.Split('\n');
             for (int i = 0; i < lines.Length; i++)
             {
@@ -603,12 +556,10 @@ namespace XianJie.Korean
             if (source.EndsWith("。", StringComparison.Ordinal) && source.Contains(" 获得千灵石"))
             {
                 var reward = Regex.Match(source, @"\A([^\r\n]+。) 获得千灵石([0-9]+)。\z");
-                if (reward.Success)
-                {
-                    string outcome = lookup("panel", reward.Groups[1].Value);
-                    if (outcome == reward.Groups[1].Value || DynamicTextTranslator.HasHan(outcome)) return source;
-                    return outcome + " 천영석 " + reward.Groups[2].Value + "개를 획득했습니다.";
-                }
+                if (!reward.Success) return source;
+                string outcome = lookup("panel", reward.Groups[1].Value);
+                if (outcome == reward.Groups[1].Value || DynamicTextTranslator.HasHan(outcome)) return source;
+                return outcome + " 천영석 " + reward.Groups[2].Value + "개를 획득했습니다.";
             }
             if (source.StartsWith("气血+", StringComparison.Ordinal) &&
                 (source.Contains("灵根权重+") || source.Contains("\n")))
@@ -640,7 +591,9 @@ namespace XianJie.Korean
             }
             string generic = key == '@' ? source : Apply(Rules['@'], source, lookup, nested);
             if (generic != source) return generic;
-            return Fallback(source, lookup);
+            string fallback = Fallback(source, lookup);
+            if (fallback != source) return fallback;
+            return ReviewedDisplay.Translate(source, lookup);
         }
 
         private static bool Clean(string value) => !DynamicTextTranslator.HasHan(value);
@@ -694,13 +647,6 @@ namespace XianJie.Korean
                 string name = lookup("panel", suffix.Groups[1].Value);
                 if (name != suffix.Groups[1].Value && Clean(name))
                     return name + " " + suffix.Groups[2].Value;
-            }
-            Match counted = Regex.Match(value, @"\A([0-9][0-9,.]*)([\u3400-\u9fff][^\s]*)\z");
-            if (counted.Success)
-            {
-                string unit = lookup("panel", counted.Groups[2].Value);
-                if (unit != counted.Groups[2].Value && Clean(unit))
-                    return counted.Groups[1].Value + unit;
             }
             return null;
         }
@@ -792,54 +738,6 @@ namespace XianJie.Korean
                 if (prefixKo != prefix && Clean(prefixKo) && restKo != rest && Clean(restKo))
                     return prefixKo + (prefixKo.EndsWith(" ", StringComparison.Ordinal) ? "" : ": ") + restKo;
             }
-            Match promote = Regex.Match(source, @"\A(.+?)升任(.+?)(外门弟子|内门弟子|亲传弟子|长老|太上长老|掌门)。\z");
-            if (promote.Success)
-            {
-                string name = promote.Groups[1].Value, sect = lookup("panel", promote.Groups[2].Value), rank = lookup("panel", promote.Groups[3].Value);
-                if (Clean(name) && sect != promote.Groups[2].Value && Clean(sect) && rank != promote.Groups[3].Value && Clean(rank))
-                    return name + ", " + sect + " " + rank + " 승진.";
-            }
-            Match storyRange = Regex.Match(source, @"\A(灵界|仙界)·第([0-9]+)章·(.+)\z");
-            if (storyRange.Success)
-            {
-                string realmPrefix = lookup("panel", storyRange.Groups[1].Value + "·");
-                string chapterTitle = lookup("panel", "第" + storyRange.Groups[2].Value + "章·" + storyRange.Groups[3].Value);
-                if (chapterTitle == "第" + storyRange.Groups[2].Value + "章·" + storyRange.Groups[3].Value)
-                    chapterTitle = ResolveName(storyRange.Groups[3].Value, lookup);
-                else
-                    chapterTitle = chapterTitle.Replace("·", " · ");
-                if (realmPrefix != storyRange.Groups[1].Value + "·" && Clean(realmPrefix) && Clean(chapterTitle))
-                    return realmPrefix + "제" + storyRange.Groups[2].Value + "장 · " + chapterTitle;
-            }
-            Match joinSect = Regex.Match(source, @"\A(.+?)拜入(.+?)。\z");
-            if (joinSect.Success)
-            {
-                string actor = ResolveName(joinSect.Groups[1].Value, lookup), sect = lookup("panel", joinSect.Groups[2].Value);
-                if (Clean(actor) && sect != joinSect.Groups[2].Value && Clean(sect))
-                    return actor + ", " + sect + " 입문.";
-            }
-            Match changeRole = Regex.Match(source, @"\A(.+?)(改任|卸任)(.+?)(外门弟子|内门弟子|亲传弟子|长老|太上长老|掌门|弟子)。\z");
-            if (changeRole.Success)
-            {
-                string actor = ResolveName(changeRole.Groups[1].Value, lookup), sect = lookup("panel", changeRole.Groups[3].Value), rank = lookup("panel", changeRole.Groups[4].Value);
-                if (Clean(actor) && sect != changeRole.Groups[3].Value && Clean(sect) && rank != changeRole.Groups[4].Value && Clean(rank))
-                    return actor + ", " + sect + " " + rank + (changeRole.Groups[2].Value == "改任" ? " 취임." : " 사임.");
-            }
-            Match farewell = Regex.Match(source, @"\A(.+?)辞别(.+?)，离开师门。\z");
-            if (farewell.Success)
-            {
-                string name = farewell.Groups[1].Value, sect = lookup("panel", farewell.Groups[2].Value);
-                if (Clean(name) && sect != farewell.Groups[2].Value && Clean(sect))
-                    return name + ", " + sect + "에 작별을 고하고 사문을 떠납니다.";
-            }
-            if (!source.StartsWith("主线", StringComparison.Ordinal))
-            for (int part = source.IndexOf('·'); part > 0 && part < source.Length - 1; part = source.IndexOf('·', part + 1))
-            {
-                string left = source.Substring(0, part + 1), right = source.Substring(part + 1);
-                string leftKo = lookup("panel", left), rightKo = lookup("panel", right);
-                if (rightKo == right) rightKo = MatchDisplay(right, lookup, false);
-                if (leftKo != left && Clean(leftKo) && rightKo != right && Clean(rightKo)) return leftKo + rightKo;
-            }
             if (source.StartsWith("✓ ", StringComparison.Ordinal))
             {
                 string name = ResolveName(source.Substring(2), lookup);
@@ -884,12 +782,6 @@ namespace XianJie.Korean
                 string stage = DynamicTextTranslator.Token("panel", inner, lookup);
                 if (Clean(stage) && (stage != inner || !DynamicTextTranslator.HasHan(inner)))
                     return "먼저 " + stage + "까지 수련하세요.";
-            }
-            if (source.EndsWith("系", StringComparison.Ordinal) && source.Length > 1)
-            {
-                string prefix = source.Substring(0, source.Length - 1);
-                string array = DynamicTextTranslator.ElementArray(prefix, lookup);
-                if (array != prefix && Clean(array)) return array + "계";
             }
             if (source.Contains("。"))
             {
@@ -954,26 +846,7 @@ namespace XianJie.Korean
                     {
                         string found = lookup("panel", s);
                         if (found != s) value = found;
-                        else
-                        {
-                            string composite = ResolveComposite(s, lookup);
-                            if (composite != null) value = composite;
-                            else
-                            {
-                                string nestedValue = MatchDisplay(s, lookup, false);
-                                if (nestedValue != s && Clean(nestedValue)) value = nestedValue;
-                                else
-                                {
-                                    string token = DynamicTextTranslator.Token("panel", s, lookup);
-                                    if (token != s && Clean(token)) value = token;
-                                    else
-                                    {
-                                        string array = DynamicTextTranslator.ElementArray(s, lookup);
-                                        if (array != s) value = array;
-                                    }
-                                }
-                            }
-                        }
+                        else value = ResolveComposite(s, lookup) ?? s;
                     }
                     else if (rule.Slots[i] == '~' && DynamicTextTranslator.HasHan(s) &&
                              (source.StartsWith("掌门：", StringComparison.Ordinal) ||
@@ -1001,7 +874,12 @@ namespace XianJie.Korean
                     args[i] = value;
                 }
                 var result = string.Format(System.Globalization.CultureInfo.InvariantCulture, rule.Text, args);
-                return DynamicTextTranslator.HasHan(result) ? source : result;
+                if (!DynamicTextTranslator.HasHan(result)) return result;
+                // The user-chosen recipe name is an opaque user-name slot; keep the
+                // reviewed template even when that single slot still contains Han.
+                if (source.StartsWith("创制《", StringComparison.Ordinal) &&
+                    rule.Slots.IndexOf('~') >= 0) return result;
+                return source;
             }
             return source;
         }

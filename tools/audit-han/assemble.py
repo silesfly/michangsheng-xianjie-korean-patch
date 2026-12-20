@@ -735,10 +735,8 @@ def coverage_for(line, status, texts):
     missing = [seg for seg in segs if not any(seg in text for text in texts)]
     if status == 'internal':
         coverage = 'internal'
-    elif not texts:
+    elif not texts or missing:
         coverage = 'uncovered'
-    elif missing:
-        coverage = 'partial'
     else:
         coverage = 'covered'
     return segs, missing, coverage
@@ -796,7 +794,7 @@ def write_queues(work, version, failures):
                 'item-error': 'item error message'}
     untranslated = {}
     for status, fam, tag, route, source, rendered in failures:
-        if fam == 'regression':
+        if fam == 'regression' and not str(tag).startswith('real2:'):
             continue
         for frag in fragments_of(source, rendered):
             if not HAN.search(frag):
@@ -896,15 +894,10 @@ def build(data, qa):
                        read(m / 'config/XianTi.ImmortalItems.json'), node, B['beasts'])
     family_other(c, W, LM, NP, items, node, Node, Loc)
     # Per-site expression expansion: every display site gets attributed inputs
-    # built from real config pools through cover().
+    # built only from bound real config field pools through cover().
     pools = sitegen.load_pools(data)
-    source_lines = {key: (line, status) for key, line, status in discover_sites(data)}
-    XT = lambda n: 'XianTi.decompiled.cs:' + str(n)
-    HT = lambda n: 'XianTi.HeTi.decompiled.cs:' + str(n)
-    skip_auto = {HT(14694), HT(7627), XT(20548), XT(20573), XT(20575), XT(20605), XT(20606), XT(9969), HT(22532), HT(24722), HT(14265),
-                 HT(12518), HT(38104), XT(1641)}
     for key, line, status in discover_sites(data):
-        if status != 'display' or key in skip_auto:
+        if status != 'display':
             continue
         fname, ln = key.rsplit(':', 1)
         folder = 'XianTi.HeTi' if 'HeTi' in fname else 'XianTi'
@@ -912,191 +905,27 @@ def build(data, qa):
         for text, expr, alt in sitegen.expand_site(line, pools):
             for route in routes:
                 c.add_site('site-expansion', key, route, text, key)
-    def ov(site, route, text):
-        c.add_site('site-expansion', site, route, text, site)
-    # Literal-branch and format-spec coverage for expressions whose branches are
-    # not ordinary string concatenations (selector arrays, comparison labels and
-    # date format strings). Values come from the reviewed config pools or the
-    # expression's own reviewed literals; no translations are authored here.
-    ov(XT(1546), 'panel', '五行：金木水火土')
-    ov(XT(5776), 'finished', '在yyyy年M月d日你与林沐心论道时，对剑道产生了感悟')
-    for elem in ('金', '木', '水', '火', '土'):
-        ov(XT(20575), 'realm', f'第1层。消耗4点{elem}灵气。每回合限用一次。')
-    ov(XT(20605), 'panel', '金木水火土剑系')
-    for pair in pools['pair']:
-        for suffix in (' · 待渡飞升天劫', ' · 可突破', ' · 待完成破境任务'):
-            ov(XT(15261), 'panel', pair + suffix)
-    for pair in pools['pair']:
-        for hp in pools['num'][:4]:
-            ov(XT(23240), 'panel', f'仙体 {pair}\n气血 {hp}/{hp}')
-            ov(XT(23240), 'msg', f'仙体 {pair}\n气血 {hp}/{hp}')
-    # Site-specific expansions for expressions whose holes are derived values:
-    # discovery detail options (14694), auction schedule (7627), technique/ability
-    # descriptions (20548/20575/20605/20606) and numeric progression states (20573).
-    for mp in LM['maps']:
-        for site in mp.get('sites', []):
-            disc = site.get('discovery') or {}
-            for o in disc.get('options', []):
-                parts = [f'耗时 {o["days"]} 日']
-                if o.get('costItemId', 0) > 0 and str(o['costItemId']) in items:
-                    parts[0] += f'；消耗 {items[str(o["costItemId"])]["name"]} ×{o["costCount"]}'
-                rewards = []
-                if o.get('rewardItemId', 0) > 0 and str(o['rewardItemId']) in items:
-                    rewards.append(f'{items[str(o["rewardItemId"])]["name"]} ×{o["rewardCount"]}')
-                if o.get('experience', 0) > 0:
-                    rewards.append(f'修为 {o["experience"]}')
-                if rewards:
-                    parts.append('收获：' + '、'.join(rewards))
-                text = '\n'.join(parts)
-                ov(HT(14694), 'action-info', text)
-                ov(HT(14694), 'msg', text)
-    for a in LM['auctions']:
-        sch = '每年' if a['intervalYears'] == 1 else f'每隔{a["intervalYears"]}年'
-        ov(HT(7627), 'action-info', f'{sch}，于{a["month"]}月1日至28日开拍')
-    ov(HT(7627), 'action-info', f'每年，于{LM["auctions"][0]["month"]}月1日至28日开拍')
-    RT = read(data / 'raw_mod/config/XianTi.RealmTechniques.json')
-    for x in RT['realms'] + RT['additional']:
-        t, ab = x['technique'], x['ability']
-        for l in range(1, 6):
-            lst = []
-            if t.get('incomingDamageReductionPercent', 0) > 0:
-                lst.append(f"受到的伤害降低{t['incomingDamageReductionPercent'] * l * 20 // 100}%")
-            if t.get('outgoingDamageBonusPercent', 0) > 0:
-                lst.append(f"高阶神通伤害提高{t['outgoingDamageBonusPercent'] * l * 20 // 100}%")
-            if t.get('recoveryBonusPercent', 0) > 0:
-                lst.append(f"高阶神通气血与仙体回复提高{t['recoveryBonusPercent'] * l * 20 // 100}%")
-            if t.get('passiveBuff', 0) > 0:
-                pe = t.get('passiveElement', -1)
-                el = '任意' if pe < 0 else '金木水火土剑'[pe] + '系'
-                who = '敌方' if t['passiveBuff'] in (1, 2, 9) else '自身'
-                lst.append(f"施展有灵气消耗的{el}神通后，{who}获得【{t['passiveName']}】×{(l + 1) // 2}（本功法最多补至{3 if t['passiveBuff'] == 15 else 32}层；同状态功法取最高值；原版神通同样生效）")
-                ov(XT(20606), 'panel', lst[-1])
-            ov(XT(20548), 'realm', f"第{l}层。主修修炼速度：{t['cultivationSpeedPerLevel'] * l}/月。装备后{'；'.join(lst)}。同类功法加成取最高值。")
-            if ab.get('flowBuff', 0) > 0:
-                ov(XT(20573), 'realm', f"按施法前{'敌方' if ab['flowBuff'] <= 2 else '自身'}【{ab['flowName']}】层数提高伤害，每层5%，最多25%；结算后叠加1层。上界神通叠层最高32层，不削减已有层数")
-            for elem in ('金', '木', '水', '火', '土'):
-                for once in (False, True):
-                    eff = []
-                    if ab.get('damage', 0) > 0:
-                        eff.append(f"造成{ab['damage'] * l * 20 // 100}点高阶伤害")
-                    if ab.get('healAmount', 0) > 0:
-                        eff.append(f"恢复{ab['healAmount'] * l * 20 // 100}点气血")
-                    if ab.get('restoreAmount', 0) > 0:
-                        eff.append(f"恢复{ab['restoreAmount'] * l * 20 // 100}点仙体")
-                    text = f"第{l}层。{'；'.join(eff)}。消耗{ab.get('auraCost', 0)}点{elem}灵气。" + ('每回合限用一次。' if once else '')
-                    ov(XT(20575), 'realm', text)
-    for el in ('任意', '金', '木', '水', '火', '土', '剑', '金木水火土剑系', '金系', '木系', '水系', '火系', '土系', '剑系'):
-        ov(XT(20605), 'panel', el)
-    # 14265 investigation progress fragment uses real investigation labels/findings.
-    MLp = read(data / 'raw_mod/StoryPacks/ImmortalMainline/mainline.json')
-    for ch in MLp.get('chapters', []):
-        for st in ch.get('steps', []):
-            inv = st.get('investigations') or []
-            if not inv:
-                continue
-            for k in range(0, len(inv) + 1):
-                rows = ['· ' + x['label'] for x in inv[k:]]
-                rows = [('✓ ' + x['label'] + '：' + x.get('finding', '')) for x in inv[:k]] + rows
-                ov(HT(14265), 'story.choice', f'\n查证进度 {k}/{len(inv)}\n' + '\n'.join(rows))
-    # 12518 loot popup from real grid event item lists.
-    for mp in LM['maps']:
-        for ev in (mp.get('grid') or {}).get('events', []):
-            if ev.get('items'):
-                loot = '、'.join(f"{items[str(i['itemId'])]['name']} ×{i['count']}" for i in ev['items'] if str(i['itemId']) in items)
-                if loot:
-                    ov(HT(12518), 'msg', '获得：' + loot + '。')
-    # 38104 gazette dispatch lines from the reviewed report table.
-    for i, rep in enumerate(pools['reports']):
-        art = ('灵界来书 · ' if i < 9 else '仙界来书 · ') + rep
-        if '｜' in art:
-            head, body = art.split('｜', 1)
-            ov(HT(38104), 'journal-body', f'217年{i % 12 + 1}月   ' + head + '\n　　' + body)
-    # 1641 created art confirmation using real recipe names and material names.
-    CRr = read(data / 'raw_mod/config/XianTi.ImmortalCrafting.json')
-    rec_items = {}
-    for group in (CRr.get('items', {}).values() if isinstance(CRr.get('items'), dict) else CRr.get('items', []),
-                  CRr.get('recipes', []), II := read(data / 'raw_mod/config/XianTi.ImmortalItems.json')['items']):
-        for x in group:
-            if isinstance(x, dict) and 'id' in x and 'name' in x:
-                rec_items[x['id']] = x['name']
-    for r in CRr.get('recipes', [])[:12]:
-        ing = '、'.join(f"{rec_items.get(i, items.get(str(i), {}).get('name', '青冥·精铁'))} ×{n}"
-                        for i, n in zip(r.get('ingredients', []) or [], r.get('counts', []) or []))
-        if not ing:
-            ing = f"{pools['item'][0]} ×3"
-        cost = int(r.get('price', 120000) or 120000)
-        ov(XT(1641), 'msg', f"创制《{r['name']}》并领悟一层？\n消耗灵石{cost:,}，以及{ing}。\n方案创制后固定，仍需自行装备、闭关修炼。")
-    # 9969 cost panel with real material lists and truncation branch
-    legacy_names = [x['name'] for x in read(m / 'config/XianTi.ImmortalLegacy.json')['items']]
-    for status in ('可进阶', '需达到真仙初期。'):
-        for k in (1, 3, 9, 12):
-            parts = [f'{legacy_names[(i * 11) % len(legacy_names)]} ×{(i % 4) + 1}' for i in range(k)]
-            full = '、'.join(parts)
-            cut = full if len(full) <= 75 else full[:75] + '…（确认时查看完整清单）'
-            ov(XT(9969), 'panel', status + '\n' + cut)
-    # 22532 forge confirmation with real furnace ingredients
-    CR = read(m / 'config/XianTi.ImmortalCrafting.json')
-    II = read(m / 'config/XianTi.ImmortalItems.json')
-    tiers = {t['id']: t['name'] for t in II['tiers']}
-    defs = {}
-    for group in (CR.get('items', {}).values() if isinstance(CR.get('items'), dict) else CR.get('items', []),
-                  CR['furnaces'], II['items']):
-        for x in group:
-            if isinstance(x, dict) and 'id' in x and 'name' in x:
-                defs[x['id']] = x['name']
-    for f in CR['furnaces']:
-        ing = '、'.join(f"{defs.get(i, items.get(str(i), {}).get('name', str(i)))}×{n}" for i, n in zip(f['ingredients'], f['counts']))
-        ov(HT(22532), 'msg', f"{f['name']} · {tiers.get(f['tier'], '天阶')}\n容量{f['capacity']}，耐久100。\n{ing}，另需{f['merit']}千灵石；耗时7日。")
-    # 24722 sect panel with real sect data
-    for sect in LM['sects']:
-        nm = next((n['name'] for n in W['nodes'] if n['id'] == sect['node']), sect['node'])
-        for rank_name in ('外门弟子', '内门弟子', '亲传弟子', '长老', '太上长老'):
-            for lvl in (1, 2, 3):
-                sal = sect['salary'] * lvl
-                ov(HT(24722), 'sect-info',
-                   f"{nm} · {rank_name}\n{sect['doctrine']}\n本宗声望 {120 + lvl}，可用贡献 {lvl * 31}，累计功绩 {lvl * 100}\n每月俸禄 {sal}灵石，待领 {sal * 2}灵石。至多补发十年；晋升前按旧职位结算。")
-    for race, sex in (('妖族', '母'), ('妖族', '公'), ('人族', '女'), ('人族', '男'), ('未知', '男')):
-        ov(HT(6462), 'npc.card', f'种族：{race}    性别：{sex}')
-    for nums in ('10  木15  水30  火20  土25', '5  木4  水3  火2  土1'):
-        ov(HT(6463), 'npc.card', '灵根：金' + nums)
-    ov(HT(7984), 'msg', '等候至yyyy年M月d日，耗时3日。')
-    grid_events = [e for m in LM['maps'] for e in (m.get('grid') or {}).get('events', [])]
-    for kind, mark in (('battle', '兽'), ('treasure', '宝'), ('rest', '憩')):
-        name = next((e['name'] for e in grid_events if e.get('kind') == kind), pools['beast'][0])
-        ov(HT(12605), 'panel', mark + '\n' + name)
-    name = next((e['name'] for e in grid_events if e.get('kind') not in ('battle', 'treasure', 'rest')), '遗落行囊')
-    ov(HT(12605), 'panel', '碑\n' + name)
-    ov(HT(19774), 'npc.card', '身份：驻地道友    标签：修士')
-    ov(HT(19789), 'npc.card', '种族：人族    性别：男')
-    ov(HT(19790), 'npc.card', '灵根：金10  木15  水30  火20  土25')
-    for tail in ('，免耗声望。', '，耗本宗声望一百。'):
-        for house in NING[:2]:
-            ov(HT(30346), 'action-info',
-               f'{house} · 长老\u3000声望 487\u3000灵蕴 80 缕\n选定目标后发兵，耗二十缕灵蕴{tail}')
-    wu = next((n for n in pools['npc'] if '无' in n), '晏无归')
-    if '无' not in wu:
-        wu = '晏无归'
-    for title in ('', '外门弟子'):
-        ov(HT(39077), 'journal-body',
-           f'217年3月   {wu}拜入凌霄剑宗' + (f'，任{title}' if title else '') + '。')
-    for line in (f'217年3月   {wu}改任凌霄剑宗长老。', f'217年3月   {wu}卸任凌霄剑宗长老。'):
-        ov(HT(39082), 'journal-body', line)
-    for key, text in ((HT(27133), '亲传弟子'), (HT(27134), '内门弟子'),
-                      (HT(27159), '外门弟子'), (HT(27160), '内门弟子')):
-        ov(key, 'panel', text)
-    # Sites where the expression parser found no template: cover their literal
-    # segments directly so attribution is explicit instead of coincidental.
-    for key, line, status in discover_sites(data):
-        if status == 'display' and not any(row[4] == key for row in c.rows):
-            for seg in sitegen.segments(line):
-                ov(key, 'panel', seg)
     meta_rows = list(c.rows)
     for path in sorted(REG.glob('*.jsonl.gz')):
         with gzip.open(path, 'rt', encoding='utf-8') as src:
             for line in src:
                 route, text = json.loads(line)
-                meta_rows.append(['regression', path.stem, route, text, ''])
+                meta_rows.append(['regression', path.stem, route, text, '', ''])
     gen = Path(os.environ.get('XJ_WORK', '.'))
+    gen.mkdir(parents=True, exist_ok=True)
+    # Reviewer-owned generator is copied verbatim under regression/ and run as-is.
+    import subprocess
+    real2 = REG / 'real2.py'
+    if real2.exists():
+        subprocess.run([sys.executable, str(real2), str(gen), str(data)], check=True,
+                       stdout=subprocess.DEVNULL)
+        r2meta = gen / 'r2-meta.jsonl'
+        r2inputs = gen / 'r2-input.jsonl'
+        r2m = [json.loads(l) for l in r2meta.open()] if r2meta.exists() else []
+        r2i = [json.loads(l) for l in r2inputs.open()] if r2inputs.exists() else []
+        for m, (route, text) in zip(r2m, r2i, strict=True):
+            meta_rows.append(['regression', 'real2:' + str(m['site']), route, text, '',
+                              m.get('note', '')])
     with (gen / 'assemble-generated.jsonl').open('w') as f:
         for fam, tag, route, text, site in c.rows:
             print(json.dumps([route, text], ensure_ascii=False), file=f)
@@ -1104,8 +933,8 @@ def build(data, qa):
         for row in meta_rows:
             print(json.dumps(row, ensure_ascii=False), file=f)
     with (gen / 'assemble-input.jsonl').open('w') as f:
-        for fam, tag, route, text, site in meta_rows:
-            print(json.dumps([route, text], ensure_ascii=False), file=f)
+        for row in meta_rows:
+            print(json.dumps([row[2], row[3]], ensure_ascii=False), file=f)
     sites = extract_sites(data, meta_rows)
     with (gen / 'assembly-sites.jsonl').open('w') as f:
         for row in sites:
@@ -1220,14 +1049,15 @@ def check(version, work):
     for entry, rendered in zip(meta, results, strict=True):
         fam, tag, route, source = entry[:4]
         status = verdict(route, source, rendered)
-        if status != 'complete':
-            if fam == 'regression' and tag in ('reviewer-2903.jsonl', 'reviewer-verified.jsonl'):
-                unknown = unknown_runs(source, rendered, corpus, vocab)
-                if unknown:
+        if status != 'complete' and len(entry) > 5 and entry[5]:
+            slot = entry[5]
+            if isinstance(slot, str) and HAN.search(slot) and slot in source and slot in rendered:
+                rest = rendered.replace(slot, '')
+                if rendered != source and HAN.search(source.replace(slot, '')) and not HAN.search(rest):
                     status = 'synthetic-input'
-                    synthetic.append((tag, route, source, unknown))
-            if status != 'synthetic-input':
-                failures.append((status, fam, tag, route, source, rendered))
+                    synthetic.append((tag, route, source, slot))
+        if status not in ('complete', 'synthetic-input'):
+            failures.append((status, fam, tag, route, source, rendered))
         counts[fam][status] += 1
         rows.append((status, fam, tag, route, source, rendered))
         if status not in ('complete', 'synthetic-input'):
@@ -1237,7 +1067,7 @@ def check(version, work):
         for status, fam, tag, route, source, rendered in rows:
             print(json.dumps([status, fam, tag, route, source, rendered], ensure_ascii=False), file=f)
     if synthetic:
-        print('synthetic-input', len(synthetic), 'regression entries whose Han runs are absent from all game data')
+        print('synthetic-input', len(synthetic), 'rows whose only remaining Han is an explicit user-name slot')
     (root / (version + '.assemble.counts.json')).write_text(
         json.dumps({k: dict(v) for k, v in counts.items()}, ensure_ascii=False, indent=2))
     total = Counter()
@@ -1254,10 +1084,17 @@ def check(version, work):
     display = [s for s in sites if s['status'] == 'display']
     cov = Counter(s.get('coverage', 'uncovered') for s in display)
     not_covered = coverage_gate(sites)
+    real2_rows = [(entry, status) for entry, status in
+                  zip(meta, [r[0] for r in rows], strict=True) if str(entry[1]).startswith('real2:')]
+    real2_raw = sum(1 for entry, _ in real2_rows for rendered in [results[meta.index(entry)]]
+                    if not isinstance(rendered, str) or HAN.search(rendered))
+    real2_leaks = sum(1 for entry, status in real2_rows if status not in ('complete', 'synthetic-input'))
+    real2_user = sum(1 for entry, status in real2_rows if status == 'synthetic-input')
+    print('real2 inputs', len(real2_rows), 'real2 leaks', real2_leaks,
+          'real2 user-slot', real2_user, 'real2 raw-han', real2_raw)
     print('assembly sites', len(sites), 'display', len(display),
           'internal', sum(1 for s in sites if s['status'] == 'internal'),
-          'covered', cov.get('covered', 0), 'partial', cov.get('partial', 0),
-          'uncovered', cov.get('uncovered', 0))
+          'covered', cov.get('covered', 0), 'uncovered', cov.get('uncovered', 0))
     for site in not_covered[:60]:
         print('NOT_COVERED', json.dumps(site, ensure_ascii=False))
     write_queues(root, version, failures)

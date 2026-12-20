@@ -40,32 +40,13 @@ XJ_DATA, UNITY_PYTHON(UnityPy), XJ_CAPTURE(캡처 및 screen-counts.tsv)도 지�
   순수 AddTextPrefix만 호출한다. 애드온은 ShowScroll의 이름을 읽을 뿐 AddText를 패치하지 않는다.
 - 회귀: `python3 -m unittest discover -s tools/audit-han -v`.
 
-- `assemble.py` + `sitegen.py` (v0.2.1 신규): 디컴파일 소스의 한자 문자열 조립식 426곳을
-  찾아 검토된 내부 키 7곳만 제외하고 **419곳 전부를 표시 의무**로 둔다(이전 키워드 '진단'
-  17곳은 사용자 표시 오류문·정상 표시식이므로 표시로 재분류; '失败' 키워드 분류 없음).
-  키워드·legacy 재고 매칭은 쓰지 않는다. `sitegen.py`가 각 표시 조립식의 식을 리터럴/홀과
-  삼항 분기로 펼치고, 게임 JSON/테이블의 실제 값 풀(수치 풀은 설정·레벨표의 실제 수치를
-  `compact()`의 万亿兆京 단위로 포맷; 1.2亿/1.5亿 같은 단위 분기 포함)을 `cover()`로 조합해
-  그 조립식에 귀속된 입력을 만든다.
-  - **covered 판정:** 그 조립식에 귀속된 생성 입력이 1건 이상 있고, 원문 줄의 모든 리터럴
-    분기(문자열 리터럴을 보간/개행에서 나눈 한자 조각)가 귀속 입력들에 모두 나타날 때만
-    covered다. 아니면 `partial`(입력은 있으나 누락 리터럴) 또는 `uncovered`(귀속 입력 0)로
-    `assembly-sites.jsonl`에 숫자 그대로 기록하고 감사는 실패한다.
-  - `XJ_WORK=<W> python3 tools/audit-han/assemble.py gen <XJ_DATA> <XJ_QA>`:
-    `assemble-generated.jsonl`·`assemble-meta.jsonl`(5번째 필드=귀속 site)·`assemble-input.jsonl`·
-    `assembly-sites.jsonl`을 만든다. 조립식별 확장 외에 기존 큐레이션 패밀리(war/gazette/
-    tasks/own/advancement/grid/other)도 함께 생성한다.
-  - 회귀 세트: `reviewer-17549.jsonl.gz`(17,549) + `reviewer-2903.jsonl.gz`(2,903) +
-    `reviewer-verified.jsonl.gz`(리뷰어가 확인한 679문구 35개 조립식, 라우트별 1,007행)을
-    `assemble-input.jsonl`에 포함한다. 패키지 DLL 러너 결과를 `*.assemble.jsonl`·
-    `*.assemble.counts.json`에 남기고 `*.counts.json`의 `assemble` 및 `total`에 합산한다.
-  - 회귀 잔여 중 게임 데이터 어디에도 없는 한자 토큰(리뷰어 가짜 인명·무효 선택지·비설정
-    사용자명)은 `synthetic-input`으로 분리하고, 실제 데이터 기반 잔여는 실패로 남긴다.
-    생성 입력·실제 회귀 잔여가 하나라도 있으면 감사 종료 코드는 1이다.
-  - 잔여 원문 조각은 `.local/kopatch-queue/xianjie-v021-untranslated.jsonl`(원문·키·소비
-    경로·문맥·패밀리)로, 용어 불일치(납품/완료 보고, 승급/진급, 장문인/장문, 主线酬谢,
-    화진교을, 제종 공수)는 `.local/kopatch-queue/xianjie-v021-repolish.jsonl`로 뽑는다.
-    감사 도구는 번역문을 직접 쓰지 않는다.
-  - 회귀: `python3 -m unittest discover -s tools/audit-han -v` (생성 입력 없는 표시
-    조립식이 uncovered/fail이 되는지, `expand_site`가 `cover()`를 실제 호출하고 실제 수치
-    단위 분기를 쓰는지 검증한다).
+- `assemble.py` + `sitegen.py` (v0.2.1): 디컴파일 한자 문자열 조립식 426곳을 찾아 검토된 내부 키 7곳만 제외하고 **419곳 전부를 표시 의무**로 둔다(키워드 '실패' 분류 없음).
+  각 표시 식은 리터럴/홀과 삼항 분기로 풀고, 홀은 대응하는 실제 설정 필드 풀에만 결박한다. 리터럴 문자열 주입, 범용 풀 대입, 입력 없는 사이트용 가짜 대표 입력은 없다. `Trail()` 구분자는 실제 코드와 같은 `'  ›  '`이며, 경매장 편지는 설정의 10개 경매 레코드(이름·일정·장소·담당 NPC·수수료*1000+`灵石`)를 짝지어 생성한다.
+  - **커버리지:** covered는 해당 사이트에 귀속된 생성 입력 ≥1건 AND 원문 줄의 모든 리터럴 분기가 귀속 입력들에 모두 출현할 때만이다. 결박 근거가 없는 복합 식·난수/연산 식·사용자 작명/가문명·리스트 조립식은 uncovered로 남긴다. `assembly-sites.jsonl`에 site/status/digest/segments/generated_inputs/missing_literals/coverage를 기록하고, uncovered가 있으면 감사는 종료 코드 1로 실패한다(수치 보고). 현재 표시 419 = covered 275 + uncovered 144, partial 0, 내부 7.
+  - `XJ_WORK=<W> XJ_DATA=<data> python3 tools/audit-han/assemble.py gen <data> <qa>`:
+    `assemble-generated.jsonl`(큐레이션 패밀리 17,480 + 사이트 귀속 확장 5,762 = 23,242)·`assemble-meta.jsonl`(5번째 필드=귀속 site, real2 행은 6번째 필드=사용자명 슬롯)·`assemble-input.jsonl`·`assembly-sites.jsonl`을 만든다. `cover()`를 실제 호출하고 수치 슬롯은 설정/레벨표 수치와 万/亿/兆/京 단위 분기(1.2亿/1.5亿 등)를 포함한다.
+  - 회귀 세트 23,509행 = `reviewer-17549.jsonl.gz`(17,549) + `reviewer-2903.jsonl.gz`(2,903) + `reviewer-17549/2903`의 리뷰어 확인 실패 `reviewer-verified.jsonl.gz`(1,007) + 리뷰어 소유 `real2.py`를 수정 없이 실행한 2,050행. 전체 입력 46,751행.
+  - **synthetic-input 면제:** 명시적 사용자명 슬롯(meta 6번째 필드) 하나만 예외다. 그 슬롯을 제거한 출력에 한자가 남지 않고 나머지 표시가 번역된 경우에만 `synthetic-input`으로 분류한다. 문장 전체 면제나 게임 데이터 어휘 기반 면제는 없다. v0.2.1 최종: complete 46,440 · mixed 31 · unchanged 271 · synthetic-input 9(전부 X:1641 천연결=사용자 작명 슬롯 9행). real2 2,050 입력 중 비-사용자명 유출 0, 사용자명 슬롯 9, raw Han 출력 9.
+  - **기존 검수 번역 보존:** 879a42a의 `DisplayPatterns.cs` 신규 수기 한국어 45개 패턴을 제거하고 기능/조회 조합만 남겼다. 578cfec 기준 DLL과 현 DLL을 46,751 입력에 각각 실행했을 때 **기준선에서 한자 없는 완료 출력이 바뀐 행은 0**이다(기존 검토 번역 보존 회귀). `ReviewedDisplay.cs`는 기존 검수 조각(카탈로그·작업배치·기본 사전)만 조합하며 새 한국어 문구를 쓰지 않고, 조각이 없으면 원문을 남겨 큐로 보낸다.
+  - 잔여 원문 조각은 `.local/kopatch-queue/xianjie-v021-untranslated.jsonl`(원문·키·소비 경로·문맥·패밀리·SHA; 현재 120건, 전부 설정 생성 실패에서 추출, 회귀 전용 합성/가짜 입력 제외), 용어 불일치는 `.local/kopatch-queue/xianjie-v021-repolish.jsonl`(71건)로 뽑는다. 감사 도구는 번역문을 직접 쓰지 않는다.
+  - 회귀: `python3 -m unittest discover -s tools/audit-han -v` (12/12): 입력 없는 표시 사이트가 uncovered/fail인지, `expand_site`가 `cover()`를 실제 호출하고 실제 수치 단위 분기를 쓰는지 검증한다.

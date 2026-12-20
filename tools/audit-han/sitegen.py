@@ -424,6 +424,34 @@ def load_pools(data):
     lvl = game / 'd_avatar.py.levelData.json'
     if lvl.exists():
         ints_of(rd(lvl), nums)
+    favor_values = set()
+    favor_path = game / 'd_AvatarAI.py.haogandu.json'
+    if favor_path.exists():
+        for row in rd(favor_path).values():
+            for n in row.get('QuJian', []):
+                if isinstance(n, int) and n >= 0:
+                    favor_values.add(n)
+    salary_values = sorted({str(s['salary']) + '灵石' for s in LM['sects'] if isinstance(s.get('salary'), int)})
+    encounter_merit = sorted({str(e['merit']) for e in LM.get('encounters', []) if isinstance(e.get('merit'), int)})
+    member_counts = set()
+    for sect in LM['sects']:
+        pop = sect.get('population', {})
+        if isinstance(pop, dict):
+            vals = [v for v in pop.values() if isinstance(v, int) and v >= 0]
+            member_counts.update(vals)
+            if vals:
+                member_counts.add(sum(vals))
+    item_qualities = set()
+    item_ids = set()
+    for item in II.get('items', []):
+        if isinstance(item, dict):
+            q = item.get('quality')
+            if isinstance(q, int) and q > 0:
+                item_qualities.add(q)
+            iid = item.get('id')
+            if isinstance(iid, int) and iid > 0:
+                item_ids.add(iid)
+
     # Keep values covering every unit branch used by the game's compact formatter.
     chosen = []
     for lo, hi in ((1, 10), (10, 1000), (1000, 10 ** 5), (10 ** 5, 10 ** 7), (10 ** 7, 10 ** 9),
@@ -435,6 +463,12 @@ def load_pools(data):
         chosen.append(forced)
     numbers = sorted(set(chosen))
     ML = rd(data / 'raw_mod/StoryPacks/ImmortalMainline/mainline.json')
+    chapter_numbers = []
+    chapter_titles = []
+    for idx, ch in enumerate(ML.get('chapters', []), 1):
+        chapter_numbers.append(str(idx))
+        title = ch.get('title', '')
+        chapter_titles.append(title.split('·')[-1] if title else '')
     step_titles = []
     for ch in ML.get('chapters', []):
         step_titles.append(ch['title'])
@@ -451,6 +485,32 @@ def load_pools(data):
                 actions.append(topic['label'])
     schedules = sorted({('每年' if a['intervalYears'] == 1 else f'每隔{a["intervalYears"]}年') +
                         f"，于{a['month']}月1日至28日开拍" for a in LM['auctions']})
+    auction_names = sorted({a['name'] for a in LM['auctions'] if a.get('name')})
+    auction_fees = sorted({str(a['fee'] * 1000) + '灵石' for a in LM['auctions'] if 'fee' in a})
+    npc_by_id = {n['id']: n['name'] for n in NP['npcs']}
+    map_by_key = {(m.get('id') or m.get('node')): m for m in LM['maps']}
+    node_name = {n['id']: n['name'] for n in Wd['nodes']}
+    def trail_of(key):
+        place = map_by_key.get(key)
+        out = []
+        while place is not None and place.get('name'):
+            out.append(place.get('name', ''))
+            parent = place.get('parent')
+            place = map_by_key.get(parent) if parent else None
+        if key in map_by_key:
+            x = map_by_key[key]
+            base = node_name.get(x.get('node'), '')
+            return '  ›  '.join([base] + out[::-1]) if base else '  ›  '.join(out[::-1])
+        return node_name.get(key, '')
+    auction_rows = []
+    for a in LM['auctions']:
+        key = next((k for k, m in map_by_key.items() if m.get('node') == a.get('node') and not m.get('parent')),
+                   a.get('node'))
+        sch = ('每年' if a['intervalYears'] == 1 else f'每隔{a["intervalYears"]}年') + \
+            f'，于{a["month"]}月1日至28日开拍'
+        auction_rows.append((a.get('name', ''), sch, trail_of(key),
+                             npc_by_id.get(a.get('host'), a.get('host', '')),
+                             str(a.get('fee', 0) * 1000) + '灵石'))
     nodes = [n['name'] for n in Wd['nodes']]
     node_paths = []
     for n in Wd['nodes']:
@@ -482,6 +542,22 @@ def load_pools(data):
     quest_desc = [q.get('description', '') for q in Wd['quests'] + NP['quests'] if q.get('description')]
     first_sects = [next((n['name'] for n in Wd['nodes'] if n['id'] == s['node']), '') for s in LM['sects'][:2]]
     war_line = [f'{first_sects[0]}进攻{first_sects[1]}，遭守军击退。'] if len(first_sects) == 2 and all(first_sects) else ['金虹剑派进攻竹山宗，遭守军击退。']
+    trails = []
+    for m in LM['maps']:
+        out = []
+        seen = set()
+        cur = m
+        while cur is not None and id(cur) not in seen:
+            seen.add(id(cur))
+            if not cur.get('parent'):
+                out.append(next((n['name'] for n in Wd['nodes'] if n['id'] == cur.get('node')), ''))
+            else:
+                out.append(cur.get('name', ''))
+            parent = cur.get('parent')
+            cur = next((x for x in LM['maps'] if (x.get('id') or x.get('node')) == parent), None) if parent else None
+        t = '  ›  '.join(x for x in out[::-1] if x)
+        if t and t not in trails:
+            trails.append(t)
     first_sect = next((n['name'] for n in Wd['nodes'] if n['id'] == LM['sects'][0]['node']), '凌霄剑宗')
     reports = []
     dec_heiti = data / 'decompiled/XianTi.HeTi/XianTi.HeTi.decompiled.cs'
@@ -491,6 +567,7 @@ def load_pools(data):
             block = txt.split('private static readonly string[] Reports')[1].split('};')[0]
             reports = re.findall(r'"([^"]+)"', block)
     pools = {
+        'trail': trails,
         'reports': reports or ['引灵台夜雨倒悬｜台下传出的叩声，竟与宁州修士所用的暗号相合。'],
         'pair': list(dict.fromkeys(pair_values)),
         'front_status': ['自主', '山门由' + first_sect + '占领', '臣服于' + first_sect],
@@ -533,18 +610,26 @@ def load_pools(data):
         'enc_help': spread([e.get('help') or e.get('name') for e in enc], 12),
         'enc_enemy': spread([e.get('enemy') for e in enc if e.get('enemy')], 12),
         'enc_aid': spread([e.get('aid') for e in enc if e.get('aid')], 12),
-        'date': ['1024年3月5日', '217年11月12日', '12年3月', '217年11月'],
+        'date': ['1024年3月5日', '217年11月12日'],
+        'favor': [str(v) for v in sorted(favor_values)] or ['0'],
+        'member_count': [str(v) for v in sorted(member_counts)] or ['1'],
+        'item_quality': [str(v) for v in sorted(item_qualities)] or ['1'],
+        'item_ids': [str(v) for v in sorted(item_ids)] or ['1'],
+        'chapter_no': chapter_numbers or ['1'],
+        'chapter_title': [t for t in chapter_titles if t] or ['名册无名'],
         'sect_titles': ['掌门', '长老', '弟子', '外门弟子', '内门弟子'],
         'sect_name': ['무명'],
         'schedule': schedules,
+        'auction_name': auction_names,
+        'auction_fee': auction_fees,
+        'auction_rows': auction_rows,
+        'salary_cur': salary_values or ['120000灵石'],
+        'encounter_merit': encounter_merit or ['1'],
         'action_label': spread(actions, 10),
         'title': spread([t for t in step_titles if t], 10),
         'role': ['掌门', '长老', '弟子', '外门弟子', '内门弟子'],
         'player_title': ['外门弟子', '内门弟子', '亲传弟子', '长老', '大长老', '掌门', '执事'],
     }
-    pools['generic'] = ['3', STAGES[1], pools['beast'][0], pools['node'][0],
-                        pools['item'][0], pools['npc'][0], pools['sect'][0],
-                        pools['map'][0], '홍길동']
     return pools
 
 
@@ -598,13 +683,45 @@ def pool_for(code, pools, line=''):
         return 'pair', pools['pair']
     if re.search(r'\b(?:hp|hpMaximum)\b', code):
         return 'num', pools['num']
+    if 'o.CostItemId' in line and 'o.RewardItemId' in line:
+        return None
+    if '领得俸禄' in line and 'ImmortalCurrency.Format' in code:
+        return 'salary_cur', pools['salary_cur']
+    if '获得千灵石' in line and re.search(r'\bnum2\b', code):
+        return 'encounter_merit', pools['encounter_merit']
+    if re.search(r'\bDate\(', code) or re.search(r'values\.NpcId', code):
+        return None
+    if re.search(r'string\.Join|\.Select\(|Investigations', code):
+        return None
     if re.search(r'\bsect\.Name\b', code):
-        return 'sect_name', pools['sect_name']
+        return None
+    if re.search(r'\bsect\.Members\.Count\b', code):
+        return 'member_count', pools['member_count']
+    if re.search(r'ImmortalRealmSectState\.Ranks\[immortalRealmSectState\.Rank\]', code):
+        return 'sect_titles', pools['sect_titles']
+    if re.search(r'ImmortalCurrency\.Format\(ImmortalCurrency\.Price\(.*Salary', code):
+        return 'cur', pools['cur']
+    if re.search(r'\bval\.Name\b', code):
+        return 'npc', pools['npc']
+    if re.search(r'\bval\.LevelStr\b', code):
+        return 'stage', pools['stage']
+    if re.search(r'\bval\.Favor\b', code):
+        return 'favor', pools['favor']
+    if re.search(r'\bitem\.Quality\b', code):
+        return 'item_quality', pools['item_quality']
+    if re.search(r'\bitem\.ItemId\b', code):
+        return 'item_ids', pools['item_ids']
+    if re.search(r'\bfirst\b', code) and 'mainlineChapterRange' in line:
+        return None
+    if re.search(r'\bnum\b', code) and 'mainlineChapterRange' in line:
+        return None
+    if re.search(r'val2\[\(object\)"title"\]|val2\["title"\]', code):
+        return 'chapter_title', pools['chapter_title']
     if re.search(r'\bsect\.(?:Capacity|Hall|Library|Garden|Elders\.Count|MonthlyMerit|IntakeMonth|Garden \* 2)', code):
         return 'num', pools['num']
     if re.search(r'PlayerEx\.GetMenPaiChengHao\(\)', code):
         return 'player_title', pools['player_title']
-    if re.search(r'PlayerEx\.GetMenPaiShengWang\(\)|immortalRealmSectState\.(?:Prestige|Earned|Rank|Contribution|SalaryCredit)', code):
+    if re.search(r'PlayerEx\.GetMenPaiShengWang\(\)|immortalRealmSectState\.(?:Prestige|Earned|Contribution|SalaryCredit)', code):
         return 'num', pools['num']
     if re.search(r'action\.(?:Label)', code) or re.search(r'\b(?:topic|s2|j)\.Label\b', code):
         return 'action_label', pools['action_label']
@@ -616,8 +733,18 @@ def pool_for(code, pools, line=''):
         return 'num', pools['num']
     if re.search(r'\b(?:days|cost|level)\b', code):
         return 'num', pools['num']
+    if re.search(r'\ba\.Name\b', code) and '.Schedule' in line:
+        return 'auction_name', pools['auction_name']
+    if re.search(r'\ba\.Schedule\b', code):
+        return 'schedule', pools['schedule']
+    if re.search(r'\bimmortalNpc\.Name\b', code):
+        return 'npc', pools['npc']
+    if re.search(r'ImmortalCurrency\.Format\(ImmortalCurrency\.Price\(a\.Fee\)\)', code):
+        return 'auction_fee', pools['auction_fee']
     if re.search(r'\b(?:text|text2|text3|text4|text5)\b', code) and '"月 " + text' in line:
         return 'war_line', pools['war_line']
+    if re.search(r'\.Trail\(|Trail\(', code):
+        return 'trail', pools['trail']
     if re.search(r'\.Location\b|Location\(|Scene\(', code):
         return 'node_path', pools['node_path']
     if re.search(r'war\.Houses\[.*\]\.Name', code):
@@ -680,14 +807,12 @@ def pool_for(code, pools, line=''):
         return 'sect', pools['sect']
     if re.search(r'\btext2\b', code) and '战力' in line:
         return 'front_status', pools['front_status']
-    if re.search(r'text\d*\s*=.*text\d*\s*\+|text\d*\s*\+=', line) and re.fullmatch(r'\s*text\d*\s*', code):
-        return 'empty_prefix', ['']
     if re.search(r'\bfirst\b', code):
         return 'num', pools['num']
     if re.search(r'\.Value\b|\bvalue\b', code) and ('人，现有' in line or '清点' in line):
         return 'num', pools['num']
     if re.search(r'ToString\("yyyy', code):
-        return 'date', ['1024年3月5日', '217年11月12日', '12年3月', '217年11月']
+        return 'date', pools['date']
     if re.search(r'\btext\b', code) and '（损耗' in line:
         return 'pair', pools['pair']
     if re.search(r'AvatarBase\)\w+\)\.name|Clean\(.*\.name\)', code):
@@ -713,8 +838,12 @@ def pool_for(code, pools, line=''):
     for pat, spec in RULES:
         if re.search(pat, code):
             kind, key = spec
-            return ('lit', key) if kind == 'lit' else (key, pools[key])
-    return 'generic', pools['generic']
+            if kind == 'lit':
+                return ('lit', key)
+            if key in pools:
+                return (key, pools[key])
+            return None
+    return None
 
 
 def site_templates(line, pools):
@@ -729,9 +858,16 @@ def site_templates(line, pools):
             if not any(k == 'L' and HAN.search(v) for k, v in seq):
                 continue
             hole_specs = []
+            unbound = False
             for i, (kind, value) in enumerate(seq):
                 if kind == 'H':
-                    hole_specs.append((i, pool_for(value, pools, line)))
+                    spec = pool_for(value, pools, line)
+                    if spec is None:
+                        unbound = True
+                        break
+                    hole_specs.append((i, spec))
+            if unbound:
+                continue
             out.append((region, ai, seq, hole_specs))
     return out
 
@@ -743,6 +879,20 @@ def expand_site(line, pools, limit=8):
         if not holes:
             text = ''.join(v for k, v in seq if k == 'L')
             rows.append((text, region, ai))
+            continue
+        if any(spec[0] == 'auction_name' for _, spec in holes) and \
+                {'schedule', 'trail', 'npc', 'auction_fee'}.issubset({spec[0] for _, spec in holes}):
+            for record in pools.get('auction_rows', []):
+                mapping = dict(zip(('auction_name', 'schedule', 'trail', 'npc', 'auction_fee'), record))
+                pieces = []
+                hi = 0
+                for kind, value in seq:
+                    if kind == 'L':
+                        pieces.append(value)
+                    else:
+                        pieces.append(mapping[holes[hi][1][0]])
+                        hi += 1
+                rows.append((''.join(pieces), region, ai))
             continue
         slots = {str(idx): vals for idx, (_, (_, vals)) in enumerate(holes)}
         for combo in cover(slots, limit=limit):
@@ -758,6 +908,8 @@ def expand_site(line, pools, limit=8):
             if text.strip().endswith(('、', '，', '；', '：', '·')):
                 continue
             if '，，' in text or '、、' in text or '每隔每隔' in text:
+                continue
+            if '臣服于' in text and text.endswith('占领'):
                 continue
             if re.search(r'耗二十缕灵蕴[0-9]', text):
                 continue

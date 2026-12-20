@@ -1,0 +1,420 @@
+site	basis	rows	fail	hole_kinds	routes	source_line
+XianTi.decompiled.cs:1227	auto	21	0	num	panel	return "十品以上材料不足：需要灵韵" + recipe.MaterialUnits * 32;
+XianTi.decompiled.cs:1297	auto	2	0	user	msg	message = "已创制并领悟《" + recipe.Name + "》，可在功法／神通界面装备，闭关修炼至五层。";
+XianTi.decompiled.cs:1546	auto+manual	6	0	elem	panel	Button(transform, "五行：" + "金木水火土"[_draft.Element], new Vector2(-300f, 60f), new Vector2(410f, 45f), delegate
+XianTi.decompiled.cs:1551	auto	28	0	stage	panel	Button(transform, "创制品阶：" + PostHuaShenRealmApi.GetStageDisplayName(10 + _draft.Tier * 3), new Vector2(-300f, 0f), new Vector2(410f, 45f), delegate
+XianTi.decompiled.cs:1560	auto	1	0	effect	panel	Button(transform, "主词条：" + CreatedArtRecipe.EffectName(_draft.Technique, _draft.Primary), new Vector2(-300f, -65f), new Vector2(410f, 45f), delegate
+XianTi.decompiled.cs:1564	auto	1	0	effect	panel	Button(transform, "辅词条：" + CreatedArtRecipe.EffectName(_draft.Technique, _draft.Secondary), new Vector2(-300f, -125f), new Vector2(410f, 45f), delegate
+XianTi.decompiled.cs:1568	auto	2	0	effect	panel	((Selectable)Button(transform, "第三词条：" + ((_draft.Tier < 2) ? "太乙解锁" : CreatedArtRecipe.EffectName(_draft.Technique, _draft.Tertiary)), new Vector2(-300f, -185f), new Vector2(410f, 45f), delegate
+XianTi.decompiled.cs:1574	auto	21	0	n0,num,num	panel	Label(transform, "Cost", "灵石：" + _draft.MoneyCost.ToString("N0") + "\n十品以上妖兽材料：灵韵" + _draft.MaterialUnits * 32 + "\n当前典籍：" + CreatedArtApi.State(_player).Arts.Count + " / 32", new Vector2(250f, -145f), new Vector2(510f, 110f), 21);
+XianTi.decompiled.cs:1641	manual-ov-only	12	12	user,n0,generic	msg	NativeConfirmation.Show("创制《" + recipe.Name + "》并领悟一层？\n消耗灵石" + recipe.MoneyCost.ToString("N0") + "，以及" + text2 + "。\n方案创制后固定，仍需自行装备、闭关修炼。", (UnityAction)delegate
+XianTi.decompiled.cs:1686	auto	21	0	num	panel	Label(_body.transform, "LibraryTitle", "我的典籍 · " + arts.Count + " / 32", new Vector2(-300f, 245f), new Vector2(430f, 45f), 25);
+XianTi.decompiled.cs:1690	auto	4	0	user,user	panel	Button(_body.transform, (art.Technique ? "功法 · " : "神通 · ") + art.Name, new Vector2(-300f, (float)(170 - i * 68)), new Vector2(440f, 54f), delegate
+XianTi.decompiled.cs:1996	auto	9	0	generic,generic	panel	return "初成\n" + str + "\n\n圆满\n" + val["descr"].Str;
+XianTi.decompiled.cs:2007	auto	1	0		registered-display	private const string PillDescription = "修为+1亿（仅化神后期修为圆满后可服用）";
+XianTi.decompiled.cs:2072	auto	1	0		registered-display	val.SetField("desc", "修为+1亿（仅化神后期修为圆满后可服用）");
+XianTi.decompiled.cs:2127	auto	1	0		registered-display	value.desc = "修为+1亿（仅化神后期修为圆满后可服用）";
+XianTi.decompiled.cs:2545	auto	1	0		registered-display	val.AddField("desc", "修为+1亿（仅化神后期修为圆满后可服用）");
+XianTi.decompiled.cs:2612	auto	1	0		registered-display	desc = "修为+1亿（仅化神后期修为圆满后可服用）",
+XianTi.decompiled.cs:5774	auto	1	1	empty_prefix	panel	string text2 = "对" + text + "的感悟";
+XianTi.decompiled.cs:5776	auto+manual	10	9	date,generic,empty_prefix	finished,panel	string text3 = "在" + player.worldTimeMag.getNowTime().ToString("yyyy年M月d日") + "你与" + npcName + "论道时，对" + text + "产生了感悟";
+XianTi.decompiled.cs:5991	bare-segments-only	1	0	error	panel	message = "飞升剧情启动失败：" + ex.Message;
+XianTi.decompiled.cs:6682	auto	28	0	stage	msg	inst2.Pop("需达到" + PostHuaShenRealmApi.GetStageDisplayName(num) + "。", (PopTipIconType)0);
+XianTi.decompiled.cs:6714	auto	28	0	stage	msg	message = "需达到" + PostHuaShenRealmApi.GetStageDisplayName(recipe.MinimumStage) + "方可炼制。";
+XianTi.decompiled.cs:6738	auto	2	0	user	msg	message = "炼制完成，获得《" + recipe.Name + "》。";
+XianTi.decompiled.cs:7565	auto	28	0	generic,stage	registered-display	val3.SetField("desc2", item2.Description + "\n需要境界：" + PostHuaShenRealmApi.GetStageDisplayName(item2.MinimumStage) + "。");
+XianTi.decompiled.cs:7635	auto	9	0	generic	registered-display	val3.SetField("desc", instance._ItemJsonData[item2.Template.ToString()]["desc"].Str + "\n仙界淬炼至六品药力／材料能量，保留原有属性。");
+XianTi.decompiled.cs:7751	auto	52	0	xfmt	msg	"cultivation" => "修为 +" + XianTiApi.Format(d.Amount) + "；需自行突破，不增加丹毒。",
+XianTi.decompiled.cs:7752	auto	52	0	xfmt,xfmt	msg	"restore" => "非战斗时恢复 " + XianTiApi.Format(d.HealthRestore) + " 点气血、" + XianTiApi.Format(FixedBodyRestore(d)) + " 点仙体；不增加上限或丹毒。",
+XianTi.decompiled.cs:7753	auto	21	0	num	msg	"detox" => "清除 " + d.Amount + " 点丹毒。",
+XianTi.decompiled.cs:7754	auto	52	0	xfmt	msg	"weapon" => "无需灵气，造成 " + XianTiApi.Format(d.Amount) + " 点仙伤，每回合一次。",
+XianTi.decompiled.cs:7755	auto	21	0	num	msg	"armor" => "受到的伤害降低 " + d.Amount + "%；另保留重元甲的护身法诀。",
+XianTi.decompiled.cs:7759	auto	21	0	num	msg	_ => "仙术伤害 +" + d.Amount + "%；另保留定神珠的凝神法诀。同类取最高值。",
+XianTi.decompiled.cs:7793	auto	28	0	stage	msg	text = "需达到" + PostHuaShenRealmApi.GetStageDisplayName(immortalItemDefinition.MinimumStage) + "方可使用。";
+XianTi.decompiled.cs:7845	auto	9	0	generic,generic	msg	inst.Pop("服用" + immortalItemDefinition.Name + "：" + EffectText(immortalItemDefinition), (PopTipIconType)0);
+XianTi.decompiled.cs:7951	auto	3	0		msg	return TierName(d.Tier) + (new string[4] { "", "下品", "中品", "上品" })[d.Grade];
+XianTi.decompiled.cs:8161	auto	9	9	tiers,generic	panel	__result = ImmortalItemApi.TierName(num2) + val.GetPinJieName() + "品";
+XianTi.decompiled.cs:8175	auto	3	0		panel	__result = ImmortalItemApi.TierName(num) + (new string[4] { "", "下品", "中品", "上品" })[Math.Max(1, Math.Min(3, __instance.PinJie))];
+XianTi.decompiled.cs:8576	auto	3	0		panel	return ImmortalItemApi.TierName(d.Tier) + (new string[4] { "", "下品", "中品", "上品" })[d.Grade];
+XianTi.decompiled.cs:8849	auto	31	0	stage	msg	string text = ((player == null || ((AvatarBase)player).HP <= 0) ? "当前无法使用此物。" : ((PostHuaShenRealmApi.GetStage(player) < immortalLegacyItem.MinimumStage) ? ("需达到" + PostHuaShenRealmApi.GetStageDisplayName(immortalLegacyItem.MinimumStage) + "。") : ((immortalLegacyItem.Type == 5 && ((Object)(object)Ro
+XianTi.decompiled.cs:8990	auto	9	0	generic,generic	msg	inst.Pop("服用" + d.Name + "：" + d.Description, (PopTipIconType)0);
+XianTi.decompiled.cs:9497	auto	21	0	req,num	msg	message = "缺少" + UpperBeastMaterials.Requirement(immortalRealm) + " ×" + quantity + "份。";
+XianTi.decompiled.cs:9528	auto	21	0	num,num,rank	msg	message = _ItemJsonData.DataDict[item.itemId].name + " ×" + quantity + " 已提升至" + RankName((!immortalRealm) ? 1 : 2) + "。";
+XianTi.decompiled.cs:9695	auto	2	0		panel	Button((Transform)(object)val2, (i == 0) ? "法宝" : "丹药", new Vector2((float)(-410 + i * 190), 250f), new Vector2(170f, 46f), delegate
+XianTi.decompiled.cs:9919	auto	21	0	num,num,num,num	panel	_pageText.text = _page + 1 + " / " + Math.Max(1, (_rows.Count + 11) / 12) + " 页 · " + _rows.Count + "组";
+XianTi.decompiled.cs:9920	auto	18	0	rank,generic,rank,generic	panel	_materials.text = "目标：" + NativeRealmAdvancement.RankName(_target) + "\u3000筛选：" + (_onlyReady ? "可进阶" : "全部") + "\n" + MaterialSummary();
+XianTi.decompiled.cs:9954	auto	2	0		panel	Label(_details.transform, "Empty", "背包中没有可进阶的原版" + ((_tab == 1) ? "丹药" : "法宝") + "。", Vector2.zero, new Vector2(350f, 110f), 22);
+XianTi.decompiled.cs:9965	auto	9	0	generic	msg	EffectScroll(text + "\n触发条件、消耗与特殊机制保持原值");
+XianTi.decompiled.cs:9967	auto	21	0	req,num	msg	string cost = ((dictionary == null) ? (UpperBeastMaterials.Requirement(target == 2) + " ×" + _quantity + "份") : string.Join("、", dictionary.Select((KeyValuePair<int, int> v) => _ItemJsonData.DataDict[v.Key].name + " ×" + v.Value)));
+XianTi.decompiled.cs:9969	manual-ov-only	6	0	generic,num	panel	Label(_details.transform, "Cost", text2 + "\n" + ((cost.Length > 75) ? (cost.Substring(0, 75) + "…（确认时查看完整清单）") : cost), new Vector2(0f, -89f), new Vector2(350f, 70f), 16);
+XianTi.decompiled.cs:9970	auto	21	0	num,num	panel	Label(_details.transform, "Quantity", "进阶数量：" + _quantity + " / 背包 " + selected.itemCount, new Vector2(0f, -140f), new Vector2(350f, 28f), 18);
+XianTi.decompiled.cs:10000	auto	21	0	generic,num,rank,num	msg	string text3 = "将「" + row.name + "」×" + quantity + " 提升为" + NativeRealmAdvancement.RankName(target) + "，消耗" + cost + "？";
+XianTi.decompiled.cs:10107	auto	21	0	num,num	msg	return "可用灵韵：灵阶 " + num + "（每件2）\u3000仙阶 " + num2 + "（每件32）；优先消耗低品材料";
+XianTi.decompiled.cs:10133	auto	21	0	grades9,num,num	panel	list.Add(UpperBeastMaterials.GradeName(j) + "材料：" + num + "份，每份灵韵" + UpperBeastMaterials.Essence(j));
+XianTi.decompiled.cs:10861	auto	28	0	stage	msg	USelectBox.Show("修为已经圆满，是否突破至" + stageDisplayName + "？\n突破仅消耗本阶所需修为，溢出修为将继续保留。", (UnityAction)delegate
+XianTi.decompiled.cs:11107	auto	21	0	buff_name,num,num,num,num	panel	lines.Add((_BuffJsonData.DataDict.TryGetValue(val["value1"][i].I, out var value3) ? value3.name : "战斗状态") + "：" + val["value2"][i].I + " → " + val2["value2"][i].I + "层");
+XianTi.decompiled.cs:11113	auto	9	8	generic	panel	lines.Add("丹毒：原值的" + NativeRealmAdvancement.ToxicityPercent(to) + "%");
+XianTi.decompiled.cs:11117	auto	3	0	rank	panel	lines.Add("耐药：" + NativeRealmAdvancement.RankName(to) + "独立计次，同种同阶共用，次数上限沿用原丹药");
+XianTi.decompiled.cs:11160	auto	21	0	num,num	panel	lines.Add("法宝伤害：" + (long)num3 * (long)NativeItemEffectScaling.GearMultiplier(from) + " → " + (long)num3 * (long)NativeItemEffectScaling.GearMultiplier(to));
+XianTi.decompiled.cs:11271	auto	21	0	generic,num	panel	__result = "原阶效果：" + __result + "\n本品进阶：\n" + NativeAdvancementPreview.Describe(__instance.Id, __instance.Seid, 0, valueOrDefault);
+XianTi.decompiled.cs:11296	auto	21	0	generic,num	panel	__result = "原阶效果：" + __result + "\n本品进阶：\n" + NativeAdvancementPreview.Describe(((BaseItem)__instance).Id, ((BaseItem)__instance).Seid, 0, valueOrDefault);
+XianTi.decompiled.cs:13822	auto	9	8	generic,generic	panel	__instance.SetTuPo(icon, months / 12 + "年" + months % 12 + "月");
+XianTi.decompiled.cs:13905	auto	9	8	generic,generic	panel	__instance.RightTitle.text = ToolsEx.RemoveNumber(tmpSkill.skill_Name) + " · 第" + tmpSkill.Skill_Lv + "层";
+XianTi.decompiled.cs:13946	auto	84	0	num,num,num,num,num,num,num,num	panel	text.text = ((i == 0) ? "当前" : "下一层") + " · 第" + num2 + "层" + ((num2 > NativeTechniqueLevels.PlayerLimit()) ? "（境界未解锁）" : "") + "\n" + dictionary[num2].skill_Desc;
+XianTi.decompiled.cs:15261	auto+manual	69	0		panel	string text = ((requiredExperience <= 0 || state.Experience < requiredExperience) ? string.Empty : ((state.Stage == 0) ? " · 待渡飞升天劫" : ((RealmAdvancementApi.Blocker(avatar, state.Stage + 1) == null) ? " · 可突破" : " · 待完成破境任务")));
+XianTi.decompiled.cs:15492	auto	9	9	generic	msg	return ((decimal)value / 100000000m).ToString("0.##", CultureInfo.InvariantCulture) + "亿";
+XianTi.decompiled.cs:15496	auto	9	9	generic	msg	return ((decimal)value / 10000m).ToString("0.##", CultureInfo.InvariantCulture) + "万";
+XianTi.decompiled.cs:15512	auto	28	0	stage	msg	string text = "境界突破：" + StageNames[ClampStage(stage)];
+XianTi.decompiled.cs:17460	auto	21	0	num,num,num	msg	return "阴婴 " + Yin + " / 10\u3000\u3000阳婴 " + Yang + " / 10\u3000\u3000步数 " + Turns + " / 12";
+XianTi.decompiled.cs:17464	auto	21	0	num,num,num	msg	return "仙元 " + Essence + " / 12\u3000\u3000浊气 " + Impurity + "\u3000\u3000步数 " + Turns + " / 14";
+XianTi.decompiled.cs:17468	auto	21	0	num,num	msg	return "已归元 " + Stars.Count((bool v) => v) + " / 9\u3000\u3000步数 " + Turns + " / 24";
+XianTi.decompiled.cs:17472	auto	21	0	num,num	msg	return "成功凝炼 " + Progress + " / 4\u3000\u3000失手 " + Mistakes + " / 3";
+XianTi.decompiled.cs:17476	auto	21	0	num	msg	return "脉序：一→二→三→六→五→四→七→八→九\u3000\u3000已通 " + Progress + " / 9";
+XianTi.decompiled.cs:17480	auto	42	0	num,num,num,num,num,num,num,num	msg	return "道则 " + (Progress + 1) + " / 6：" + Elements[Progress % 5] + ((Progress % 2 == 0) ? "生何行？" : "克何行？") + "\u3000失配 " + Mistakes + " / 3";
+XianTi.decompiled.cs:17482	auto	21	0	num,num,num,num,num,num,num,num	msg	return "下一道：" + Elements[Expected()] + "\u3000\u3000已接引 " + Progress + " / " + ((Realm == 0) ? 5 : 7) + "\u3000\u3000误引 " + Mistakes + " / 3";
+XianTi.decompiled.cs:17850	auto	3	0		panel	obj = new string[3] { "引阴 +2", "导阳 +2", "两婴交融" };
+XianTi.decompiled.cs:17944	auto	84	0	num,num,num,num,num,num,num,num	panel	((Component)_cells[i]).GetComponentInChildren<Text>().text = i + 1 + " · " + ((!Puzzle.Stars[i]) ? ((Puzzle.Realm == 8) ? "浊" : "暗") : ((Puzzle.Realm == 8) ? "清" : "明"));
+XianTi.decompiled.cs:18125	auto	2	0		panel	text.text = "仙界 · 大境界突破小游戏：" + (RealmBreakthroughMiniGame.Enabled ? "开启  ✓" : "关闭");
+XianTi.decompiled.cs:19334	auto	28	0	stage	msg	message = "需达到" + PostHuaShenRealmApi.GetStageDisplayName(item.RequiredStage) + "。";
+XianTi.decompiled.cs:19362	auto	13	0	item	msg	message = (flag ? ("领悟《" + item.Name + "》，可在功法/神通界面装备。") : "领悟失败，请稍后重试。");
+XianTi.decompiled.cs:19568	auto	28	0	generic,stage,generic,stage	registered-display	val2.SetField("desc2", (flag ? definition.TechniqueDescription : definition.AbilityDescription) + "\n需要境界：" + PostHuaShenRealmApi.GetStageDisplayName(definition.RequiredStage));
+XianTi.decompiled.cs:19598	auto	21	0	num	msg	inst.Pop("需达到" + PostHuaShenRealmApi.GetStageDisplayName(RealmTechniqueBooks.Minimum(__instance.itemID)) + "才能研读此书。", (PopTipIconType)0);
+XianTi.decompiled.cs:19670	auto	16	0	tiers,tiers	panel	return ImmortalItemApi.TierName(num) + ((value % 2 == 0) ? "上品" : "下品");
+XianTi.decompiled.cs:20534	auto	21	0	num	panel	list.Add("受到的伤害降低" + LevelValue(d.IncomingDamageReductionPercent, level) + "%");
+XianTi.decompiled.cs:20538	auto	21	0	num	panel	list.Add("高阶神通伤害提高" + LevelValue(d.OutgoingDamageBonusPercent, level) + "%");
+XianTi.decompiled.cs:20542	auto	21	0	num	panel	list.Add("高阶神通气血与仙体回复提高" + LevelValue(d.RecoveryBonusPercent, level) + "%");
+XianTi.decompiled.cs:20548	manual-ov-only	160	0	num,num,generic	realm	string text = "第" + level + "层。主修修炼速度：" + d.CultivationSpeedPerLevel * level + "/月。装备后" + string.Join("；", list) + "。同类功法加成取最高值。";
+XianTi.decompiled.cs:20561	auto	21	0	num	panel	list.Add("造成" + XianTiApi.Format(LevelValue(d.AbilityDamage, level)) + "点高阶伤害");
+XianTi.decompiled.cs:20565	auto	21	0	num	panel	list.Add("恢复" + XianTiApi.Format(LevelValue(d.AbilityHealAmount, level)) + "点气血");
+XianTi.decompiled.cs:20569	auto	21	0	num	panel	list.Add("恢复" + XianTiApi.Format(LevelValue(d.AbilityRestoreAmount, level)) + "点仙体");
+XianTi.decompiled.cs:20573	auto+manual	5	5	flow_name,flow_name	realm	list.Add("按施法前" + ((d.FlowBuff <= 2) ? "敌方" : "自身") + "【" + d.FlowName + "】层数提高伤害，每层5%，最多25%；结算后叠加1层。上界神通叠层最高32层，不削减已有层数");
+XianTi.decompiled.cs:20575	manual-ov-only	1405	0	num,generic,num,elem,num,generic,num,elem	realm	string text = "第" + level + "层。" + string.Join("；", list) + "。消耗" + d.AbilityCost + "点" + (new string[5] { "金", "木", "水", "火", "土" })[d.AbilityElement] + "灵气。" + (d.OncePerTurn ? "每回合限用一次。" : "");
+XianTi.decompiled.cs:20605	auto+manual	14	0	generic	panel	string text = ((d.PassiveElement < 0) ? "任意" : ("金木水火土剑"[d.PassiveElement] + "系"));
+XianTi.decompiled.cs:20606	manual-ov-only	33	0	generic,flow_name,num,num,generic,flow_name,num,num	panel	return "施展有灵气消耗的" + text + "神通后，" + (EnemyPassive(d.PassiveBuff) ? "敌方" : "自身") + "获得【" + d.PassiveName + "】×" + FlowStacks(level) + "（本功法最多补至" + PassiveCap(d.PassiveBuff) + "层；同状态功法取最高值；原版神通同样生效）";
+XianTi.decompiled.cs:20915	auto	22	0	pair,compact	task	return text + "（损耗" + Compact(maximum - current) + "）";
+XianTi.decompiled.cs:21976	auto	28	0	generic,stage	registered-display	val2.SetField("desc2", item.Description + "\n需要境界：" + PostHuaShenRealmApi.GetStageDisplayName(item.MinimumStage) + "。");
+XianTi.decompiled.cs:23169	bare-segments-only	1	0	error	panel	TryPop("跳过渡劫失败：" + ex.Message);
+XianTi.decompiled.cs:23240	auto+manual	193	0	pair,num,num	msg,panel	return "仙体 " + xianTiPair + "\n气血 " + hp + "/" + hpMaximum;
+XianTi.decompiled.cs:24123	auto	21	0	grades9,num	registered-display	val.SetField("desc", "从上界妖兽身上取得的" + GradeName(grade) + "材料，保留原材的阴阳与五维属性。\n灵韵：" + Essence(grade) + "。用于洞府进阶台；不投入普通丹炉或炼器台。\n灵阶需七品以上材料、灵韵2；仙阶需十品以上材料、灵韵32。可混用，优先消耗低品；超出所需的灵韵不返还。");
+XianTi.decompiled.cs:26096	auto	1	0		panel	____tiaoJian.text += "\n<color=#ffb143>【境界要求】</color>炼虚及以上";
+XianTi.HeTi.decompiled.cs:179	auto	2	0		msg	_xianLing = RealmAbilityUiFactory.Create(((Transform)val).parent, "XianTi_Battle_XianLing", val.anchorMin, val.anchorMax, val.pivot, val.anchoredPosition + new Vector2(184f, -14f), new Vector2(90f, 110f), 82f, "灵", "仙灵力", font, new UnityAction(ConvertXianLing));
+XianTi.HeTi.decompiled.cs:184	auto	2	0		msg	_rebirth = RealmAbilityUiFactory.Create(((Transform)val).parent, "XianTi_Battle_Rebirth", val.anchorMin, val.anchorMax, val.pivot, val.anchoredPosition + new Vector2(276f, -14f), new Vector2(90f, 110f), 82f, "轮", "轮回法则", font, new UnityAction(Rebirth));
+XianTi.HeTi.decompiled.cs:189	auto	2	0		msg	_chaosLaw = RealmAbilityUiFactory.Create(((Transform)val).parent, "XianTi_Battle_ChaosLaw", val.anchorMin, val.anchorMax, val.pivot, val.anchoredPosition + new Vector2(368f, -14f), new Vector2(90f, 110f), 82f, "混", "混沌法则", font, new UnityAction(InvokeChaosLaw));
+XianTi.HeTi.decompiled.cs:247	auto	9	0	generic	msg	ShowTip(abilityName + "只能在自己的普通行动阶段使用。");
+XianTi.HeTi.decompiled.cs:365	auto	9	8	generic	msg	message = "消耗1点仙灵力：金木水火土灵气各增加" + GetAuraPerElement(player) + "点。";
+XianTi.HeTi.decompiled.cs:531	auto	21	0	grades,num	story.choice	internal string Label => Grades[Quality - 1] + "灵脉 · " + Level + "级";
+XianTi.HeTi.decompiled.cs:544	auto	9	9	generic,generic	msg	return Label + "（人界同等设施的" + ((decimal)(basis * Percent) / 100m).ToString("0.##") + "倍）";
+XianTi.HeTi.decompiled.cs:591	auto	9	8	cave,generic,generic,generic	msg	string text = cave.Name + "\n" + current.Summary(basis) + "\n升至" + next.Summary(basis) + "\n消耗" + price + "灵石，是否继续？";
+XianTi.HeTi.decompiled.cs:605	auto	9	8	generic	msg	UIPopTip.Inst.Pop("灵石不足，还差" + (price - ((AvatarBase)owner).money) + "灵石。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:610	auto	9	9	cave,generic	msg	UIPopTip.Inst.Pop(cave.Name + "已升至" + next.Label, (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:835	auto	21	0	item,num,num,generic	panel	_description.text = value.name + "（九品）\n气血上限 +" + num + "\u3000修炼速度 +" + value.EXP + "%\n" + text;
+XianTi.HeTi.decompiled.cs:864	bare-segments-only	2	1	sect,empty_prefix,empty_prefix	panel	_description.text = value.Name + "\n破境属性：" + text + "\n领域：" + text2;
+XianTi.HeTi.decompiled.cs:1546	auto	22	0	num	panel	_statusText.text = ((level <= 0) ? "已恢复真实境界判定。重新进入剧情后生效。" : ("已将剧情判定境界设为" + EpochCultivationConcealmentSystem.GetNativeLevelDisplayName(level) + "。真实修为、属性与战斗能力没有改变；重新进入剧情后生效。"));
+XianTi.HeTi.decompiled.cs:1556	auto	3	0	lit	panel	_currentText.text = "剧情判定境界：" + EpochCultivationConcealmentSystem.GetSelectedDisplayName(player);
+XianTi.HeTi.decompiled.cs:1557	auto	28	0	stage	panel	_actualText.text = "真实境界：" + PostHuaShenRealmApi.GetDisplayName(player) + "（不会被修改）";
+XianTi.HeTi.decompiled.cs:2037	bare-segments-only	1	0	error	panel	message = "复活NPC失败：" + ex.Message;
+XianTi.HeTi.decompiled.cs:2120	bare-segments-only	1	0	error	panel	report("纪元重建失败，重新载入刚才的检查点即可恢复：" + error);
+XianTi.HeTi.decompiled.cs:2153	bare-segments-only	1	0	error	panel	report("纪元NPC世界重建失败，请读取操作前检查点：" + ex.Message);
+XianTi.HeTi.decompiled.cs:2181	bare-segments-only	1	0	error	panel	report("纪元NPC世界重建失败，请读取操作前检查点：" + ex2.Message);
+XianTi.HeTi.decompiled.cs:2610	auto	21	0	num	msg	message = "NPC " + npcId + " 当前仍然存活，无需复活。";
+XianTi.HeTi.decompiled.cs:2642	auto	21	0	num	msg	message = "敕令已生效：NPC " + npcId + " 已按死亡前的属性、背包、外观与所在区域复活，并延长200年寿元。";
+XianTi.HeTi.decompiled.cs:2659	auto	21	0	num	msg	message = "找不到重要NPC绑定ID " + bindingId + " 的原版模板。";
+XianTi.HeTi.decompiled.cs:2678	auto	21	0	num,num	msg	message = "敕令已生效：重要NPC已复活。新运行时NPC ID为 " + num + "，绑定ID为 " + bindingId + "。";
+XianTi.HeTi.decompiled.cs:2679	auto	1	0		panel	message += "复活后寿元已延长200年。";
+XianTi.HeTi.decompiled.cs:2707	auto	21	0	num	msg	message = "敕令已生效：原版固定NPC " + npcId + " 已按基础模板复活，并延长200年寿元。";
+XianTi.HeTi.decompiled.cs:3559	auto	21	0	num,num,num	panel	report("纪元NPC重建进度：" + (i + 1) + "/" + plan.Count);
+XianTi.HeTi.decompiled.cs:4149	auto	2	0		msg	_ability = RealmAbilityUiFactory.Create(((Transform)val).parent, "XianTi_Battle_FaTianXiangDi", val.anchorMin, val.anchorMax, val.pivot, val.anchoredPosition + new Vector2(92f, -14f), new Vector2(90f, 110f), 82f, "相", "法天象地", font, new UnityAction(Activate));
+XianTi.HeTi.decompiled.cs:4499	auto	9	8	generic,generic	msg	message = "法天象地已激活：本回合所有技能伤害×" + GetSkillDamageMultiplier(player) + "，受到伤害降低" + GetDamageReductionPercent(player) + "%！";
+XianTi.HeTi.decompiled.cs:5374	auto	21	0	beast,num,points,num	msg	HighRealmBeastDungeonController.ShowTip("击败 " + active.Name + "，获得 " + active.Points + HighRealmBeastConfig.PointsName + "。当前积分：" + num + "。");
+XianTi.HeTi.decompiled.cs:5654	auto	9	0	generic	panel	_description.text = HighRealmBeastConfig.DungeonDescription + "\n挑战胜利可获得积分；妖兽离开战斗即清理，不会写入存档。";
+XianTi.HeTi.decompiled.cs:5850	auto	21	0	num,num,num,num	panel	_shopPageText.text = _shopPage + 1 + " / " + num2 + "\u3000共 " + list.Count + " 项";
+XianTi.HeTi.decompiled.cs:5885	auto	21	5	item_category,num,num	msg	CreateText(val.transform, "Meta", item.Category + "\u3000品质 " + item.Quality + "\u3000物品ID " + item.ItemId, 14, (FontStyle)0, new Vector2(-124f, -20f), new Vector2(270f, 30f), Ivory, (TextAnchor)3);
+XianTi.HeTi.decompiled.cs:5886	auto	21	0	num	msg	CreateButton(val.transform, "Exchange", item.Price + " 积分", new Vector2(186f, 0f), new Vector2(122f, 50f), 17, (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:5902	auto	1	0	points	msg	ShowTip(HighRealmBeastConfig.PointsName + "不足。");
+XianTi.HeTi.decompiled.cs:5908	auto	21	0	item,num,points	msg	ShowTip("兑换成功：" + item.Name + " ×1，消耗 " + item.Price + HighRealmBeastConfig.PointsName + "。");
+XianTi.HeTi.decompiled.cs:5933	auto	21	0	num	msg	Pop("原版妖兽模板 " + beast.TemplateNpcId + " 不存在，请检查副本 JSON。");
+XianTi.HeTi.decompiled.cs:5977	auto	9	9	generic	msg	return ((double)value / 100000000.0).ToString("0.##", CultureInfo.InvariantCulture) + "亿";
+XianTi.HeTi.decompiled.cs:6446	auto	2	0	user	panel	"境界：" + data.LevelStr,
+XianTi.HeTi.decompiled.cs:6447	auto	9	0	generic	panel	"气血：" + data.HP
+XianTi.HeTi.decompiled.cs:6454	auto	9	0	generic,generic	panel	list.Add("遁速：" + ImmortalNpcInformation.Number(data.DunSu) + "    神识：" + ImmortalNpcInformation.Number(data.ShenShi));
+XianTi.HeTi.decompiled.cs:6455	auto	9	0	generic	panel	list.Add("种族：" + valueOrDefault switch
+XianTi.HeTi.decompiled.cs:6462	auto+manual	7	0		npc.card,panel	} + "    性别：" + ((valueOrDefault != 2) ? ((data.Sex == 2) ? "女" : "男") : ((data.Sex == 2) ? "母" : "公")));
+XianTi.HeTi.decompiled.cs:6463	auto+manual	8	0	elem	npc.card,panel	list.Add("灵根：" + ((val != null && val.IsArray) ? string.Join("  ", val.list.Take(5).Select((JSONObject v, int i) => (new string[5] { "金", "木", "水", "火", "土" })[i] + v.I)) : "未知"));
+XianTi.HeTi.decompiled.cs:6747	auto	12	0	npc	msg	UIPopTip.Inst.Pop(immortalNpc.Name + "截住去路，主动向你出手！", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:7150	auto	14	14	generic,schedule,node_path,npc,cur	task	return "道友见字如晤。" + a.Name + a.Schedule + "。本届已备妥品目，恭候莅临。\n地点：" + ImmortalLocalConfig.Current.Trail(immortalLocalDefinition.Key, ImmortalWorldConfig.Current) + "，请找" + immortalNpc.Name + "办理入场。\n入场费" + ImmortalCurrency.Format(ImmortalCurrency.Price(a.Fee)) + "，可寄售三件物品，每届只能参加一次。以灵石竞价，按原版规则结算。附上本届品目，若已
+XianTi.HeTi.decompiled.cs:7627	auto+manual	11	0	num,num,num,num	action-info	internal string Schedule => ((IntervalYears == 1) ? "每年" : ("每隔" + IntervalYears + "年")) + "，于" + Month + "月1日至28日开拍";
+XianTi.HeTi.decompiled.cs:7978	auto	21	0	num	story.choice	list.Add(new ImmortalWorldController.Choice("等候开拍 · " + days + "日", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:7984	auto+manual	22	10	date,num	msg	string text = "等候至" + start.ToString("yyyy年M月d日") + "，耗时" + days + "日。";
+XianTi.HeTi.decompiled.cs:8015	auto	42	0	schedule,cur,schedule,cur,schedule,cur	action-info	ImmortalWorldController.Instance.Show(a.Name, a.Schedule + "，每届可参加一次。\n入场费" + ImmortalCurrency.Format(ImmortalCurrency.Price(a.Fee)) + "，可寄卖3件拍品。\n按原版灵石竞价与结算。\n" + (flag ? "本届已结束，可等候下一届。" : (a.IsOpen(nowTime, joined: false) ? "本届正在开拍。" : "尚未到开拍日期。")), list);
+XianTi.HeTi.decompiled.cs:9094	auto	10	0	title	story.choice	choices.Insert(0, new ImmortalWorldController.Choice("支线·" + immortalStoryStep.Title, (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:9116	auto	10	0	title	story.choice	list.Add(new ImmortalWorldController.Choice("前往目标·" + next.Title, (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:9121	auto	65	0	generic,generic,generic,generic,title,node_path,stage,num,generic,title,node_path,stage	msg	string text = Data.Introduction + "\n\n" + ((next == null) ? (Data.Epilogue + "\n结局：" + immortalWorldState.Campaign.Ending) : ("当前目标：" + next.Title + "\n地点：" + Location(next.Scene) + "\n所需境界：" + PostHuaShenRealmApi.GetStageDisplayName(next.MinimumStage) + ((next.CostHerbs > 0) ? ("\n需交付万灵石：" + next.
+XianTi.HeTi.decompiled.cs:9200	auto	28	0	stage	story.choice	string text = "境界要求：" + PostHuaShenRealmApi.GetStageDisplayName(step.MinimumStage);
+XianTi.HeTi.decompiled.cs:9221	auto	42	0	num,num,num	msg	UIPopTip.Inst.Pop("千灵石 +" + step.RewardMerit + ((step.RewardHerbs > 0) ? ("，万灵石 +" + step.RewardHerbs) : "") + "。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:9240	auto	21	0	num	msg	UIPopTip.Inst.Pop("万灵石不足，需 " + immortalStoryStep.CostHerbs + " 枚；可在灵药圃或探索副本采集。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:9251	auto	10	0	title	msg	UIPopTip.Inst.Pop("支线推进：" + immortalStoryStep.Title + "。任务手册已更新。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:9603	auto	9	8	generic	panel	return ((decimal)value * 1000m).ToString("0") + "灵石";
+XianTi.HeTi.decompiled.cs:9613	auto	9	8	generic	panel	return (((AvatarBase)(player?)).money ?? 0) + "灵石";
+XianTi.HeTi.decompiled.cs:9629	auto	21	0	num	panel	return num.GetValueOrDefault() + "灵石";
+XianTi.HeTi.decompiled.cs:10309	auto	29	0	cur,cur	panel	ImmortalCurrency.Label(__instance.PlayerGetMoneyText, (Math.Abs(num) > int.MaxValue) ? "交易数量过大" : (((num >= 0) ? "收入 " : "支付 ") + ImmortalCurrency.Format(Math.Abs(num))));
+XianTi.HeTi.decompiled.cs:11174	auto	22	0	n0	panel	_detailAction.text = (marker.Unlocked ? "点击进入" : ("点击修缮 · " + spot.RepairPrice.ToString("N0") + " 灵石"));
+XianTi.HeTi.decompiled.cs:11910	auto	11	0	node	story.choice	choices.Add(new ImmortalWorldController.Choice("游历遭遇·" + (Find(p.Id)?.Name ?? "待处理"), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:11950	auto	28	0	enc_enemy,stage,num	story.choice	list.Add(new ImmortalWorldController.Choice("迎战" + immortalEncounterDefinition.Enemy + "（" + PostHuaShenRealmApi.GetStageDisplayName(encounter.ThreatStage) + "） · 胜得千灵石" + immortalEncounterDefinition.Merit, (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:11956	auto	21	0	num	story.choice	list.Add(new ImmortalWorldController.Choice("以境界威压镇退 · 千灵石" + immortalEncounterDefinition.Merit, (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:11961	auto	21	0	num	story.choice	list.Add(new ImmortalWorldController.Choice("通报巡守并护送路人 · 1日 · 千灵石" + Math.Max(1, immortalEncounterDefinition.Merit / 5), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:11966	auto	21	0	enc_aid,num,num	story.choice	list.Add(new ImmortalWorldController.Choice(immortalEncounterDefinition.Aid + " · " + num + "日 · 万灵石2 → 千灵石" + Math.Max(1, immortalEncounterDefinition.Merit / 2), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:11972	auto	21	0	enc_help,num,num	story.choice	list.Add(new ImmortalWorldController.Choice(immortalEncounterDefinition.Help + " · " + ImmortalEncounterRules.HelpDays(stage, encounter.ThreatStage) + "日 · 千灵石" + Math.Max(1, immortalEncounterDefinition.Merit / 4), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:12093	auto	21	0	num	msg	} + ((num2 > 0) ? (" 获得千灵石" + num2 + "。") : ""));
+XianTi.HeTi.decompiled.cs:12119	auto	21	0	enc_enemy,num,num	msg	Tip("击溃" + immortalEncounterDefinition.Enemy + "，此次遭遇已平息。千灵石+" + immortalEncounterDefinition.Merit + "，万灵石+" + immortalEncounterDefinition.Herbs + "。");
+XianTi.HeTi.decompiled.cs:12401	auto	12	0	beast	story.choice	list.Add(new ImmortalWorldController.Choice("迎战·" + highRealmBeastDefinition.Name, (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:12514	auto	21	0	num,num	msg	UIPopTip.Inst.Pop("探索所得：千灵石 +" + immortalGridEvent.Merit + "，万灵石 +" + immortalGridEvent.Herbs + "。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:12518	manual-ov-only	8	0	num	msg	UIPopTip.Inst.Pop("获得：" + string.Join("、", immortalGridEvent.Items.Select((ImmortalGridLoot i) => _ItemJsonData.DataDict[i.ItemId].name + " ×" + i.Count)) + "。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:12582	auto	12	0	map	panel	Label(val, "探索·" + _map.Name + "\u3000点击相邻格移动 / WASD\u3000兽：战斗\u3000碑：调查\u3000宝：物资", new Vector2(0.24f, 0.84f), new Vector2(0.9f, 0.9f), 22);
+XianTi.HeTi.decompiled.cs:12605	auto+manual	6	0		action-info,panel	string value = (flag3 ? "● 你" : ((!flag) ? "？" : (flag2 ? "" : ((grid.Rows[cell / grid.Width][cell % grid.Width] == 'E') ? "出口" : ((immortalGridEvent == null) ? "·" : (immortalGridProgress.Cleared.Contains(cell) ? ("✓ " + immortalGridEvent.Name) : ((immortalGridEvent.Kind == "battle") ? ("兽\n" + imm
+XianTi.HeTi.decompiled.cs:12717	auto	3	0		action-info	ImmortalWorldController.Instance.Show("鸿蒙悟道", "将所有悟道类别的经验补足至当前游戏设定的上限。已学悟道天赋与加点保持原样，经验已满时不再增加。\n" + (immortalWorldState.HongmengDaoPointsClaimed ? "首次参悟的100悟道点已领取。" : "首次参悟另获100悟道点，仅可领取一次。"), new List<ImmortalWorldController.Choice>
+XianTi.HeTi.decompiled.cs:12759	auto	44	0	num,num	msg	UIPopTip.Inst.Pop(((num2 > 0) ? "各类悟道经验已臻圆满。" : "各类悟道经验已满。") + ((num4 > 0) ? ("悟道点 +" + num4 + "。") : ""), (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:12789	auto	9	9	generic	story.choice	return (surname ?? string.Empty).Trim() + "道祖";
+XianTi.HeTi.decompiled.cs:13142	auto	10	0	title	sect-info	string text = "支线·" + ImmortalCampaign.Title;
+XianTi.HeTi.decompiled.cs:13163	auto	21	0	action_label,num	story.choice	list.Add(new Choice(action.Label + ((num > 0) ? ("（还需" + num + "日）") : ""), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:13174	auto	21	0	num	story.choice	list.Add(new Choice("拜访道友 · " + num2 + "位", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:13200	auto	4	0	domain	story.choice	list.Add(new Choice("前往" + current.Domain(current.Find(text2).Domain).Name, (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:13463	auto	9	2	generic	story.choice	list.Add(new Choice("返回" + node.Name, (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:13523	auto	31	0	action_label,action_label,num	story.choice	list.Add(new Choice(topic.Label + (flag ? "（已谈）" : ((topic.MinimumAffinity > num) ? ("（交情需" + topic.MinimumAffinity + "）") : "")), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:13536	auto	1	0		msg	Tip("交情 +4，千灵石 +5。");
+XianTi.HeTi.decompiled.cs:13615	auto	1	0		msg	Tip("五日论道，修为有所精进，交情 +6。");
+XianTi.HeTi.decompiled.cs:13799	auto	147	0	action_label,num,num,num,action_label,num,num,action_label,num,num,action_label,num,action_label,num,num,action_label,num,action_label,num	action-info	string message = action.Label + "\n" + ((action.Days > 0) ? ("耗时：" + action.Days + "日\u3000") : "") + ((action.Cost > 0) ? ("消耗：" + action.Cost + "千灵石") : "") + ((num > 0) ? ("\n还需等候 " + num + " 日。") : "");
+XianTi.HeTi.decompiled.cs:13802	auto	10	0	action_label	story.choice	new Choice("确认" + action.Label, (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:13886	auto	28	0	stage	msg	Tip("此试炼需达到" + highRealmBeastDefinition.RealmName + "。");
+XianTi.HeTi.decompiled.cs:13947	auto	10	0	action_label	msg	Tip("已完成：" + action.Label + "。");
+XianTi.HeTi.decompiled.cs:14002	auto	21	0	num,num	action-info	Show(speaker, "仙域委托\n千灵石：" + immortalWorldState.Merit + "\u3000万灵石：" + immortalWorldState.Herbs, choices, 0, portrait);
+XianTi.HeTi.decompiled.cs:14021	auto	36	0	quest,quest,quest	story.choice	choices.Add(new Choice(quest.Name + (flag ? "（已完成）" : (accepted ? "（交付）" : "（接取）")), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:14031	auto	21	0	title,quest_desc,num	msg	string confirmation = captured.Name + "\n" + captured.Description + "\n奖励：" + captured.RewardMerit + "千灵石";
+XianTi.HeTi.decompiled.cs:14142	auto	48	0	item,item,item,item	story.choice	list.Add(new Choice((item.IsTechnique ? "功法·" : "神通·") + item.Name + (item.Learned ? "（已领悟）" : ""), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:14148	auto	28	0	title,quest_desc,stage,cur	msg	string text = captured.Name + "\n" + captured.Description + "\n所需境界：" + PostHuaShenRealmApi.GetStageDisplayName(captured.RequiredStage) + "\n消耗：" + ImmortalCurrency.Format(price) + "。是否领悟？";
+XianTi.HeTi.decompiled.cs:14182	auto	14	0	cur	action-info	Show(node.NpcName, "仙道传承\n可用：" + ImmortalCurrency.Format(ImmortalCurrency.Value(immortalWorldState.Merit, immortalWorldState.Herbs)) + "\n领悟后请在原版功法、神通界面装备。", list);
+XianTi.HeTi.decompiled.cs:14265	manual-ov-only	19	14	num,num,num	story.choice	return "\n查证进度 " + step.Investigations.Count((ImmortalInvestigation i) => p.Evidence.Contains(step.Id + ":" + i.Id)) + "/" + step.Investigations.Count + "\n" + string.Join("\n", step.Investigations.Select((ImmortalInvestigation i) => (p.Evidence.Contains(step.Id + ":" + i.Id) ? "✓ " : "· ") + i.Labe
+XianTi.HeTi.decompiled.cs:14298	auto	20	0	action_label,action_label	story.choice	list.Add(new ImmortalWorldController.Choice((known ? "回看 · " : "查证 · ") + j.Label, (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:14331	auto	10	0	generic	story.choice	list.Add(new ImmortalWorldController.Choice("汇齐凭据 · " + (line?.Choice ?? "继续"), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:14687	auto	21	0	num	action-info	return "未知物品（" + id + "）";
+XianTi.HeTi.decompiled.cs:14694	manual-ov-only	62	0	num,item,num,item,num,num,num,item,num,item,num,num,item,num,item,num,num,num,item,num,item,num,num,item,num,num,num,item,num,num,item,num,num,num,item,num,num,item,num,num,num,item,num,num,item,num,num,num,item,num,num,num,num,num,num,num	action-info,msg	return "耗时 " + o.Days + " 日" + ((o.CostItemId > 0) ? ("；消耗 " + Name(o.CostItemId) + " ×" + o.CostCount) : "") + "\n收获：" + ((o.RewardItemId > 0) ? (Name(o.RewardItemId) + " ×" + o.RewardCount) : "") + ((o.RewardItemId > 0 && o.Experience > 0) ? "、" : "") + ((o.Experience > 0) ? ("修为 " + o.Experience.
+XianTi.HeTi.decompiled.cs:14717	auto	9	8	generic,generic	story.choice	list.Add(new ImmortalWorldController.Choice(discovery.Survey + " · " + discovery.SurveyDays + "日", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:14755	auto	18	8	generic,generic,generic,generic	msg	USelectBox.Show((immortalDiscoveryOption == null) ? (site.Discovery.Survey + "\n耗时 " + site.Discovery.SurveyDays + " 日。") : (immortalDiscoveryOption.Label + "\n" + Details(immortalDiscoveryOption) + "\n完成后此处的其他处置将关闭。"), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:14814	auto	28	0	stage	msg	Tip("此物需达到" + PostHuaShenRealmApi.GetStageDisplayName(num3) + "。");
+XianTi.HeTi.decompiled.cs:14881	auto	10	0	node	story.choice	list.Add(new ImmortalWorldController.Choice("经界门前往" + current.Find(text).Name, (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:15077	auto	28	0	stage	msg	UIPopTip.Inst.Pop("此处须达到" + PostHuaShenRealmApi.GetStageDisplayName(num) + "方可进入。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:15255	auto	10	10	node_path	panel	component.text = ImmortalLocalConfig.Current.Trail(Definition.Key, ImmortalWorldConfig.Current) + "  （离开：返回上层）";
+XianTi.HeTi.decompiled.cs:16834	auto	2	0		panel	componentInChildren.text = "自定义音乐：" + (Enabled ? "开" : "关");
+XianTi.HeTi.decompiled.cs:17808	auto	9	0	generic	task	Register(num4, "支线·仙路长明·" + chapter.Title, chapter.Summary, steps);
+XianTi.HeTi.decompiled.cs:17836	auto	1	0		task	string text2 = ((string.IsNullOrEmpty(p.SectNode) && s.Scene.StartsWith("$")) ? "所择宗门" : ImmortalCampaign.Location(key));
+XianTi.HeTi.decompiled.cs:17837	auto	9	0	generic,generic,generic	task	return s.Title + "\n地点：" + text2 + "\n" + s.Hint;
+XianTi.HeTi.decompiled.cs:17840	auto	9	0	generic	task	Register(num6, "主线·" + chapter2.Title, chapter2.Summary, steps2);
+XianTi.HeTi.decompiled.cs:17858	auto	20	0	node_path,node_path	task	list3.Add((state.Visited.Contains(item3) ? "已到访：" : "前往：") + ImmortalTaskLocations.Node(current, item3));
+XianTi.HeTi.decompiled.cs:17862	auto	42	0	num,num	task	list3.Add((state.Victories.Contains(beast) ? "已击败：" : "击败：") + (HighRealmBeastConfig.Beasts.FirstOrDefault((HighRealmBeastDefinition b) => b.Id == beast)?.Name ?? beast));
+XianTi.HeTi.decompiled.cs:17866	auto	21	0	num,num	task	list3.Add("万灵石：" + state.Herbs + " / " + item2.RequiredHerbs);
+XianTi.HeTi.decompiled.cs:17870	auto	21	0	num,num,num	task	list3.Add("交付丹药：" + _ItemJsonData.DataDict[item2.RequiredItemId].name + " " + ImmortalResourceInventory.Count(player, item2.RequiredItemId) + " / " + item2.RequiredItemCount);
+XianTi.HeTi.decompiled.cs:17872	auto	9	0	generic	task	list3.Add("交付：" + ImmortalTaskLocations.Delivery(item2, current2, current, current3));
+XianTi.HeTi.decompiled.cs:17873	auto	10	0	sect	task	Register(id3, "仙界委托·" + item2.Name, item2.Description, new List<string> { string.Join("\n", list3) });
+XianTi.HeTi.decompiled.cs:17884	auto	21	0	node,generic,node_path	task	Register(num7, "宗门事务·" + current.Find(item4.Node).Name, item4.Doctrine, new List<string> { flag8 ? (ImmortalRealmSects.DutyDescription(item4, immortalRealmSectState) + "\n交付：" + ImmortalTaskLocations.Node(current, item4.Node) + " → 宗门执事 → 宗门任务") : "本宗事务已结束或放弃。" });
+XianTi.HeTi.decompiled.cs:18801	auto	28	0	stage	msg	UIPopTip.Inst.Pop("此地需达到" + PostHuaShenRealmApi.GetStageDisplayName(Graph.Points[id].MinimumStage) + "。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:18841	auto	28	0	stage	msg	UIPopTip.Inst.Pop("此仙路需达到" + PostHuaShenRealmApi.GetStageDisplayName(access) + "。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:18845	auto	10	0	node,user,generic	msg	USelectBox.Show("经" + world.Find(origin).Name + "前往" + name + "·" + target.Name + "？", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:18890	auto	28	0	stage	msg	UIPopTip.Inst.Pop("通灵古道尚未回应。需达到" + PostHuaShenRealmApi.GetStageDisplayName(access) + "。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:18893	auto	4	0	domain	msg	USelectBox.Show("踏入通灵古道，前往" + world.Domain(target.Domain).Name + "？", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:18921	auto	10	0	node	msg	USelectBox.Show("由" + world.Find(world.SurfaceEntry).Name + "返回宁州通灵古道？", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:19211	auto	44	0	node,map,node,map	panel	__instance.PlaceText.text = (ImmortalLocalMap.Active ? (((ImmortalNativeWorld.Domain.Kind == "spirit") ? "灵界·" : "仙界·") + (string.IsNullOrEmpty(ImmortalLocalMap.Instance.Definition.Name) ? ImmortalWorldConfig.Current.Find(ImmortalLocalMap.Instance.Definition.Node).Name : ImmortalLocalMap.Instance.De
+XianTi.HeTi.decompiled.cs:19767	auto	9	0	generic	npc.card	"境界：" + text3,
+XianTi.HeTi.decompiled.cs:19768	auto	9	8	generic,generic	npc.card	"年龄：" + npc.Age + "年    寿元：" + text2 + "年",
+XianTi.HeTi.decompiled.cs:19769	auto	37	0	stage,num,generic	npc.card	(num > 0) ? (RealmLife.Name(NpcPostHuaShenRealmApi.GetStage(npc.ID)) + "上限：" + num) : ("气血上限：" + text),
+XianTi.HeTi.decompiled.cs:19770	auto	9	0	generic,generic	npc.card	"资质：" + Number(npc.ZiZhi) + "    悟性：" + Number(npc.WuXing),
+XianTi.HeTi.decompiled.cs:19771	auto	9	0	generic,generic	npc.card	"遁速：" + Number(npc.DunSu) + "    神识：" + Number(npc.ShenShi),
+XianTi.HeTi.decompiled.cs:19772	auto	20	12	action_label,generic,action_label	npc.card	"行动：" + Action(npc) + "    状态：" + (npc.ZhuangTaiStr ?? "正常"),
+XianTi.HeTi.decompiled.cs:19773	auto	21	0	num,generic,generic	npc.card	"好感：" + npc.Favor + "    关系：" + text4 + "    性格：" + text6,
+XianTi.HeTi.decompiled.cs:19774	auto+manual	10	0	generic,generic	npc.card	"身份：" + text5 + "    标签：" + OriginalLabel("NPCTag", npc.Tag, "修士")
+XianTi.HeTi.decompiled.cs:19782	auto	21	0	num	npc.card	array[5] = "种族：" + num2 switch
+XianTi.HeTi.decompiled.cs:19789	auto+manual	2	0		npc.card	} + "    性别：" + ((npc.Sex == 2) ? "女" : "男");
+XianTi.HeTi.decompiled.cs:19790	auto+manual	7	0	elem	npc.card	array[7] = "灵根：" + ((val3 != null && val3.IsArray) ? string.Join("  ", val3.list.Take(5).Select((JSONObject v, int i) => (new string[5] { "金", "木", "水", "火", "土" })[i] + v.I)) : "未知");
+XianTi.HeTi.decompiled.cs:20353	auto	9	8	generic,generic	sect-info	Show("灵田 " + immortalWorldState.Sect.Garden + "级，每月出产 " + immortalWorldState.Sect.Garden * 2 + " 枚万灵石。已结算至当前月份。", new List<ImmortalWorldController.Choice>
+XianTi.HeTi.decompiled.cs:20444	auto	84	0	sect_name,node_path,sect_name,user,num,num,num,num,num,num,num,num,num,num,num,num,sect_name,node_path,sect_name,user,num,num,num,num,num,num,num,num,num,num,num,sect_name,node_path,sect_name,user,num,num,num,num,num,user,num,num,num,num,num,num,num,sect_name,node_path,sect_name,user,num,num,num,num,num,user,num,num,num,num,num,num	sect-info	Show(sect.Name + "\n驻地：" + ImmortalTaskLocations.Node(ImmortalWorldConfig.Current, sect.Home) + " → " + sect.Name + "\n宗主：" + ((AvatarBase)Player).name + "\u3000门人：" + num + " / " + sect.Capacity + "\n议事堂 " + sect.Hall + "级\u3000传法阁 " + sect.Library + "级\u3000灵田 " + sect.Garden + "级\n掌门：" + ((sect.M
+XianTi.HeTi.decompiled.cs:20462	auto	2	0	user	sect-info	Show("为“" + name + "”选择驻地。确认后扣除500千灵石和20枚万灵石，并启用当地的宗门山门。", Homes.Select((string home) => new ImmortalWorldController.Choice(ImmortalTaskLocations.Node(ImmortalWorldConfig.Current, home), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:20470	auto	10	0	node,user	msg	SectWar.Personal("在" + ImmortalWorldConfig.Current.Find(home).Name + "开宗立派，号" + chosen + "，自任宗主。");
+XianTi.HeTi.decompiled.cs:20472	auto	12	0	npc,node	msg	UIPopTip.Inst.Pop(chosen + "已立宗。山门位于" + ImmortalWorldConfig.Current.Find(home).Name + "。 ", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:20532	auto	21	0	generic,num,num,num	story.choice	list.Add(new ImmortalWorldController.Choice(keyValuePair.Value.Split(new char[1] { '：' })[0] + "（" + num + "/5） · " + 200 * (num + 1) + "千灵石 / " + 10 * (num + 1) + "万灵石", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:20595	auto	2	0	user	sect-info	Show(NpcData(num).Name + "应征入门，已列入门人名册。每月可招募一人，门人在驻地及宗门内常驻，可通过附近的人进行原版交互。", new List<ImmortalWorldController.Choice>
+XianTi.HeTi.decompiled.cs:20621	auto	2	0	user	story.choice	list.Add(new ImmortalWorldController.Choice(name + (Alive(member) ? (" · " + sect.Role(member) + " · " + NpcData(member).LevelStr) : "（已离世）"), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:20697	auto	9	7	user,generic	sect-info	Show(name + " · " + sect.Role(captured) + "\n掌门统筹宗务，每月增加20千灵石；每位长老每月增加5千灵石，并提高宗内静修所得2%，传法加成最多计5位长老。玩家保留宗主权柄，可随时任免。", list2);
+XianTi.HeTi.decompiled.cs:20701	auto	21	0	sect_name,num	sect-info	Show(sect.Name + "门人名册（共" + sect.Members.Count + "人）", list);
+XianTi.HeTi.decompiled.cs:20760	auto	21	0	n0	sect-info	Show("闭关三十日，依当前主修功法与传法阁，预计获得修为 " + experience.ToString("N0") + "。", new List<ImmortalWorldController.Choice>
+XianTi.HeTi.decompiled.cs:20866	auto	21	0	sect_name,num,num	msg	UIPopTip.Inst.Pop(sect.Name + "十年开山，已有" + num2 + "名炼气、筑基弟子入门（" + sect.Members.Count + "/50）。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:21010	auto	4	0	user,user	msg	UIPopTip.Inst.Pop(NpcData(id).Name + "已加入" + immortalWorldState.Sect.Name + "，列为弟子。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:21030	auto	2	0	user,sect_name	msg	USelectBox.Show("邀请" + NpcData(id).Name + "加入“" + sect.Name + "”？入宗后迁居山门，保留原有境界、背包和关系；原有门派身份将解除。", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:21081	auto	21	0	user,user,num	story.choice	list.Add(new ImmortalWorldController.Choice(val.Name + " · " + val.LevelStr + " · 好感" + val.Favor, (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:21087	auto	22	0	num	sect-info	Show("邀请故交\n好感达到140（信赖）的普通NPC可免费入宗。剧情人物、受邀同行及任务锁定者不在此列。\n" + ((array.Length == 0) ? "当前没有符合条件的故交。也可赠礼增进好感后，在原版人物交互面板点击“邀请入宗”。" : ("共有" + array.Length + "位故交可邀。")), list);
+XianTi.HeTi.decompiled.cs:21106	auto	9	0	user,role,generic	msg	USelectBox.Show("将" + NpcData(id).Name + "任命为" + title + "？" + text + "宗主可随时再次任免。", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:21116	auto	5	0	user,role	msg	UIPopTip.Inst.Pop("任免完成：" + NpcData(id).Name + "现任" + title + "。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:22397	auto	42	0	action_label,num,num,action_label,num	story.choice	list.Add(new ImmortalWorldController.Choice(s2.Label + " · " + s2.Items.Count((int id) => !RetiredUpperContent.IsRetired(id)) + "种" + ((num > 0) ? ("（尚需" + num + "日）") : ""), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:22423	auto	21	0	tiers,num	story.choice	list.Add(new ImmortalWorldController.Choice(ImmortalItemApi.TierName(t) + " · " + source.Items.Count((int id) => !RetiredUpperContent.IsRetired(id) && Tier(id) == t) + "种", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:22439	auto	28	0	item,num,stage	story.choice	list.Add(new ImmortalWorldController.Choice(Name(item) + " ×" + source.Count + (flag ? "" : ("（需" + PostHuaShenRealmApi.GetStageDisplayName(Minimum(item)) + "）")), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:22445	auto	21	0	item,num,num,num,num	msg	string text = "取得" + Name(captured) + "×" + source.Count + "\n耗时" + source.Days + "日，千灵石" + source.Merit + "；此项活动完成后休养" + source.CooldownDays + "日。";
+XianTi.HeTi.decompiled.cs:22461	auto	9	0	generic	action-info	ImmortalWorldController.Instance.Show("", source.Label + "\n材料与秘籍直接放入背包。每次可选择一种；同一地点、同类活动共享冷却。", list);
+XianTi.HeTi.decompiled.cs:22481	auto	21	0	num	msg	Tip("此处尚需休养" + num + "日。");
+XianTi.HeTi.decompiled.cs:22502	auto	21	0	item,num	msg	Tip("已取得" + Name(itemId) + "×" + immortalSource.Count + "。");
+XianTi.HeTi.decompiled.cs:22526	auto	5	0	furnace	story.choice	list.Add(new ImmortalWorldController.Choice("锻造" + f2.Name, (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:22532	manual-ov-only	5	0	furnace,tiers,generic,item,num	msg	string text2 = f2.Name + " · " + ImmortalItemApi.TierName(f2.Tier) + "\n容量" + f2.Capacity + "，耐久100。\n" + string.Join("、", f2.Ingredients.Select((int id, int i) => Name(id) + "×" + f2.Counts[i])) + "，另需" + f2.Merit + "千灵石；耗时7日。";
+XianTi.HeTi.decompiled.cs:22584	auto	21	0	user,num	story.choice	list.Add(new ImmortalWorldController.Choice("养护" + name + " · 耐久" + num.GetValueOrDefault(), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:22590	auto	21	0	item,num	msg	string text = "养护至100耐久，消耗" + Name(f.Ingredients[0]) + "×2、" + 50 * (f.Tier - 3) + "千灵石，耗时1日。";
+XianTi.HeTi.decompiled.cs:22640	auto	5	0	furnace	msg	Tip("已铸成" + f.Name + "。");
+XianTi.HeTi.decompiled.cs:22694	auto	5	0	furnace	msg	Tip(immortalFurnace.Name + "已养护至100耐久。");
+XianTi.HeTi.decompiled.cs:24579	auto	44	0	node,role,num,node,role,num	sect-info	list.Add(((realmMembership == immortalWorldState.SpiritSect) ? "灵界：" : "仙界：") + (realmMembership.Joined ? (ImmortalWorldConfig.Current.Find(realmMembership.Node).Name + " · " + ImmortalRealmSectState.Ranks[realmMembership.Rank] + "\n本宗贡献 " + realmMembership.Contribution) : "未加入"));
+XianTi.HeTi.decompiled.cs:24581	auto	3	0	user	sect-info	list.Add("自建宗门：" + (immortalWorldState.Sect.Founded ? immortalWorldState.Sect.Name : "未建立"));
+XianTi.HeTi.decompiled.cs:24618	auto	28	0	stage	story.choice	list.Add(new ImmortalWorldController.Choice("申请入门 · " + PostHuaShenRealmApi.GetStageDisplayName(i.MinimumStage), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:24624	auto	10	0	sect	msg	string text = "拜入" + i.Name + "，从外门弟子做起。下界师承保留；灵界、仙界各可加入一宗，自建宗门另行保留。职位、贡献和宗务按各宗分别记录。";
+XianTi.HeTi.decompiled.cs:24636	auto	10	0	sect	msg	SectWar.Personal("拜入" + i.Name + "，列为外门弟子。");
+XianTi.HeTi.decompiled.cs:24637	auto	10	0	sect	msg	Tip("已拜入" + i.Name + "，可向宗门执事领取宗务。");
+XianTi.HeTi.decompiled.cs:24652	auto	20	0	sect,doctrines,node,sect,doctrines	sect-info	Show(i.Name + "\n" + immortalRealmSectDefinition.Doctrine + "\n入门后可做宗务、积累贡献、兑换传承、领取俸禄与申请晋升。" + (immortalRealmSectState.Joined ? ("\n你在本界已属" + ImmortalWorldConfig.Current.Find(immortalRealmSectState.Node)?.Name + "，须回原宗办理退宗。") : ""), list);
+XianTi.HeTi.decompiled.cs:24659	auto	2	0		story.choice	list.Add(new ImmortalWorldController.Choice("提议发兵 · " + ((immortalRealmSectState.Rank == 4) ? "免声望" : "100声望"), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:24676	auto	21	0	num	story.choice	list.Add(new ImmortalWorldController.Choice("领取俸禄 · " + ImmortalCurrency.Format(ImmortalCurrency.Price(immortalRealmSectState.SalaryCredit)), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:24711	auto	10	0	sect	msg	SectWar.Personal("辞别" + i.Name + "，离开师门。");
+XianTi.HeTi.decompiled.cs:24722	manual-ov-only	210	0	sect,num,doctrines,num,num,num,num,num	sect-info	Show(i.Name + " · " + ImmortalRealmSectState.Ranks[immortalRealmSectState.Rank] + "\n" + immortalRealmSectDefinition.Doctrine + "\n本宗声望 " + immortalRealmSectState.Prestige + "，可用贡献 " + immortalRealmSectState.Contribution + "，累计功绩 " + immortalRealmSectState.Earned + "\n每月俸禄 " + ImmortalCurrency.Forma
+XianTi.HeTi.decompiled.cs:24753	auto	14	0	cur	msg	Tip("领得俸禄 " + ImmortalCurrency.Format(num) + "。");
+XianTi.HeTi.decompiled.cs:24801	auto	12	0	beast	story.choice	list.Insert(0, new ImmortalWorldController.Choice("进入考核 · " + beast.Name, (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:24808	auto	12	0	sect,beast	msg	Name = i.Name + "考核·" + beast.Name,
+XianTi.HeTi.decompiled.cs:24823	auto	5	0	ranks	story.choice	list.Insert(0, new ImmortalWorldController.Choice("登记晋升 · " + ImmortalRealmSectState.Ranks[next], (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:24831	auto	5	0	role	msg	Tip("已晋升" + ImmortalRealmSectState.Ranks[state2.SectAt(node).Rank] + "。");
+XianTi.HeTi.decompiled.cs:24836	auto	10	10	sect,ranks	msg	SectWar.Personal("升任" + i.Name + ImmortalRealmSectState.Ranks[next] + "。");
+XianTi.HeTi.decompiled.cs:24841	auto	84	0	ranks,stage,num,num,ranks,stage,num,num,ranks,stage,num,num	sect-info	Show("申请" + ImmortalRealmSectState.Ranks[next] + "\n境界：" + PostHuaShenRealmApi.GetStageDisplayName(required) + "\n累计功绩：" + immortalRealmSectState.Earned + " / " + ImmortalRealmSectState.MeritRequired[next] + "\n" + ((next < 2) ? "内门登记无需斗法考核。" : ((immortalRealmSectState.TrialRank == next) ? "斗法考核已通过。
+XianTi.HeTi.decompiled.cs:24904	auto	20	0	item,generic	msg	return "交付 " + (_ItemJsonData.DataDict.TryGetValue(s.DutyItem, out value) ? value.name : s.DutyItem.ToString()) + " ×3，所得120贡献、120千灵石与12万灵石。";
+XianTi.HeTi.decompiled.cs:24908	auto	44	0	num,num	msg	return (s.DutyVictory ? "已击败：" : "击败：") + (HighRealmBeastConfig.Beasts.FirstOrDefault((HighRealmBeastDefinition b) => b.Id == s.Beast)?.Name ?? s.Beast) + "，所得180贡献、180千灵石与18万灵石。";
+XianTi.HeTi.decompiled.cs:24912	auto	10	0	node_path	msg	return "领取后到访：\n" + string.Join("\n", d.Patrol.Select((string n) => (s.DutyVisits.Contains(n) ? "✓ " : "· ") + ImmortalTaskLocations.Node(ImmortalWorldConfig.Current, n))) + "\n所得150贡献、150千灵石与15万灵石。";
+XianTi.HeTi.decompiled.cs:25001	auto	21	0	num,num	msg	Tip("宗务已交付，获得" + num + "千灵石、" + num / 10 + "万灵石，功绩记入本宗名册。");
+XianTi.HeTi.decompiled.cs:25110	auto	1	0		msg	Sign(maps.Find(node + "_office"), "宗务", "duty", 0.29f, 0.5f);
+XianTi.HeTi.decompiled.cs:25111	auto	1	0		msg	Sign(maps.Find(node + "_office"), "领取俸禄", "pay", 0.45f, 0.5f);
+XianTi.HeTi.decompiled.cs:25112	auto	1	0		msg	Sign(maps.Find(node + "_office"), "晋升考核", "rank", 0.79f, 0.5f);
+XianTi.HeTi.decompiled.cs:25198	auto	12	0	npc	msg	SectWar.Personal("受" + name + "护山印，升任太上长老。");
+XianTi.HeTi.decompiled.cs:25199	auto	2	0	user	msg	Tip("已晋升为" + name + "太上长老。");
+XianTi.HeTi.decompiled.cs:25216	auto	21	0	num,num	msg	USelectBox.Show("使用宗门静室闭关30日，地脉为人界的" + UpperVein.ForNode(node) + "倍，另有宗门加成" + num + "%，消耗30贡献。", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:25313	auto	10	0	node	panel	ui.ShopTitle.text = ImmortalWorldConfig.Current.Find(_node).Name + " · 万灵石交易";
+XianTi.HeTi.decompiled.cs:25347	auto	1	0		panel	component.PriceText.text = ((!unlocked) ? ImmortalRealmSectState.Ranks[required] : ((remaining <= 0) ? "本月已兑" : ImmortalCurrency.Format(price)));
+XianTi.HeTi.decompiled.cs:25371	auto	14	0	cur,generic	msg	string text = "消耗" + ImmortalCurrency.Format(price) + "，购买" + item.name + " ×1。以灵石结算。";
+XianTi.HeTi.decompiled.cs:25468	auto	21	0	num	panel	____fengLuValue.text = ImmortalCurrency.Format(ImmortalCurrency.Price((long)immortalRealmSectDefinition.Salary * (long)(immortalRealmSectState.Rank + 1) * 12)) + "/年";
+XianTi.HeTi.decompiled.cs:25741	auto	9	0	generic	story.choice	choices.Add(new ImmortalWorldController.Choice(immortalInn.Name + "·租房与休憩", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:25752	auto	16	0	cave,cave	story.choice	choices.Add(new ImmortalWorldController.Choice(cave.Name + (cave.Wild ? "·探访洞府" : "·洞府地契"), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:25791	auto	2	0		story.choice	new ImmortalWorldController.Choice("进入客房" + ((num > 0) ? "" : "（尚未租住）"), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:25808	auto	21	0	inn,num,num	action-info	Show(inn.Name + "\n客房每月" + inn.MonthlyPrice + "灵石；余下" + num + "日。\n租住后可休息、闭关修炼、参悟功法神通与突破。租期随世界时间流逝，离店后仍计时；可按月续租。", list);
+XianTi.HeTi.decompiled.cs:25907	auto	21	0	num	msg	Tip("休息结束，已调养" + days + "日。");
+XianTi.HeTi.decompiled.cs:25937	auto	8	8	cave	story.choice	list.Add(new ImmortalWorldController.Choice("进入" + DongFuManager.GetDongFuName(cave.NativeId), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:25945	auto	21	0	num	story.choice	list.Add(new ImmortalWorldController.Choice("购置洞府 · " + cave.Price + "灵石", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:25966	auto	2	0		story.choice	list.Add(new ImmortalWorldController.Choice("开辟洞府" + ((flag2 && flag3) ? "" : "（需勘察并击败守兽）"), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:25972	auto	168	0	cave,num,stage,cave,num,stage,cave,beast,stage,cave,beast,stage,cave,stage,cave,stage	action-info	Show(cave.Name + "\n" + (flag ? CaveVein.Read(immortalWorldState, id).Summary(UpperVein.ForNode(cave.Node)) : (cave.Wild ? ("此地尚未立契。先勘察灵脉，再击败" + highRealmBeastDefinition?.Name + "即可开辟；已有胜绩有效。") : "城中出售的独立洞府，购置后永久持有，配有修炼室、丹房、器室、灵田与仓库。")) + "\n需" + PostHuaShenRealmApi.GetStageDisplayName(cave.MinimumS
+XianTi.HeTi.decompiled.cs:26017	auto	29	0	cave,num,cave	msg	USelectBox.Show(cave.Wild ? ("开辟" + cave.Name + "并立下洞府地契？") : ("支付" + cave.Price + "灵石，购置" + cave.Name + "？"), (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:26071	auto	8	0	cave	msg	message = "已取得" + cave.Name + "，洞府设施与地契随角色保存。";
+XianTi.HeTi.decompiled.cs:27133	bare-segments-only	1	0		panel	"亲传弟子" => num + 3,
+XianTi.HeTi.decompiled.cs:27134	bare-segments-only	1	0		panel	"内门弟子" => num + 2,
+XianTi.HeTi.decompiled.cs:27159	bare-segments-only	1	0		panel	"外门弟子" => num + 1,
+XianTi.HeTi.decompiled.cs:27160	bare-segments-only	1	0		panel	"内门弟子" => num + 3,
+XianTi.HeTi.decompiled.cs:27162	auto	1	0		panel	_ => Math.Min(num + 5, MemberStage(minimum, "传功长老", 1, hasRuler: true) - 1),
+XianTi.HeTi.decompiled.cs:27993	auto	12	0	node_path,npc	panel	return Scene(maps, world, anon.Map.Key) + " → " + anon.Npc.Name + " → 询问委托";
+XianTi.HeTi.decompiled.cs:28009	auto	9	0	generic	panel	return Node(world, quest.Giver) + " → 告示 → 拜访道友·委托";
+XianTi.HeTi.decompiled.cs:28018	auto	112	0	title,node_path,stage,num,title,node_path,stage,title,node_path,generic,stage,num,title,node_path,generic,stage	panel	return step.Title + "\n" + Scene(maps, world, step.Scene) + (string.IsNullOrEmpty(text) ? "" : ("\n目标：" + text)) + "\n境界：" + PostHuaShenRealmApi.GetStageDisplayName(step.MinimumStage) + ((step.CostHerbs > 0) ? ("；交付万灵石 " + step.CostHerbs) : "");
+XianTi.HeTi.decompiled.cs:29877	auto	42	0	num,num,role,num,num,role	msg	mainlineChapterRange.Title = ((domain == "spirit") ? "灵界" : "仙界") + "·第" + (first + num) + "章·" + (string)val2[(object)"title"];
+XianTi.HeTi.decompiled.cs:30021	auto	21	0	num,num	msg	inst.Pop("主线酬谢：灵石 " + reward.SpiritStones + "、修为 " + reward.Experience, (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:30346	auto+manual	88	0	sect,player_title,num,num,sect,player_title,num,num,sect,player_title,num,num,sect,player_title,num,num,num,sect,player_title,num,num,num	action-info	text = value.Name + " · " + PlayerEx.GetMenPaiChengHao() + "\u3000声望 " + PlayerEx.GetMenPaiShengWang() + "\u3000灵蕴 " + value.Stock + " 缕\n" + ((num2 < 0) ? "须晋升长老，方可议兵。" : ((value.Proposed >= num / 3) ? "本季已议兵，下季再议。" : ((value.Stock < 20) ? "本宗灵蕴不足二十缕。" : ((num2 > 0 && num2 > PlayerEx.GetMenPaiSheng
+XianTi.HeTi.decompiled.cs:30353	auto	30	0	sect,sect,sect	action-info	string text2 = value2.Name + ((key == src) ? " · 本宗" : (value2.Occupied ? " · 失守" : ((!string.IsNullOrEmpty(value2.Lord)) ? " · 附庸" : "")));
+XianTi.HeTi.decompiled.cs:30359	auto	1	0		action-info	ImmortalWorldController.Instance.Show("宁州战报", text + "\n" + string.Join("\n", war.NingLog.Take(2)), list);
+XianTi.HeTi.decompiled.cs:30379	auto	41	10	sect,sect,sect,sect	msg	string text2 = (string.IsNullOrEmpty(text) ? "自主" : ((front.Occupied ? "山门由" : "臣服于") + war.Houses[text].Name + (front.Occupied ? "占领" : "")));
+XianTi.HeTi.decompiled.cs:30392	auto	20	0	sect,generic,sect,generic	msg	string text3 = us.Name + " · " + label + "，耗二十缕灵蕴" + ((cost > 0) ? "、门派声望100点" : "") + "。是否发兵？";
+XianTi.HeTi.decompiled.cs:30413	auto	21	0	front_status,num,num,num	action-info	ImmortalWorldController.Instance.Show(front.Name, text2 + "\u3000战力 " + front.Power + "\u3000阵力 " + front.Wall + "\u3000灵蕴 " + front.Stock + " 缕\n灵脉每季凝聚三十缕灵蕴，发兵耗二十缕。占山每季收二十缕，臣服后改纳十缕。", list);
+XianTi.HeTi.decompiled.cs:30420	auto	1	0		journal-body	UpperGazette.Dispatch(ImmortalVisitors.Month(PlayerEx.Player.worldTimeMag.getNowTime()) + 12, "仙门风云", ((AvatarBase)PlayerEx.Player).name + text);
+XianTi.HeTi.decompiled.cs:30461	bare-segments-only	1	0	sect,sect	panel	string text = front.Name + "进攻" + front2.Name + "，";
+XianTi.HeTi.decompiled.cs:30465	auto	1	0		journal-body	text += "遭守军击退。";
+XianTi.HeTi.decompiled.cs:30477	auto	21	0	empty_prefix,num	journal-body	text = text + "夺得灵蕴" + num + "缕。";
+XianTi.HeTi.decompiled.cs:30491	auto	1	0		journal-body	text += "攻占山门。";
+XianTi.HeTi.decompiled.cs:30495	auto	21	0	empty_prefix,num	journal-body	text = text + "破去守山阵一重，阵力余" + front2.Wall + "。";
+XianTi.HeTi.decompiled.cs:30508	auto	10	10	empty_prefix,sect	journal-body	text = text + front2.Name + "奉表臣服，每季纳贡。";
+XianTi.HeTi.decompiled.cs:30515	auto	10	10	empty_prefix,sect	journal-body	text = text + front.Name + "收复山门，自立门户。";
+XianTi.HeTi.decompiled.cs:30519	auto	1	0		journal-body	text += "未能迫降。";
+XianTi.HeTi.decompiled.cs:30532	auto	1	0		journal-body	UpperGazette.Dispatch(month + 12, "仙门风云", text);
+XianTi.HeTi.decompiled.cs:30544	auto	21	0	num,num,num,num,war_line	journal-body	list.Insert(0, month / 12 + 1 + "年" + (month % 12 + 1) + "月 " + text);
+XianTi.HeTi.decompiled.cs:30683	auto	9	8	generic	story.choice	list.Insert(0, new ImmortalWorldController.Choice("收取贡赋 · " + (long)war.Revenue * 1000L + "灵石", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:30695	auto	10	0	generic	action-info	ImmortalWorldController.Instance.Show("两界战报", "灵脉每季凝聚三十缕灵蕴，发兵耗二十缕。长闭关最多推演十二季。\n" + string.Join("\n", war.Log.Take(4)), list);
+XianTi.HeTi.decompiled.cs:30733	auto	94	10	sect,num,num,num,generic,num,num,num,generic,num,num,num,generic,num,num,num,generic	action-info	ImmortalWorldController.Instance.Show(h.Name + " · 议兵", "本宗声望 " + immortalRealmSectState.Prestige + "\u3000灵蕴 " + h.Stock + " 缕\u3000战力 " + h.Power + ((immortalRealmSectState.Rank == 4) ? "\n太上长老议兵免耗声望。" : "\n每次发兵耗本宗声望一百，完成宗务可积累声望。") + ((h.Proposed >= num / 3) ? "本季已出兵。" : "每季可提议一次，需二十缕灵蕴。") + "\n" 
+XianTi.HeTi.decompiled.cs:30769	auto	21	0	sect,sect	msg	string text2 = ((string.IsNullOrEmpty(text) || !war.Houses.ContainsKey(text)) ? "自主" : (h.Occupied ? ("山门由" + war.Houses[text].Name + "占领") : ("臣服于" + war.Houses[text].Name)));
+XianTi.HeTi.decompiled.cs:30802	auto	31	0	sect,sect,num,sect,sect	msg	string text4 = us.Name + "向" + h.Name + "发兵，耗二十缕灵蕴" + ((cost > 0) ? ("、本宗声望" + cost) : "") + "。是否发兵？";
+XianTi.HeTi.decompiled.cs:30843	auto	42	0	front_status,num,num,num,front_status,num,num,num,num,num	action-info	ImmortalWorldController.Instance.Show(h.Name, text2 + "\u3000战力" + h.Power + "\u3000阵力" + h.Wall + "\u3000灵蕴 " + h.Stock + " 缕" + ((us == null) ? "" : ("\n本宗战力" + us.Power + "\u3000灵蕴 " + us.Stock + " 缕。占山每季收二十缕，臣服后改纳十缕。")), list);
+XianTi.HeTi.decompiled.cs:31272	auto	21	0	num	panel	report("正在清理 " + ids.Count + " 位无社交关系的随机NPC……");
+XianTi.HeTi.decompiled.cs:31328	auto	21	0	num,num	panel	report("清理完成：移除无社交随机NPC " + ids.Count + " 位、无关系死亡快照 " + num + " 份。重要人物与社交记录保留；请确认后再保存。");
+XianTi.HeTi.decompiled.cs:31842	auto	24	0	node,generic,quest,node,quest	panel	value = current.Find(quest.Giver).Name + "·" + (immortalNpc?.Name ?? "当地道友") + "：完成【" + quest.Name + "】。";
+XianTi.HeTi.decompiled.cs:31851	auto	12	0	quest	panel	return "接取【" + quest.Name + "】？目标见任务手册。";
+XianTi.HeTi.decompiled.cs:31853	auto	21	0	num,num	panel	return "交付" + _ItemJsonData.DataDict[quest.RequiredItemId].name + "×" + quest.RequiredItemCount + "完成此委托？";
+XianTi.HeTi.decompiled.cs:31860	auto	12	0	quest	panel	List<string> list = new List<string> { "【" + quest.Name + "】交付核对" };
+XianTi.HeTi.decompiled.cs:31863	auto	20	0	node,node	panel	list.Add((immortalWorldState.Visited.Contains(item) ? "已到访：" : "尚未到访：") + ImmortalWorldConfig.Current.Find(item).Name);
+XianTi.HeTi.decompiled.cs:31867	auto	42	0	num,num	panel	list.Add((immortalWorldState.Victories.Contains(beast) ? "已击败：" : "尚无胜绩：") + (HighRealmBeastConfig.Beasts.FirstOrDefault((HighRealmBeastDefinition b) => b.Id == beast)?.Name ?? beast));
+XianTi.HeTi.decompiled.cs:31869	auto	21	0	num,num,num	panel	list.Add("背包丹药：" + _ItemJsonData.DataDict[quest.RequiredItemId].name + " " + ImmortalResourceInventory.Count(player, quest.RequiredItemId) + " / " + quest.RequiredItemCount);
+XianTi.HeTi.decompiled.cs:31980	bare-segments-only	1	0	error	panel	message = "时间法则写入游戏日期失败：" + ex.Message;
+XianTi.HeTi.decompiled.cs:31983	auto	21	0	num,num,num	msg	message = "时间法则已生效：游戏日期回溯至" + dateTime.Year + "年" + dateTime.Month + "月" + dateTime.Day + "日。";
+XianTi.HeTi.decompiled.cs:32089	auto	9	9	generic,generic	panel	AddNpcLocations(dictionary, item4.Value, NpcLawDestinationKind.Dungeon, item4.Key, item3.Key, GetSceneName(item3.Key) + " · 节点" + item4.Key);
+XianTi.HeTi.decompiled.cs:32132	auto	21	0	num	msg	message = "未找到NPC " + npcId + " 的有效位置；目标可能已经死亡、离开世界或正处于剧情临时场景。";
+XianTi.HeTi.decompiled.cs:32154	auto	12	12	node,map	msg	message = "空间法则已生效：瞬移至 " + destination.Name + " 所在的" + destination.LocationName + "。";
+XianTi.HeTi.decompiled.cs:32210	auto	10	0	node	msg	message = "空间法则已生效：抵达" + immortalNode.Name + "。";
+XianTi.HeTi.decompiled.cs:32222	bare-segments-only	1	0	error	panel	message = "传送失败，已恢复原位置：" + ex.Message;
+XianTi.HeTi.decompiled.cs:32228	auto	21	0	num	msg	message = "原版大地图中不存在节点 " + nodeId + "。";
+XianTi.HeTi.decompiled.cs:32277	bare-segments-only	1	0	error	panel	message = "空间法则传送失败：" + ex2.Message;
+XianTi.HeTi.decompiled.cs:32280	auto	10	0	node	msg	message = "空间法则已生效：瞬移至" + AllMapLuDainType.DataDict[nodeId].LuDianName + "。";
+XianTi.HeTi.decompiled.cs:32319	bare-segments-only	1	0	error	panel	message = "空间法则传送至无尽海域失败：" + ex.Message;
+XianTi.HeTi.decompiled.cs:32344	bare-segments-only	1	0	error	panel	message = "空间法则进入NPC所在场景失败：" + ex.Message;
+XianTi.HeTi.decompiled.cs:32364	bare-segments-only	1	0	error	panel	message = "空间法则进入NPC所在副本失败：" + ex.Message;
+XianTi.HeTi.decompiled.cs:32411	auto	9	9	generic,generic	panel	destination = CreateNpcDestination(npcId, NpcLawDestinationKind.Dungeon, item4.Key, item3.Key, GetSceneName(item3.Key) + " · 节点" + item4.Key);
+XianTi.HeTi.decompiled.cs:32486	auto	21	0	num	panel	return "大地图节点" + nodeId;
+XianTi.HeTi.decompiled.cs:32570	auto	9	7	generic	msg	message = "没有找到姓名或称号匹配“" + text + "”的 NPC。";
+XianTi.HeTi.decompiled.cs:32573	auto	9	0	generic	msg	message = "找到多个匹配 NPC，请输入数字 ID：" + BuildNpcMatchSummary(list3);
+XianTi.HeTi.decompiled.cs:32589	auto	21	0	num	panel	list.Add("另有" + (matches.Count - num) + "名");
+XianTi.HeTi.decompiled.cs:32639	bare-segments-only	1	0	error	panel	message = "读取NPC命格失败：" + ex.Message;
+XianTi.HeTi.decompiled.cs:32644	auto	21	0	num	msg	message = "找不到NPC " + npcId + " 的存档数据。";
+XianTi.HeTi.decompiled.cs:32661	auto	21	0	user,num	msg	message = "已读取 " + GetNpcDisplayName(npcId, npcData) + "（NPC " + npcId + "）的命格。";
+XianTi.HeTi.decompiled.cs:32685	bare-segments-only	1	0	error	panel	message = "读取NPC命格失败：" + ex.Message;
+XianTi.HeTi.decompiled.cs:32690	auto	21	0	num	msg	message = "找不到NPC " + values.NpcId + " 的存档数据。";
+XianTi.HeTi.decompiled.cs:32697	auto	21	0	num	msg	message = "道祖命格修改可设置的NPC境界范围为化神后期至真仙后期（高阶阶段 0–" + 12 + "）。";
+XianTi.HeTi.decompiled.cs:32727	bare-segments-only	1	0	error	panel	message = "写入NPC命格失败：" + ex2.Message;
+XianTi.HeTi.decompiled.cs:32731	auto	49	0	num,stage,num	msg	message = "道祖敕命已生效：NPC " + values.NpcId + " 的境界、寿元、战斗属性与悟道已更新。" + ((NpcPostHuaShenRealmApi.GetStage(values.NpcId) > 0) ? (" 当前为" + NpcPostHuaShenRealmApi.GetDisplayName(values.NpcId) + "。") : string.Empty);
+XianTi.HeTi.decompiled.cs:32833	auto	3	0	lit	panel	_concealmentEntry.SetState("判定：" + EpochCultivationConcealmentSystem.GetSelectedDisplayName(player), interactable: true, flag3 ? new Color(0.78f, 0.96f, 0.72f, 1f) : new Color(0.86f, 0.79f, 0.58f, 1f), flag3);
+XianTi.HeTi.decompiled.cs:33723	auto	21	0	num	msg	NativeConfirmation.Show("本次可清理无社交关系的随机NPC " + approved.Count + " 位，并整理无关系死亡快照。\n先保存当前槽位检查点；如需撤回，请在清理后再次存档前读取检查点。是否继续？", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:33908	auto	21	0	num,num	panel	CreateListLabel((Transform)(object)_destinationContent, "共找到 " + npcDestinations.Count + " 名 NPC，当前显示前 " + 200 + " 名；请输入姓名或 ID 继续筛选。", Gold);
+XianTi.HeTi.decompiled.cs:34012	auto	21	0	num,num	panel	CreateListLabel((Transform)(object)_deathContent, "共找到 " + list.Count + " 条记录，当前显示前 " + 200 + " 条；请输入更完整的姓名继续筛选。", Gold);
+XianTi.HeTi.decompiled.cs:34019	auto	21	0	num	panel	string text = ((deadNpcRecord.BindingNpcId > 0) ? ("\u3000绑定 " + deadNpcRecord.BindingNpcId) : string.Empty);
+XianTi.HeTi.decompiled.cs:34111	auto	21	0	num,num,num	panel	_currentDateText.text = "当前日期\u3000" + nowTime.Year + " 年 " + nowTime.Month + " 月 " + nowTime.Day + " 日";
+XianTi.HeTi.decompiled.cs:35370	auto	22	0	num	msg	text2 = ((spiritMainline.Visits.Count < 2) ? ("安置伤者（" + spiritMainline.Visits.Count + "/2），每处一日。") : "回城向沈青禾复命。");
+XianTi.HeTi.decompiled.cs:35382	auto	9	0	generic	msg	text2 = "确认备战，击败" + spiritMainlineStep.Battle.Name + "。";
+XianTi.HeTi.decompiled.cs:35390	auto	28	7	stage,generic	msg	text2 = "先修至" + PostHuaShenRealmApi.GetStageDisplayName(spiritMainlineStep.MinimumStage) + "。" + text2;
+XianTi.HeTi.decompiled.cs:35394	auto	1	0		msg	text2 += "从灵界登仙阵前往太初仙域。";
+XianTi.HeTi.decompiled.cs:35396	auto	20	0	generic,node_path,generic	msg	return ((ImmortalLocalConfig.Current.Find(text) == null) ? "听岚客栈大堂重新择宗" : ImmortalCampaign.Location(text)) + "\n" + text2 + "\n进场自动触发，取消后重进或点告示续办。";
+XianTi.HeTi.decompiled.cs:35410	auto	10	0	generic	msg	inst2.Pop((state.SpiritMainline.Step >= Data.Steps.Count) ? "两界主线已完结" : ("下一步：" + Directions(state).Split(new char[1] { '\n' })[0]), (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:36613	auto	10	0	title	msg	USelectBox.Show("接下「" + ImmortalCampaign.Title + "」的差事？", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:38104	manual-ov-only	19	0	reports,reports	journal-body	string line = ((chapter < 9) ? "灵界来书 · " : "仙界来书 · ") + Reports[chapter];
+XianTi.HeTi.decompiled.cs:38182	auto	10	0	node	msg	message = "已传送至" + immortalNode.Name + "。";
+XianTi.HeTi.decompiled.cs:38193	bare-segments-only	1	0	error	panel	message = "传送失败，已保留灵石并恢复位置：" + ex.Message;
+XianTi.HeTi.decompiled.cs:38248	auto	21	0	num,node	msg	USelectBox.Show("是否花费" + 5 + "灵石传送至" + node.NodeName + "？", (UnityAction)delegate
+XianTi.HeTi.decompiled.cs:38575	auto	10	0	sect	msg	Name = front.Name + "护阵长老",
+XianTi.HeTi.decompiled.cs:38984	auto	9	0	generic	msg	string text2 = "魏无极：" + text;
+XianTi.HeTi.decompiled.cs:39040	auto	9	9	generic	journal-body	return "卷首特稿\u3000" + entry.T.Replace("｜", "\n\u3000\u3000");
+XianTi.HeTi.decompiled.cs:39045	auto	9	9	generic	journal-body	return "山门战记\u3000阵破之后\n\u3000\u3000" + entry2.T + "山下散修最先问的，往往是往来山门的旧符还能不能用。护山大阵一换阵主，昨日可行的生门，明日便可能成了死地。近来要借道的道友，宁可在山外多等一道回符。";
+XianTi.HeTi.decompiled.cs:39050	auto	21	21	generic,num	journal-body	return "问道录\u3000出关的日子\n\u3000\u3000" + array[0].T + "本卷收得破境消息共" + array.Length + "则。有人问本报，何以只记出关，不记入定？前者尚有贺客为证，后者连同门也未必知道。一炉香烧尽，山外已换了几代守门人。";
+XianTi.HeTi.decompiled.cs:39055	auto	9	7	generic	journal-body	return "本期要闻\u3000飞书所载\n\u3000\u3000" + entry3.T + "\n\u3000\u3000传音符传得快，诸家所述却时有出入。本报先录可考的一笔，至于前因，待后来者携信相证。";
+XianTi.HeTi.decompiled.cs:39067	auto	10	0	user,generic	journal-body	Note(m, "破境录", name + "破境，晋入" + realm + "。");
+XianTi.HeTi.decompiled.cs:39073	auto	10	9	user,generic	journal-body	Note(m, "两界纪事", name + "离开" + oldSchool + "。");
+XianTi.HeTi.decompiled.cs:39077	auto+manual	27	12	npc,sect,npc,sect,role	journal-body	Note(m, "两界纪事", name + "拜入" + school + ((title == "无") ? "" : ("，任" + title)) + "。");
+XianTi.HeTi.decompiled.cs:39082	auto+manual	27	0	npc,sect,role,npc,sect,role	journal-body	Note(m, "两界纪事", name + ((title == "无") ? ("卸任" + school + PlayerTitle) : ("改任" + school + title)) + "。");
+XianTi.HeTi.decompiled.cs:39096	auto	43	0	sect,num,num,sect,num,num	journal-body	Note(month, "两界纪事", count.Key + "在册门人较上次清点" + ((value < count.Value) ? "增" : "减") + Math.Abs(value - count.Value) + "人，现有" + count.Value + "人。");
+XianTi.HeTi.decompiled.cs:39123	auto	21	21	num	task	StringBuilder stringBuilder = new StringBuilder("群 仙 录    ·    " + Date(m) + "刊\n");
+XianTi.HeTi.decompiled.cs:39153	auto	21	0	num,num,num	task	return m / 12 + "年" + (m % 12 + 1) + "月";
+XianTi.HeTi.decompiled.cs:39342	auto	10	9	generic	journal-body	Report("故人录", __state + "辞世。");
+XianTi.HeTi.decompiled.cs:39345	auto	10	9	generic	journal-body	Report("两界纪事", __state + "辞世。");
+XianTi.HeTi.decompiled.cs:39366	auto	1	0		journal-body	Report("两界纪事", ((AvatarBase)owner).name + " · " + (ShengPing.DataDict[shengPingID].descr ?? shengPingID).Replace("{name}", ((AvatarBase)owner).name));
+XianTi.HeTi.decompiled.cs:39618	auto	11	9	generic	panel	say.StoryText = ((book.Due > 0) ? ("道友的名帖还在册上。下回送报是" + Journal.Date(book.Due) + "，便是闭关百年，也少不了一卷。") : (book.Books.ContainsKey(Now) ? "这卷道友已经取过了。若嫌往来麻烦，留张名帖，往后让灵鹤送去便是。" : "哪家山门换了主人，哪位前辈破境出关，都记在这卷《群仙录》里。道友要捎一份么？"));
+XianTi.HeTi.decompiled.cs:39982	auto	11	9	generic,generic	panel	Label((section == 6) ? "万仙榜    ·    三界在世修士" : ((book.Books.Count == 0) ? "五载一卷" : (Journal.Date(selected) + "刊    ·    " + Sections[section])), 320f, 57f, 480f, 64f, 28, Red);
+XianTi.HeTi.decompiled.cs:40005	auto	1	1		journal.rank	string text2 = ((num < 0) ? "报匣尚空。可向客栈的报使闻星辞购报。" : text.Substring(num + Sections[section].Length + 2).Trim());
+XianTi.HeTi.decompiled.cs:40024	auto	21	0	user,num,num	journal.rank	Label(Clean(((AvatarBase)owner).name) + " · 第" + (mine + 1) + "名", 62f, 651f, 220f, 48f, 21, Gold, delegate
+XianTi.HeTi.decompiled.cs:40072	auto	31	9	generic,num	panel	Label(flag ? "依境界、生命、神识与遁速推算" : ((book.Due > 0) ? ("下期送达  " + Journal.Date(book.Due)) : ("藏报  " + keys.Count + "  卷")), 305f, 651f, 337f, 48f, 21, Ink);
+XianTi.HeTi.decompiled.cs:40347	auto	21	0	num	task	return "货物" + id;
+XianTi.HeTi.decompiled.cs:40462	auto	21	0	num	msg	inst.Pop("群仙录送达 " + num + " 期，已收入旧卷。", (PopTipIconType)0);
+XianTi.HeTi.decompiled.cs:40631	auto	29	0	generic,stage	journal-body	book.Note(m, "破境录", text + "出关，已入" + PostHuaShenRealmApi.GetStageDisplayName(i2) + "。");
+XianTi.HeTi.decompiled.cs:40638	auto	10	0	generic,generic	journal-body	book.Note(m, "高人行踪", text + "现身" + text4 + "。");
+XianTi.HeTi.decompiled.cs:40660	auto	10	0	generic,generic	journal-body	book.Note(m, "坊市货讯", text + "的货单载有" + text5 + "。");
