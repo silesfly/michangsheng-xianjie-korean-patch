@@ -1,5 +1,16 @@
 # 인계 — 선계 한국어 애드온
 
+## RCD7E0158 · 2026-12-20 17:31 KST · 감사 미통과, 배포 금지
+로컬 fix/xj-v021-RCD7E0158. 02c0c40 표시 패턴·도감·패널 및 tools/audit-han, b8113c8 배포 리소스 금지 준수, 5480683 HookProbe 서명 구분, e79b377 간접 IL 추적. 원문과 공유 사전, 원본 .local/audit-han 도구는 변경하지 않음. 02c0c40은 내장 리소스로 패키징 실패하므로 사용 금지. 검증 패키지 **5480683** DLL SHA-256 f8f02959544d15149e6b41af2249383bea18cd622ba66bf1d51d47b90f4a8ba3 (작업트리 직접 빌드와 경로 차이). 7파일 패키지, 별도 QA DLL·세이브 미포함. 빌드 경고/오류 0. 해당 패키지 HookProbe 71 서명/45 호출/13 등록, 19,228 조회/89 세로 이름, 4,136 전개 통과.
+
+- 원본 bash .local/audit-han/audit.sh 5480683: 종료 1. 원본 scorer 재실행도 1. 25,833 중 23,589 완료, 2,001 불변, 243 혼합(모두 보존해야 하는 {玩家称呼}), 이상 0. cffa021 대비 불변 216 감소. 원본은 메타데이터/백업/내부 키도 불변 실패로 셈. 토큰이나 식별자를 바꾸지 말 것.
+- XJ_QA=Managed와 base.json을 담은 디렉터리, XJ_ASSETS=Unity 스냅샷, XJ_CAPTURE=원본 체크아웃 .local/rc-evidence/live-5090/v021, UNITY_PYTHON=UnityPy 환경을 지정해 bash tools/audit-han/audit.sh 5480683: 단독 재실행 종료 1. 완료 23,842, 비표시 근거 1,823(데이터 663/Lua 631/Core 137/HeTi 342/게임 직접 50), 혼합·이상 0, 패턴 168 미확정. Text 790/TMP 29/live 21 입력 잔여 0은 전역 화면 적용 증명이 아님. 731파일, TMP 51 중 과거 미해결 15는 빈 값 7/ZWSP 5/Option A 3. screen-diff 0. pattern-review.tsv는 가짜 조합 원인 분류이지 실표시 면제 아님. 실제 분기·키·포맷·메시지 조립을 별도 확인할 것.
+- e79b377 간접 정적 참조 추가: 동일 Unity 스냅샷 재사용, 기존 입력 cmp 동일, 192메서드 525곳(424종) 중 단독 조회 미해결 259곳(243종), set_text 직후보 29곳 잔류 0. gate 종료 1 유지. reflection/동적 dispatch·문맥·실화면은 미확정. 최종 도구 통합 재실행, 전체 Python/strict 재실행, 독립 검토 NOT_RUN.
+- 5090 session 1 유휴 300초 이상에서 창 모드. g3 후보5: 선로장명 목표/장소/검증 0/2와 두 행/선적전 수락창 표시 한자 0, 비표시 도감 3자씩. h1/i1/j1 검증 패키지: 970100 선계·975102/976110 영계. h-codex 직접 연 만상도감, h-intro/loc/p2/p3/hall, i-city/inn/journal/task/talk/book/paper/sec1–6/storeopen, j-intro/choices/north/final 포함 캡처 39개 모두 활성 라벨 값 한자 0. 그림 로고 제외. j-cave/dwelling은 북성에 머물러 동부 검증 실패. 물품… 원제보 미재현, 종문 상세/전투/자연 진행 NOT_RUN. 4회 모두 종료 및 원복. 게임·작업 0, 실경로 세이브·모드·QA설정 없음, 160/168/61/p7 75 일치. 원격 임시 1,636파일 보존.
+- 주 체크아웃 .local/rc-evidence/live-5090/v021/verification-5480683.md 및 evidence-next.sha256 (159개 검증, 매니페스트 be51a99ab9448014e350e34f330219e89b0c74ccdc323df43495f432528c8f13). 이전 screen-counts.tsv는 확장됨. 미푸시·미업로드.
+
+### 아래 16:21 기록의 후보 5 미실행 및 69개 서명은 당시 상태
+
 ## RCD7E0158 · v0.2.1 작업본(9570593 기준) — 실게임 부분 검증, 배포 금지
 
 2026-12-20 16:21 KST · fix/xj-v021-RCD7E0158 로컬 a0b81b2. 기존 5d25bab의 연결 장애는 해소. 후보 5 DLL SHA-256 11de463851d50c7ad1a1769fecb837d0f97679cff7ab0de3683bc5781edc7067. Managed 168개 Release·HookProbe 경고/오류 0, 69개 시그니처·45개 호출 검사·19,228 조회·89개 지명·4,136 동적 전개 통과, 검사 말뭉치 missing=0. Python 31 OK·strict 6816/12412(후보 3 시점, 이후 C#만 변경). 새 패키지·독립 검토·전체 원시 리터럴 분류 NOT_RUN.
