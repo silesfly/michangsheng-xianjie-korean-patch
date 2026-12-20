@@ -5,6 +5,7 @@ import sitegen
 from assemble import (cover, coverage_for, coverage_gate, fragments_of,
                       unknown_runs, verdict)
 from unittest.mock import patch
+import kopatch_input
 
 
 class AssemblyChecks(unittest.TestCase):
@@ -64,6 +65,30 @@ class AssemblyChecks(unittest.TestCase):
         pools2 = dict(pools, pair=['1.2亿/1.5亿', '9000/1.2万'])
         rows = sitegen.expand_site('"仙体 " + xianTiPair + "\\n气血 " + hp + "/" + hpMaximum;', pools2)
         self.assertTrue(any('1.2亿/1.5亿' in r[0] for r in rows))
+
+    def test_kopatch_slot_template_and_glyph_split_preserve_raw(self):
+        rows, mapping = kopatch_input.convert_entry({
+            'id': 'x1', 'source': '@进攻@，守军击退。', 'key': 'k'})
+        self.assertEqual('{0}进攻{1}，守军击退。', rows[0]['source'])
+        self.assertEqual('@进攻@，守军击退。', rows[0]['raw_source'])
+        self.assertEqual('@进攻@，守军击退。', mapping['raw_source'])
+        self.assertEqual(2, mapping['slot_count'])
+        self.assertEqual(['{0}', '{1}'], [s['placeholder'] for s in mapping['slots']])
+        self.assertEqual([0, 3], [s['raw_offset'] for s in mapping['slots']])
+        rows, mapping = kopatch_input.convert_entry({'id': 'x2', 'source': '】交付核对'})
+        self.assertEqual('交付核对', rows[0]['source'])
+        self.assertEqual('】交付核对', rows[0]['raw_source'])
+        self.assertEqual(1, mapping['glyph_count'])
+        self.assertEqual('】', mapping['glyphs'][0]['glyph'])
+        self.assertEqual(0, mapping['glyphs'][0]['raw_offset'])
+        rows, mapping = kopatch_input.convert_entry({'id': 'x3', 'source': '仙界来书｜正文'})
+        self.assertEqual(2, len(rows))
+        self.assertEqual(['仙界来书', '正文'], [r['source'] for r in rows])
+        self.assertEqual(['x3#0', 'x3#1'], [r['id'] for r in rows])
+        self.assertEqual(['仙界来书', '正文'], [s['template_source'] for s in mapping['segments']])
+        self.assertEqual([{'kind': 'text', 'segment_index': 0, 'raw_start': 0},
+                          {'kind': 'glyph', 'glyph': '｜', 'raw_offset': 4},
+                          {'kind': 'text', 'segment_index': 1, 'raw_start': 5}], mapping['pieces'])
 
     def test_unknown_runs_separate_synthetic_names(self):
         corpus = '金虹剑派进攻竹山宗。 是否发兵？\n妖兽的骨，可用于炼器。'

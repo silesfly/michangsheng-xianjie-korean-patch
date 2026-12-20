@@ -101,7 +101,8 @@ def split_top(expr, seps):
         if c in OPEN:
             depth += 1
         elif c in CLOSE:
-            depth -= 1
+            if depth > 0:
+                depth -= 1
         elif depth == 0 and c in seps:
             if c == '+' and (expr[i + 1:i + 2] in '+=' or expr[i - 1:i] == '+'):
                 i += 1
@@ -131,6 +132,9 @@ def strip_parens(expr):
             if c == '(':
                 depth += 1
             elif c == ')':
+                if depth == 0:
+                    ok = False
+                    break
                 depth -= 1
                 if depth == 0 and i < len(expr) - 1:
                     ok = False
@@ -143,12 +147,14 @@ def strip_parens(expr):
 
 def alternatives(expr, level=0):
     """List of alternative sequences: [('L', text) | ('H', code)]."""
-    expr = strip_parens(expr)
+    expr = strip_parens(expr).strip()
+    while expr.startswith('+'):
+        expr = strip_parens(expr[1:]).strip()
     m = re.match(r'^(.*)\?\?\s*("(?:[^"\\]|\\.)*")$', expr, re.S)
-    if m and level < 6:
+    if m and level < 24:
         return alternatives(m.group(1), level + 1) + alternatives(m.group(2), level + 1)
     parts, _ = split_top(expr, '?')
-    if len(parts) > 1 and level < 6:
+    if len(parts) > 1 and level < 24:
         rest = '?'.join(parts[1:])
         spans = mask(rest)
         depth, q, pos, i = 0, 0, None, 0
@@ -173,6 +179,9 @@ def alternatives(expr, level=0):
         if pos is not None:
             return alternatives(rest[:pos], level + 1) + alternatives(rest[pos + 1:], level + 1)
     parts, _ = split_top(expr, '+')
+    parts = [part for part in parts if part.strip()]
+    if not parts:
+        return [[('L', '')]]
     if len(parts) == 1:
         part = parts[0].strip()
         if re.fullmatch(r'\$?@?"(?:[^"\\]|\\.)*"', part, re.S):
@@ -183,69 +192,75 @@ def alternatives(expr, level=0):
     result = [[]]
     for part in parts:
         sub = alternatives(part, level + 1)
-        result = [a + b for a in result for b in sub][:32]
+        result = [a + b for a in result for b in sub][:128]
     return result
 
 
 def regions(line):
     spans = mask(line)
     out, used = [], []
+
+    def span_at(i):
+        for x, y in spans:
+            if x <= i <= y:
+                return x, y
+        return None
+
     for a, b in spans:
         if not HAN.search(line[a:b + 1]) or any(x <= a <= y for x, y in used):
             continue
         lo, hi = a, b
-        while True:
-            i = lo - 1
-            depth = 0
-            while i >= 0:
-                if instr(spans, i):
-                    x, y = next((x, y) for x, y in spans if x <= i <= y)
-                    i = x - 1
-                    continue
-                c = line[i]
-                if c in CLOSE:
-                    depth += 1
-                elif c in OPEN:
-                    if depth == 0:
-                        break
+        # Extend left to the argument/concatenation boundary, preserving
+        # grouping parentheses that open to the left and close to the right.
+        i = lo - 1
+        depth, left_opens = 0, 0
+        while i >= 0:
+            span = span_at(i)
+            if span:
+                i = span[0] - 1
+                continue
+            c = line[i]
+            if c == '}' and depth == 0:
+                break
+            if c in ')]}':
+                depth += 1
+            elif c in '([{':
+                if depth > 0:
                     depth -= 1
-                elif depth == 0 and (c in ',;' or (c == '=' and line[i - 1:i] not in '=!<>' and line[i + 1:i + 2] != '=') or (c == '>' and line[i - 1:i] == '=')):
-                    break
-                elif depth == 0 and line[max(0, i - 6):i + 1] == 'return ':
-                    break
-                i -= 1
-            left = i
-            j = hi + 1
-            depth = 0
-            while j < len(line):
-                if instr(spans, j):
-                    x, y = next((x, y) for x, y in spans if x <= j <= y)
-                    j = y + 1
-                    continue
-                c = line[j]
-                if c in OPEN:
-                    depth += 1
-                elif c in CLOSE:
-                    if depth == 0:
+                else:
+                    k = i - 1
+                    while k >= 0 and line[k] == ' ':
+                        k -= 1
+                    prev = line[k] if k >= 0 else ''
+                    call_like = (prev.isalnum() or prev in '_]>')
+                    if call_like:
                         break
-                    depth -= 1
-                elif depth == 0 and c in ',;':
+                    left_opens += 1
+            elif depth == 0 and (c in ',;' or (c == '=' and line[i - 1:i] not in '=!<>' and line[i + 1:i + 2] != '=') or (c == '>' and line[i - 1:i] == '=') or line[max(0, i - 6):i + 1] == 'return '):
+                break
+            i -= 1
+        left = i
+        j = hi + 1
+        depth = left_opens
+        while j < len(line):
+            span = span_at(j)
+            if span:
+                j = span[1] + 1
+                continue
+            c = line[j]
+            if c in '([{':
+                depth += 1
+            elif c in ')]}':
+                if depth == 0:
                     break
-                j += 1
-            right = j
-            if left >= 0 and line[left] == '(' and right < len(line) and line[right] == ')':
-                k = left - 1
-                while k >= 0 and line[k] == ' ':
-                    k -= 1
-                prev = line[k] if k >= 0 else ''
-                if not (prev.isalnum() or prev in '_])>'):
-                    lo, hi = left, right
-                    continue
-            break
+                depth -= 1
+            elif depth == 0 and c in ',;':
+                break
+            j += 1
+        right = j
         used.append((left + 1, right - 1))
         out.append(line[left + 1:right].strip())
     return out
-
 
 def classify_sink(line, body='', class_name=''):
     if re.search(r'USelectBox\.Show|NativeConfirmation\.Show', line):
@@ -474,6 +489,258 @@ def load_pools(data):
         step_titles.append(ch['title'])
         for st in ch.get('steps', []):
             step_titles.append(st.get('title', ''))
+    # Real config fields used by display lines that were previously unbound.
+    item_desc_values = []
+    for x in II.get('items', []):
+        if isinstance(x, dict) and isinstance(x.get('description'), str):
+            item_desc_values.append(x['description'])
+    for x in LG.get('items', []):
+        if isinstance(x, dict) and isinstance(x.get('description'), str):
+            item_desc_values.append(x['description'])
+    for x in CR.get('recipes', []):
+        if isinstance(x, dict) and isinstance(x.get('description'), str):
+            item_desc_values.append(x['description'])
+    tech_desc_values, ability_desc_values, ability_name_values = [], [], []
+    for group in (RT.get('realms', []), RT.get('additional', [])):
+        for x in group:
+            for part in (x.get('technique') or {}, x.get('ability') or {}):
+                if isinstance(part.get('name'), str) and part['name']:
+                    ability_name_values.append(part['name'])
+                if isinstance(part.get('description'), str) and part['description']:
+                    tech_desc_values.append(part['description'])
+    for x in RA.get('abilities', []):
+        if isinstance(x, dict):
+            if isinstance(x.get('name'), str) and x['name']:
+                ability_name_values.append(x['name'])
+            if isinstance(x.get('description'), str) and x['description']:
+                ability_desc_values.append(x['description'])
+    production_labels = [x.get('label') for x in PR.get('sources', [])
+                         if isinstance(x.get('label'), str) and x['label']]
+    game_items_path = game / 'd_items.py.datas.json'
+    game_items = rd(game_items_path) if game_items_path.exists() else {}
+    game_item_name = {}
+    for key, val in game_items.items():
+        if isinstance(val, dict) and isinstance(val.get('name'), str):
+            game_item_name[int(key) if str(key).isdigit() else key] = val['name']
+    tier_name = {t.get('id'): t.get('name') for t in II.get('tiers', [])
+                 if isinstance(t, dict) and t.get('id') is not None and t.get('name')}
+    lg_item_name = {x.get('id'): x.get('name') for x in LG.get('items', [])
+                    if isinstance(x, dict) and isinstance(x.get('name'), str)}
+    def item_name(item_id):
+        return (game_item_name.get(item_id, game_item_name.get(str(item_id), None)) or
+                lg_item_name.get(item_id, '物品'))
+    item_prices = set()
+    for val in game_items.values():
+        if isinstance(val, dict) and isinstance(val.get('price'), int) and val['price'] > 0:
+            item_prices.add(val['price'])
+    for x in LG.get('items', []):
+        if isinstance(x, dict) and isinstance(x.get('price'), int) and x['price'] > 0:
+            item_prices.add(x['price'])
+    grid_loot_summary = []
+    for m in LM['maps']:
+        for ev in (m.get('grid') or {}).get('events', []) or []:
+            items = ev.get('items') or []
+            if items:
+                parts = []
+                for it in items:
+                    if isinstance(it, dict) and isinstance(it.get('itemId'), int) and isinstance(it.get('count'), int):
+                        parts.append(item_name(it['itemId']) + ' ×' + str(it['count']))
+                if parts:
+                    grid_loot_summary.append('、'.join(parts))
+    furnace_summaries = []
+    for f in CR.get('furnaces', []):
+        if not isinstance(f, dict):
+            continue
+        ingredients = f.get('ingredients') or []
+        counts = f.get('counts') or []
+        parts = [item_name(i) + '×' + str(c) for i, c in zip(ingredients, counts)]
+        furn_name = f.get('name', '')
+        if furn_name:
+            furnace_summaries.append(
+                furn_name + ' · ' + tier_name.get(f.get('tier'), '天阶') +
+                '\n容量' + str(f.get('capacity', '')) + '，耐久100。\n' +
+                '、'.join(parts) + '，另需' + str(f.get('merit', 0)) + '千灵石；耗时7日。')
+    mainline_labels_spirit, mainline_labels_immortal = [], []
+    for pack_path in (data / 'raw_mod/StoryPacks').glob('**/*.json'):
+        try:
+            pack = rd(pack_path)
+        except Exception:
+            continue
+        if not isinstance(pack, dict) or not isinstance(pack.get('chapters'), list):
+            continue
+        realm = '灵界' if 'Spirit' in str(pack_path) or pack.get('domain') == 'spirit' else '仙界'
+        for idx, ch in enumerate(pack['chapters'], 1):
+            if not isinstance(ch, dict):
+                continue
+            title = ch.get('title')
+            if not isinstance(title, str) or not title:
+                continue
+            number = ch.get('number')
+            if not isinstance(number, int):
+                m = re.match(r'^第([0-9]+)章', title)
+                number = int(m.group(1)) if m else idx
+            short = title.split('·')[-1] if '·' in title else title
+            label = realm + '·第' + str(number) + '章·' + short
+            (mainline_labels_spirit if realm == '灵界' else mainline_labels_immortal).append(label)
+    mainline_labels = (spread(list(dict.fromkeys(mainline_labels_spirit)), 8) +
+                       spread(list(dict.fromkeys(mainline_labels_immortal)), 8))
+    investigation_progress = []
+    for pack_path in (data / 'raw_mod/StoryPacks').glob('**/*.json'):
+        try:
+            pack = rd(pack_path)
+        except Exception:
+            continue
+        def walk_inv(node):
+            if isinstance(node, dict):
+                invs = node.get('investigations')
+                if isinstance(invs, list) and invs and all(isinstance(x, dict) and x.get('label') for x in invs):
+                    total = len(invs)
+                    for done in range(total + 1):
+                        rows_inv = []
+                        for idx, inv in enumerate(invs):
+                            if idx < done:
+                                rows_inv.append('✓ ' + inv.get('label', '') + '：' + inv.get('finding', ''))
+                            else:
+                                rows_inv.append('· ' + inv.get('label', ''))
+                        investigation_progress.append('\n查证进度 ' + str(done) + '/' + str(total) + '\n' + '\n'.join(rows_inv))
+                for value in node.values():
+                    walk_inv(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk_inv(value)
+        walk_inv(pack)
+    investigation_progress = list(dict.fromkeys(investigation_progress))
+    def option_details(o):
+        text = '耗时 ' + str(o.get('days', 0)) + ' 日'
+        if isinstance(o.get('costItemId'), int) and o['costItemId'] > 0:
+            text += '；消耗 ' + item_name(o['costItemId']) + ' ×' + str(o.get('costCount', 0))
+        text += '\n收获：'
+        reward_id = o.get('rewardItemId')
+        if isinstance(reward_id, int) and reward_id > 0:
+            text += item_name(reward_id) + ' ×' + str(o.get('rewardCount', 0))
+        exp = o.get('experience')
+        if isinstance(exp, int) and exp > 0:
+            if isinstance(reward_id, int) and reward_id > 0:
+                text += '、'
+            text += '修为 ' + f'{exp:,}'
+        return text
+    discovery_surveys, discovery_days, discovery_details, discovery_choices = [], [], [], []
+    discovery_with_cost = []
+    for m in LM['maps']:
+        for site in m.get('sites', []) or []:
+            disc = site.get('discovery')
+            if not isinstance(disc, dict):
+                continue
+            survey = disc.get('survey')
+            days = disc.get('surveyDays')
+            if isinstance(survey, str) and survey:
+                discovery_surveys.append(survey)
+            if isinstance(days, int):
+                discovery_days.append(str(days))
+                if isinstance(survey, str) and survey:
+                    discovery_choices.append(survey + '\n耗时 ' + str(days) + ' 日。')
+            for opt in disc.get('options', []) or []:
+                if not isinstance(opt, dict):
+                    continue
+                detail = option_details(opt)
+                discovery_details.append(detail)
+                if isinstance(opt.get('costItemId'), int) and opt['costItemId'] > 0:
+                    discovery_with_cost.append(detail)
+                label = opt.get('label')
+                if isinstance(label, str) and label:
+                    discovery_choices.append(label + '\n' + detail + '\n完成后此处的其他处置将关闭。')
+    grid_event_names = []
+    map_site_names = []
+    for m in LM['maps']:
+        for ev in (m.get('grid') or {}).get('events', []) or []:
+            if isinstance(ev.get('name'), str) and ev['name']:
+                grid_event_names.append(ev['name'])
+        for site in m.get('sites', []) or []:
+            if isinstance(site.get('name'), str) and site['name']:
+                map_site_names.append(site['name'])
+    step_targets = sorted(set(map_site_names + grid_event_names +
+                              [n['name'] for n in NP['npcs'] if n.get('name')]))
+    death_states = []
+    for npc in NP['npcs']:
+        stage = npc.get('stage')
+        if isinstance(stage, int) and 0 <= stage < len(STAGES):
+            parts = [p for p in (npc.get('title'), npc.get('name')) if isinstance(p, str) and p]
+            if parts:
+                death_states.append(' '.join(parts) + '（' + STAGES[stage] + '）')
+    death_states = sorted(set(death_states))
+    story_chapter_titles, battle_names = [], []
+    def walk_story(obj):
+        if isinstance(obj, dict):
+            if isinstance(obj.get('chapters'), list):
+                for ch in obj['chapters']:
+                    if isinstance(ch, dict) and isinstance(ch.get('title'), str) and ch['title']:
+                        story_chapter_titles.append(ch['title'])
+            if isinstance(obj.get('battle'), dict):
+                if isinstance(obj['battle'].get('name'), str) and obj['battle']['name']:
+                    battle_names.append(obj['battle']['name'])
+            for v in obj.values():
+                walk_story(v)
+        elif isinstance(obj, list):
+            for v in obj:
+                walk_story(v)
+    ending_values = []
+    for p in (data / 'raw_mod/StoryPacks').glob('**/*.json'):
+        try:
+            obj = rd(p)
+        except Exception:
+            continue
+        walk_story(obj)
+        def walk_endings(node):
+            if isinstance(node, dict):
+                ends = node.get('endings')
+                if isinstance(ends, dict):
+                    for key in ends:
+                        if isinstance(key, str) and key:
+                            ending_values.append(key)
+                for value in node.values():
+                    walk_endings(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk_endings(value)
+        walk_endings(obj)
+    npc_topics = [t.get('label') for n in NP['npcs'] for t in n.get('topics', [])
+                  if isinstance(t.get('label'), str) and t['label']]
+    dungeon_desc = (B.get('dungeon') or {}).get('description')
+    intro_values = [ML.get('introduction')] if isinstance(ML.get('introduction'), str) else []
+    epilogue_values = [ML.get('epilogue')] if isinstance(ML.get('epilogue'), str) else []
+    node_name_map = {n['id']: n['name'] for n in Wd['nodes']}
+    war_names = [next((n['name'] for n in Wd['nodes'] if n['id'] == sec['node']), sec['node']) for sec in LM['sects'][:4]]
+    war_outcomes = ['遭守军击退。', '攻占山门。', '未能迫降。', '破去守山阵一重，阵力余14。']
+    war_all_names = [node_name_map.get(sec['node'], sec['node']) for sec in LM['sects']]
+    war_attack_prefixes, war_surrender_lines, war_reclaim_lines = [], [], []
+    for i in range(min(len(war_all_names), 5)):
+        for j in range(min(len(war_all_names), 5)):
+            if i != j:
+                a, b = war_all_names[i], war_all_names[j]
+                war_attack_prefixes.append(a + '进攻' + b + '，')
+                war_surrender_lines.append(a + '进攻' + b + '，' + b + '奉表臣服，每季纳贡。')
+                war_reclaim_lines.append(a + '进攻' + b + '，' + a + '收复山门，自立门户。')
+    war_attack_lines = []
+    if len(war_names) >= 2:
+        for i, outcome in enumerate(war_outcomes):
+            an, bn = war_names[i % len(war_names)], war_names[(i + 1) % len(war_names)]
+            war_attack_lines.append(f'1024年{i + 3}月 {an}进攻{bn}，{outcome}')
+    patrol_lines = []
+    for sect in LM['sects']:
+        names = [node_name_map.get(n, n) for n in sect.get('patrol', [])]
+        if names:
+            patrol_lines.append('领取后到访：\n' + '\n'.join('· ' + n for n in names) +
+                               '\n所得150贡献、150千灵石与15万灵石。')
+            patrol_lines.append('领取后到访：\n' + '\n'.join('✓ ' + n for n in names) +
+                               '\n所得150贡献、150千灵石与15万灵石。')
+    item_choices = pools_item_names = [x['name'] for x in II.get('items', []) if x.get('name')][:4]
+    duty_lines = ['本次宗务已交付。下个月可另领一项。',
+                  '每月可从采办、除患、巡守中领取一项。任务不限时，完成后回本宗执事处交付；旧胜绩和接取前的到访不计入。']
+    for name in (item_choices or ['物品']):
+        duty_lines.append('交付 ' + name + ' ×3，所得120贡献、120千灵石与12万灵石。')
+    for beast in [b['name'] for b in B['beasts'][:3] if b.get('name')]:
+        duty_lines.append('击败：' + beast + '，所得180贡献、180千灵石与18万灵石。')
+        duty_lines.append('已击败：' + beast + '，所得180贡献、180千灵石与18万灵石。')
     actions = []
     for n in Wd['nodes'] + LM['maps']:
         for action in n.get('actions', []):
@@ -566,8 +833,38 @@ def load_pools(data):
         if 'private static readonly string[] Reports' in txt:
             block = txt.split('private static readonly string[] Reports')[1].split('};')[0]
             reports = re.findall(r'"([^"]+)"', block)
+    war_lines = []
+    if len(war_names) >= 2:
+        for i, outcome in enumerate(war_outcomes[:4]):
+            a, b = war_names[i % len(war_names)], war_names[(i + 1) % len(war_names)]
+            war_lines.append(f'1024年{i + 3}月 {a}进攻{b}，{outcome}')
+    else:
+        war_lines = ['1024年3月 金虹剑派进攻竹山宗，遭守军击退。']
     pools = {
         'trail': trails,
+        'war_attack_prefix': spread(war_attack_prefixes, 12) or ['金虹剑派进攻竹山宗，'],
+        'war_surrender_lines': spread(war_surrender_lines, 8) or ['金虹剑派进攻竹山宗，竹山宗奉表臣服，每季纳贡。'],
+        'war_reclaim_lines': spread(war_reclaim_lines, 8) or ['金虹剑派进攻竹山宗，金虹剑派收复山门，自立门户。'],
+        'small_num': spread([str(v) for v in sorted(v for v in nums if 1 <= v <= 999)], 12) or ['1'],
+        'war_log2': ['\n'.join((war_lines * 2)[:2])],
+        'war_log4': ['\n'.join((war_lines * 2)[:4])],
+        'npc_topic': spread(npc_topics, 12) or ['请教此地风物'],
+        'dungeon_desc': [dungeon_desc] if isinstance(dungeon_desc, str) else ['无'],
+        'introduction': spread(intro_values, 4) or ['无'],
+        'epilogue': spread(epilogue_values, 4) or ['无'],
+        'ending': spread(ending_values, 8) or ['无'],
+        'patrol_joined': spread(patrol_lines, 8) or ['领取后到访：'],
+        'duty_desc': spread(duty_lines, 16) or ['本次宗务已交付。'],
+        'grid_loot_summary': spread(grid_loot_summary, 12) or ['物品 ×1'],
+        'item_price': spread([str(v) for v in sorted(item_prices)], 12) or ['1000'],
+        'furnace_summaries': furnace_summaries or ['仙炉 · 天阶\n容量1，耐久100。\n物品×1，另需1千灵石；耗时7日。'],
+        'mainline_labels': spread(mainline_labels, 12) or ['灵界·第1章·名册无名'],
+        'investigation_progress': spread(investigation_progress, 12) or ['\n查证进度 1/1\n· 目标'],
+        'discovery_survey': spread(list(dict.fromkeys(discovery_surveys)), 12) or ['细查'],
+        'discovery_days': spread(list(dict.fromkeys(discovery_days)), 12) or ['1'],
+        'discovery_details': spread(list(dict.fromkeys(
+            (discovery_with_cost[:2] + discovery_details))), 12) or ['耗时 1 日\n收获：修为 1'],
+        'discovery_choices': spread(list(dict.fromkeys(discovery_choices)), 12) or ['细查\n耗时 1 日。'],
         'reports': reports or ['引灵台夜雨倒悬｜台下传出的叩声，竟与宁州修士所用的暗号相合。'],
         'pair': list(dict.fromkeys(pair_values)),
         'front_status': ['自主', '山门由' + first_sect + '占领', '臣服于' + first_sect],
@@ -611,6 +908,19 @@ def load_pools(data):
         'enc_enemy': spread([e.get('enemy') for e in enc if e.get('enemy')], 12),
         'enc_aid': spread([e.get('aid') for e in enc if e.get('aid')], 12),
         'date': ['1024年3月5日', '217年11月12日'],
+        'item_desc': spread(item_desc_values, 12) or ['无'],
+        'tech_desc': spread(tech_desc_values, 12) or ['无'],
+        'ability_desc': spread(ability_desc_values, 12) or ['无'],
+        'ability_name': spread(ability_name_values, 12) or ['无'],
+        'production_label': spread(production_labels, 12) or ['采集仙药'],
+        'grid_event_names': spread(grid_event_names, 12) or ['敌人'],
+        'step_targets': spread(step_targets, 12) or ['陆衡'],
+        'death_state': spread(death_states, 12) or ['陆衡'],
+        'story_chapter_title': spread(story_chapter_titles, 12) or ['名册无名'],
+        'battle_name': spread(battle_names, 12) or ['妖兽'],
+        'toxicity': ['100', '50', '25'],
+        'quotient_yi': spread([f'{n / 1e8:.2f}'.rstrip('0').rstrip('.') for n in numbers if n >= 10 ** 8] or ['1'], 12),
+        'quotient_wan': spread([f'{n / 1e4:.2f}'.rstrip('0').rstrip('.') for n in numbers if n >= 10 ** 4] or ['1'], 12),
         'favor': [str(v) for v in sorted(favor_values)] or ['0'],
         'member_count': [str(v) for v in sorted(member_counts)] or ['1'],
         'item_quality': [str(v) for v in sorted(item_qualities)] or ['1'],
@@ -630,6 +940,7 @@ def load_pools(data):
         'role': ['掌门', '长老', '弟子', '外门弟子', '内门弟子'],
         'player_title': ['外门弟子', '内门弟子', '亲传弟子', '长老', '大长老', '掌门', '执事'],
     }
+    pools['reports_replaced'] = [r.replace('｜', '\n\u3000\u3000') for r in pools['reports']]
     return pools
 
 
@@ -683,6 +994,86 @@ def pool_for(code, pools, line=''):
         return 'pair', pools['pair']
     if re.search(r'\b(?:hp|hpMaximum)\b', code):
         return 'num', pools['num']
+    if code.strip() == 'price':
+        return 'item_price', pools['item_price']
+    if re.search(r'discovery\.Survey\b', code):
+        return 'discovery_survey', pools['discovery_survey']
+    if re.search(r'discovery\.SurveyDays\b', code):
+        return 'discovery_days', pools['discovery_days']
+    if re.search(r'site\.Discovery\.Survey\b', code):
+        return 'discovery_survey', pools['discovery_survey']
+    if re.search(r'site\.Discovery\.SurveyDays\b', code):
+        return 'discovery_days', pools['discovery_days']
+    if re.search(r'immortalDiscoveryOption\.Label|Details\(immortalDiscoveryOption\)', code):
+        return 'discovery_choices', pools['discovery_choices']
+    if 'immortalGridEvent.Items.Select' in code:
+        return 'grid_loot_summary', pools['grid_loot_summary']
+    if code.strip() == 'text' and 'text = text +' in line:
+        return 'war_attack_prefix', pools['war_attack_prefix']
+    if 'text = text +' in line and code.strip() in ('num', 'front2.Wall'):
+        return 'small_num', pools['small_num']
+    if re.search(r'war\.Log\.Take\(2\)', code):
+        return 'war_log2', pools['war_log2']
+    if re.search(r'war\.Log\.Take\(4\)', code):
+        return 'war_log4', pools['war_log4']
+    if re.search(r'\bitem2\.Name\b', code) and '仙界委托' in line:
+        return 'quest', pools['quest']
+    if 'row.name' in code or re.search(r'\b(?:item\.name|d\.Name|immortalItemDefinition\.Name)\b', code):
+        return 'item', pools['item']
+    if re.search(r'\b(?:item\.Description|item2\.Description|d\.Description)\b|_ItemJsonData\[.*?\]\["desc"\]', code):
+        return 'item_desc', pools['item_desc']
+    if 'definition.TechniqueDescription' in code:
+        return 'tech_desc', pools['tech_desc']
+    if 'definition.AbilityDescription' in code:
+        return 'ability_desc', pools['ability_desc']
+    if re.search(r'\babilityName\b', code):
+        return 'ability_name', pools['ability_name']
+    if 'ImmortalTaskLocations.Delivery(' in code or re.search(r'\bNode\(world\b', code):
+        return 'node_path', pools['node_path']
+    if re.search(r'\bchapter2?\.Title\b', code):
+        return 'story_chapter_title', pools['story_chapter_title']
+    if re.search(r'\b__state\b', code) and '辞世。' in line:
+        return 'death_state', pools['death_state']
+    if 'immortalGridEvent.Name' in code:
+        return 'grid_event_names', pools['grid_event_names']
+    if 'source.Label' in code:
+        return 'production_label', pools['production_label']
+    if 'spiritMainlineStep.Battle.Name' in code:
+        return 'battle_name', pools['battle_name']
+    if 'NativeRealmAdvancement.ToxicityPercent' in code:
+        return 'toxicity', pools['toxicity']
+    if re.search(r'/ 100000000m', code):
+        return 'quotient_yi', pools['quotient_yi']
+    if re.search(r'/ 10000m', code):
+        return 'quotient_wan', pools['quotient_wan']
+    if code.strip() == 'realm' and '破境，晋入' in line:
+        return 'stage', pools['stage']
+    if code.strip() == 'oldSchool' and '离开' in line:
+        return 'sect', pools['sect']
+    if code.strip() == 'text' and '目标：' in line and 'step.Title' in line:
+        return 'step_targets', pools['step_targets']
+    if re.search(r'\bnpcName\b', code) or (code.strip() == 'text' and ('的感悟' in line or '论道时' in line)):
+        return ('npc' if re.search(r'\bnpcName\b', code) else 'npc_topic'), pools['npc' if re.search(r'\bnpcName\b', code) else 'npc_topic']
+    if re.search(r'\btarget\.Name\b', code) or re.search(r'\bnode\.Name\b', code):
+        return 'node', pools['node']
+    if 'sect.Role(' in code:
+        return 'sect_titles', pools['sect_titles']
+    if 'HighRealmBeastConfig.DungeonDescription' in code:
+        return 'dungeon_desc', pools['dungeon_desc']
+    if re.search(r'\bData\.Introduction\b', code):
+        return 'introduction', pools['introduction']
+    if re.search(r'\bData\.Epilogue\b', code):
+        return 'epilogue', pools['epilogue']
+    if 'Campaign.Ending' in code:
+        return 'ending', pools['ending']
+    if 'ImmortalRealmSects.DutyDescription(' in code:
+        return 'duty_desc', pools['duty_desc']
+    if re.search(r'string\.Join\("\\n", d\.Patrol', code) or ('d.Patrol.Select' in code):
+        return 'patrol_joined', pools['patrol_joined']
+    if re.search(r'current\.Find\([^)]*\)\.Name', code):
+        return 'node', pools['node']
+    if re.search(r'immortalInn\.Name', code):
+        return 'inn', pools['inn']
     if 'o.CostItemId' in line and 'o.RewardItemId' in line:
         return None
     if '领得俸禄' in line and 'ImmortalCurrency.Format' in code:
@@ -875,6 +1266,36 @@ def site_templates(line, pools):
 def expand_site(line, pools, limit=8):
     """Return list of (text, expr, alt) generated from this site expression."""
     rows = []
+    regs = regions(line)
+    if '奉表臣服，每季纳贡。' in line and regs:
+        for text in pools.get('war_surrender_lines', []):
+            rows.append((text, regs[0], 0))
+        return rows
+    if '收复山门，自立门户。' in line and regs:
+        for text in pools.get('war_reclaim_lines', []):
+            rows.append((text, regs[0], 0))
+        return rows
+    if 'o.CostItemId' in line and 'o.RewardItemId' in line and regs:
+        for text in pools.get('discovery_details', []):
+            rows.append((text, regs[0], 0))
+        return rows
+    if '查证进度' in line and 'step.Investigations' in line and regs:
+        # full progress block generated from real story-pack investigations
+        for text in pools.get('investigation_progress', []):
+            rows.append((text, regs[0], 0))
+        return rows
+    if 'immortalDiscoveryOption == null' in line and 'site.Discovery.Survey' in line and regs:
+        for text in pools.get('discovery_choices', []):
+            rows.append((text, regs[0], 0))
+        return rows
+    if 'f2.Ingredients' in line and 'f2.Name' in line and regs:
+        for text in pools.get('furnace_summaries', []):
+            rows.append((text, regs[0], 0))
+        return rows
+    if 'mainlineChapterRange.Title' in line and regs:
+        for text in pools.get('mainline_labels', []):
+            rows.append((text, regs[0], 0))
+        return rows
     for region, ai, seq, holes in site_templates(line, pools):
         if not holes:
             text = ''.join(v for k, v in seq if k == 'L')

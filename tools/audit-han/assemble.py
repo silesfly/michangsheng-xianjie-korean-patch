@@ -846,12 +846,15 @@ def write_queues(work, version, failures):
         if '诸宗共守' in zh or '제종 공수' in ko:
             put('terminology: faction ending (诸宗共守 → 제종 공수)', key, zh, ko, ctx)
     put('grammar: particle (war attack line uses 을 after 화진교)', 'DisplayPatterns.war-attack',
-        '@进攻@，@守军击退/破阵/奉表/收复等', '{0}에서 {1}을 공격해 ...', 'dll.pattern', 'panel',
+        '@进攻@，守军击退/破阵/奉表/收复等', '{0}에서 {1}을 공격해 ...', 'dll.pattern', 'panel',
         'war news / gazette / council log')
     with (qdir / 'xianjie-v021-repolish.jsonl').open('w') as f:
         for entry in sorted(repolish.values(), key=lambda x: (x['issue'], x['key'])):
             print(json.dumps(entry, ensure_ascii=False), file=f)
-    print('queue', len(untranslated), 'untranslated', len(repolish), 'repolish')
+    from kopatch_input import export_queues
+    converted = export_queues(qdir, 'xianjie-v021')
+    print('queue', len(untranslated), 'untranslated', len(repolish), 'repolish',
+          'kopatch', converted)
 
 
 def build(data, qa):
