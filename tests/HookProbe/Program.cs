@@ -105,7 +105,7 @@ void Inspect()
     foreach (var m in output.MainModule.Types.SelectMany(t => t.Methods).Where(m => m.HasBody))
         foreach (var ins in m.Body.Instructions)
             if (ins.OpCode == OpCodes.Ldstr && ins.Operand is string name && name.EndsWith(')') &&
-                name.Contains('(') && name.Contains(' ') && !name.Contains('|'))
+                System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[A-Za-z0-9_`\[\]]+ [A-Za-z0-9_]+\(") && !name.Contains('|'))
                 targetNames.Add(name);
     foreach (var name in targetNames)
         if (!methods.Any(m => Signature(m) == name))
@@ -710,8 +710,33 @@ void Catalog()
         Audit(name, Panel(Vertical(name)), Vertical(Lookup("ImmortalWorld.name", name)));
         nodeCount++;
     }
+    using var campaignData = JsonDocument.Parse(File.ReadAllText(Path.Combine(data, "raw_mod/StoryPacks/ImmortalMainline/mainline.json")));
+    string campaign = campaignData.RootElement.GetProperty("introduction").GetString() +
+        "\n\n当前目标：接下名册调查\n地点：太初仙域 → 接引台 → 仙籍殿\n所需境界：真仙初期";
+    var checks = campaignData.RootElement.GetProperty("chapters")[0].GetProperty("steps")[0].GetProperty("investigations");
+    foreach (string questReport in new[] { campaign,
+        campaign + "\n查证进度 0/2\n· 问清失名者与经手人\n· 核验原卷封存",
+        campaign + "\n查证进度 1/2\n✓ 问清失名者与经手人：" + checks[0].GetProperty("finding").GetString() + "\n· 核验原卷封存" })
+        Audit(questReport, (string)Pure("TemplateFormatter", "Information", "仙路长明", "story.info", questReport, resolve));
+    Audit("接下「仙路长明」的差事？", (string)Pure("WorldUiHooks", "TranslateMessage", "接下「仙路长明」的差事？", resolve));
+    const string trail = "青岚城  ›  柳市长街  ›  百草堂  （离开：返回上层）";
+    Audit(trail, Panel(trail), "청람성  ›  유시장가  ›  백초당  (나가기: 상위 지역으로)");
+    const string journal = "현재 목표: 逆雨\n장소: 青岚灵域 → 引灵台\n在引灵台与沈青禾交谈。";
+    Audit(journal, (string)Pure("TemplateFormatter", "Information", "灵界风云", "story.info", journal, resolve),
+        "현재 목표: 거꾸로 내리는 비\n장소: 청람영역 → 인령대\n인령대에서 심청화와 이야기한다.");
+    if ((string)Invoke("ItemName", 8765013, "群仙录", false) != "군선록" ||
+        (string)Invoke("ItemName", 8765013, "群仙录", true) != "群仙录" ||
+        (string)Pure("DynamicTextTranslator", "Format", "journal.rank", "조낙릉 · 第1名", resolve) != "조낙릉 · 1위" ||
+        (string)Pure("DynamicTextTranslator", "Format", "journal.reward", "群仙录 x 1 획득", resolve) != "군선록 x 1 획득" ||
+        Panel(trail.Replace("百草堂", "未录地名")) != trail.Replace("百草堂", "未录地名"))
+        throw new InvalidDataException("Runtime journal, item or trail regression");
     string renewal = "道友的名帖还在册上。下回送报是217年11月，便是闭关百年，也少不了一卷。";
     Audit(renewal, Panel(renewal));
+    foreach (var (label, expectedLabel) in new[] {
+        ("217年11月刊    ·    两界纪事", "217년 11월호    ·    양계 기사"),
+        ("藏报  15  卷", "보관 중인 소식지 15권"),
+        ("下期送达  222年11月", "다음 호 배달: 222년 11월") })
+        Audit(label, Panel(label), expectedLabel);
     if (!Panel(renewal).Contains("217년 11월")) throw new InvalidDataException("Press renewal date");
     if (nodeCount != 89) throw new InvalidDataException("Node inventory drift");
     foreach (var (name, expected) in new[] { ("玉骨寒潭","옥골한담"), ("玄荒天城","현황천성"),
@@ -730,6 +755,8 @@ void Catalog()
     using var localData = JsonDocument.Parse(File.ReadAllText(Path.Combine(data, "raw_mod/config/XianTi.ImmortalLocalMaps.json")));
     foreach (var encounter in localData.RootElement.GetProperty("encounters").EnumerateArray())
     {
+        string intro = "玄荒天城 · " + encounter.GetProperty("name").GetString() + "\n" + encounter.GetProperty("opening").GetString();
+        Audit(intro, (string)Pure("TemplateFormatter", "Information", null, "story.dialogue", intro, resolve));
         string enemy = encounter.GetProperty("enemy").GetString();
         string job = encounter.GetProperty("aid").GetString() + " · 7日 · 万灵石2 → 千灵石103";
         Audit(job, Choice(job));

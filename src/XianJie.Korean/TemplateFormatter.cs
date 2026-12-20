@@ -62,6 +62,57 @@ namespace XianJie.Korean
                     return string.Join("\n", info);
                 }
             }
+            // ImmortalCampaign.Journal must be translated before InformationPages splits it.
+            if (title == "仙路长明" && source != null &&
+                (source.Contains("\n\n当前目标：") || source.Contains("\n结局：")))
+            {
+                const string progress = "\n查证进度 ";
+                int offset = source.IndexOf(progress, StringComparison.Ordinal);
+                if (offset < 0) return TaskHooks.Render(source, true, lookup);
+                string[] rows = source.Substring(offset + progress.Length).Split('\n');
+                if (!System.Text.RegularExpressions.Regex.IsMatch(rows[0], @"\A[0-9]+/[0-9]+\z")) return source;
+                for (int i = 1; i < rows.Length; i++)
+                {
+                    bool done = rows[i].StartsWith("✓ ", StringComparison.Ordinal);
+                    if (!done && !rows[i].StartsWith("· ", StringComparison.Ordinal)) return source;
+                    int colon = done ? rows[i].IndexOf('：') : rows[i].Length;
+                    if (colon <= 2) return source;
+                    rows[i] = rows[i].Substring(0, 2) + lookup("story.info", rows[i].Substring(2, colon - 2)) +
+                        (done ? ": " + lookup("story.info", rows[i].Substring(colon + 1)) : "");
+                }
+                string report = TaskHooks.Render(source.Substring(0, offset), true, lookup) +
+                    lookup("dll.literal", progress) + string.Join("\n", rows);
+                return DynamicTextTranslator.HasHan(report) ? source : report;
+            }
+            // SpiritMainline.Journal combines localized UI prefixes with unlocalized task data.
+            if ((title == "灵界风云" || title == "灵界风云·续篇") && source != null)
+            {
+                const string goal = "현재 목표: ", place = "\n장소: ";
+                int start = source.IndexOf(place, StringComparison.Ordinal);
+                if (source.StartsWith(goal, StringComparison.Ordinal) && start > goal.Length)
+                {
+                    string task = source.Substring(goal.Length, start - goal.Length) + "\n" +
+                        source.Substring(start + place.Length);
+                    string display = TaskHooks.Render(task, true, lookup);
+                    int split = display.IndexOf('\n');
+                    if (split > 0 && !DynamicTextTranslator.HasHan(display))
+                        return goal + display.Substring(0, split) + place + display.Substring(split + 1);
+                    return source;
+                }
+            }
+            // ImmortalEncounters.Open builds a narration from three separate config fields.
+            if (context == "story.dialogue" && source != null)
+            {
+                var intro = System.Text.RegularExpressions.Regex.Match(source,
+                    @"\A([^·\r\n]+) · ([^·\r\n]+)\n([^\r\n]+)\z");
+                if (intro.Success)
+                {
+                    string opening = lookup("ImmortalLocalMaps.opening", intro.Groups[3].Value);
+                    string display = lookup("ImmortalWorld.name", intro.Groups[1].Value) + " · " +
+                        lookup("ImmortalLocalMaps.name", intro.Groups[2].Value) + "\n" + opening;
+                    if (!DynamicTextTranslator.HasHan(display)) return display;
+                }
+            }
             string full = lookup(context, source);
             if (source == null || source != full || !source.Contains("\n")) return full;
             string[] lines = source.Split('\n');

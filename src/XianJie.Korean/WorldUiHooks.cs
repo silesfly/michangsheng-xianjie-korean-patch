@@ -106,6 +106,7 @@ namespace XianJie.Korean
             0x06000311, // ImmortalLocalDiscoveries.Tip
             0x06000315, // ImmortalLocalDiscoveries.Confirm
             0x06000321, // ImmortalLocalMap.Enter
+            0x06000323, // ImmortalLocalMap.CreateTrail
             0x06000335, // ImmortalLocalMap.<CreateButtons>b__26_1
             0x0600036e, // ImmortalMusicSettings.Label
             0x06000379, // ImmortalNativeAtlas.Build
@@ -184,6 +185,9 @@ namespace XianJie.Korean
             hooks.Patch(hooks.World("ImmortalNpcInfoLayout"), "Void Show(Font,Color,String[])", self, prefix: nameof(Card));
             hooks.Patch(hooks.Runtime.Game.GetType("UINPCInfoPanel", true), "Void RefreshUI(UINPCData)", self, postfix: nameof(Npc));
             hooks.Patch(hooks.World("ImmortalNpcInformation"), "Void Render(UINPCInfoPanel)", self, postfix: nameof(Rendered));
+            hooks.Patch(hooks.Runtime.Game.GetType("UINPCSVItem", true), "Void RefreshUI()", self, postfix: nameof(Resident));
+            hooks.Patch(hooks.Runtime.Game.GetType("JiaoYi.JiaoYiUIMag", true), "Void InitNpcData()", self, postfix: nameof(Shop));
+            hooks.Patch(hooks.Runtime.Game.GetType("UIPopTip", true), "UIPopTipItem CreateTipObject(PopTipData)", self, postfix: nameof(Reward));
             const string label = "Text Label(Transform,String,String,Vector2,Vector2,Int32)";
             hooks.Patch(hooks.Core("CreatedArtPanel"), label, self, prefix: nameof(ArtLabel));
             hooks.Patch(hooks.Core("ItemAdvancementPanel"), label, self, prefix: nameof(ArtLabel));
@@ -206,8 +210,12 @@ namespace XianJie.Korean
         {
             // DrawRankRow has a name column at x=365, y>=185. The page body contains
             // historical names and the lower left rank link begins with the player's name.
-            if (__8 || (__1 == 365f && __2 >= 185f) ||
-                (__1 == 62f && __2 == 651f && __0 != "上一期")) return;
+            if (__8 || (__1 == 365f && __2 >= 185f)) return;
+            if (__1 == 62f && __2 == 651f && __0 != "上一期")
+            {
+                __0 = DynamicTextTranslator.Show("journal.rank", __0);
+                return;
+            }
             __0 = Caption(__0);
         }
 
@@ -235,13 +243,32 @@ namespace XianJie.Korean
             catch (Exception) { }
         }
 
+        private static void Resident(object __instance)
+        {
+            string row = ((Component)__instance).gameObject.name;
+            if (row.StartsWith("XianTi_Resident_", StringComparison.Ordinal))
+                Npc(__instance);
+            else if (row.StartsWith("XianTi_Visitor_", StringComparison.Ordinal))
+                UiTreeLocalizer.Label(RegisteredText.Member(__instance, "NPCTitle"),
+                    s => s == "游历散修" ? Plugin.Show("dll.literal", s) : s);
+        }
+
+        private static void Shop(object __instance) => DisplayNpc(__instance, true);
+
+        private static void Reward(object __result) =>
+            UiTreeLocalizer.Label(RegisteredText.Member(__result, "MsgText"),
+                s => DynamicTextTranslator.Show("journal.reward", s));
+
         private static void Rendered(object __0) => Npc(__0);
-        private static void Npc(object __instance)
+        private static void Npc(object __instance) => DisplayNpc(__instance, false);
+
+        private static void DisplayNpc(object __instance, bool shop)
         {
             try
             {
-                var npc = RegisteredText.Member(__instance, "npc");
-                if (!(RegisteredText.Member(npc, "ID") is int id) || id <= 0) return;
+                var number = shop ? RegisteredText.Member(__instance, "NpcId") :
+                    RegisteredText.Member(RegisteredText.Member(__instance, "npc"), "ID");
+                if (!(number is int id) || id <= 0) return;
                 var avatars = RegisteredText.Member(db.GetValue(null), "AvatarJsonData");
                 string key = RegisteredText.Raw(RegisteredText.Member(avatars, id.ToString()), "XianTiImmortalResident");
                 if (string.IsNullOrEmpty(key)) return;
@@ -255,7 +282,12 @@ namespace XianJie.Korean
                         value == RegisteredText.Member(row, "Title") as string ||
                         value == RegisteredText.Member(row, "Biography") as string
                            ? Plugin.Show("ImmortalNpcs.name", value) : value;
-                    UiTreeLocalizer.Label(RegisteredText.Member(__instance, "NPCName"), Display);
+                    UiTreeLocalizer.Label(RegisteredText.Member(__instance, shop ? "NpcName" : "NPCName"), Display);
+                    if (shop || __instance.GetType().Name == "UINPCSVItem")
+                    {
+                        UiTreeLocalizer.Label(RegisteredText.Member(__instance, shop ? "NpcTitle" : "NPCTitle"), Display);
+                        return;
+                    }
                     var title = ((Component)__instance).transform.Find("NPCShow/ChengHao/Text");
                     if (title) UiTreeLocalizer.Label(title.GetComponent("Text"), Display);
                     return;
@@ -265,7 +297,10 @@ namespace XianJie.Korean
         }
 
         private static string Caption(string source) => DynamicTextTranslator.Show("panel", source);
-        private static string Message(string source) => Plugin.Show("panel", source);
+        private static string Message(string source) => TranslateMessage(source, Plugin.Show);
+
+        internal static string TranslateMessage(string source, Func<string,string,string> lookup) =>
+            source == "接下「仙路长明」的差事？" ? "「선로장명」 의뢰를 수락하시겠습니까?" : lookup("panel", source);
 
         // Translate only the string argument at a reviewed mod call, not the global Unity setter.
         // Spill trailing icon/delegates, preserving their evaluation order and callback identity.

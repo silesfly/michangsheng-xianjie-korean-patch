@@ -15,6 +15,7 @@ namespace XianJie.Korean
             ["听岚客栈大堂重新择宗"]="청람객잔 대청에서 종문 다시 선택", ["确认备战，守住东门。"]="전투 준비를 마치고 동문을 지키세요.",
             ["回城向沈青禾复命。"]="성으로 돌아가 심청화에게 보고하세요.", ["返回山门核验入门记录。"]="산문으로 돌아가 입문 기록을 확인하세요.",
             ["返回山门向执事复命。"]="산문으로 돌아가 집사에게 보고하세요.", ["从灵界登仙阵前往太初仙域。"]="영계 등선진에서 태초선역으로 이동하세요.",
+            ["当前目标"]="현재 목표", ["需交付万灵石"]="필요 만영석", ["结局"]="결말",
             ["地点"]="장소", ["目标"]="목표", ["已到访"]="방문 완료", ["前往"]="이동", ["已击败"]="처치 완료",
             ["击败"]="처치", ["万灵石"]="만영석", ["交付丹药"]="단약 전달", ["交付"]="전달",
             ["询问委托"]="의뢰 문의", ["告示"]="게시판", ["拜访道友"]="도우 방문", ["委托"]="의뢰",
@@ -82,12 +83,37 @@ namespace XianJie.Korean
 
         private static string Compose(string context, string source, Func<string,string,string> lookup)
         {
+            if (context == "journal.rank")
+                return Regex.Replace(source, @"\A([^\r\n]+) · 第([0-9]+)名\z", "$1 · $2위");
+            if (context == "journal.reward")
+                return Regex.Replace(source, @"\A群仙录 x ([0-9]+) 획득\z", "군선록 x $1 획득");
+            const string back = "  （离开：返回上层）";
+            if (context == "panel" && source.EndsWith(back, StringComparison.Ordinal))
+            {
+                string[] path = source.Substring(0, source.Length - back.Length)
+                    .Split(new[] { "  ›  " }, StringSplitOptions.None);
+                for (int i = 0; i < path.Length; i++)
+                    path[i] = lookup(i == 0 ? "ImmortalWorld.name" : "ImmortalLocalMaps.name", path[i]);
+                return string.Join("  ›  ", path) + "  (나가기: 상위 지역으로)";
+            }
             // ImmortalNativeWorld builds one vertical TextMesh, not a list of independent labels.
             if (context == "panel" && Regex.IsMatch(source, @"\A[\u3400-\u9fff](?:\n[\u3400-\u9fff])+\z"))
             {
                 string name = source.Replace("\n", "");
                 string translated = lookup("ImmortalWorld.name", name);
                 return translated == name ? source : string.Join("\n", translated.ToCharArray());
+            }
+            if (context == "panel")
+            {
+                // Press.Draw: date and section are joined after the publisher creates the book.
+                Match header = Regex.Match(source, @"\A([0-9]+)年([0-9]+)月刊    ·    (两界纪事|破境录|仙门风云|高人行踪|坊市货讯|故人录)\z");
+                if (header.Success)
+                    return header.Groups[1].Value + "년 " + header.Groups[2].Value + "월호    ·    " +
+                        lookup("journal.label", header.Groups[3].Value);
+                Match saved = Regex.Match(source, @"\A藏报  ([0-9]+)  卷\z");
+                if (saved.Success) return "보관 중인 소식지 " + saved.Groups[1].Value + "권";
+                Match next = Regex.Match(source, @"\A下期送达  ([0-9]+)年([0-9]+)月\z");
+                if (next.Success) return "다음 호 배달: " + next.Groups[1].Value + "년 " + next.Groups[2].Value + "월";
             }
             if (context == "panel" && source.StartsWith("道友的名帖", StringComparison.Ordinal))
             {

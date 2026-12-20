@@ -230,6 +230,8 @@ namespace XianJie.Korean
 
         internal string ItemName(int id, string source, bool custom)
         {
+            // Press registers this volume independently of the realm item table.
+            if (!custom && id == 8765013 && source == "群仙录") return catalog.Translate("dll.literal", source);
             lock (sources)
                 return !custom && names.TryGetValue(id, out var name) && name == source ? View(source) : source;
         }
