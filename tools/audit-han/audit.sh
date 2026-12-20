@@ -24,4 +24,5 @@ if grep -Eq "'error':|unresolved:" "$W/unity.log";then exit 2;fi
 python3 "$A/inventory.py" "$W" "$D" "$T"
 r=$W/$v/pkg/plugins
 dotnet "$runner" "$D" "$r/XianJie.Korean.dll" "$r/XianJie.Korean" "$T/base.json" "$W/inputs.jsonl" >"$W/out"
+dotnet "$runner" "$D" "$r/XianJie.Korean.dll" "$r/XianJie.Korean" "$T/base.json" "$W/indirect-input.jsonl" >"$W/indirect-result"
 python3 "$A/score.py" "$v" "$W/out" "$W/$v"

@@ -78,8 +78,19 @@ def score(version, output, root):
     if not all(k in counts for k in ('live', 'pattern', 'sample', 'data', 'lua', 'XianTi.dll',
                                       'XianTi.HeTi.dll', 'game-direct', 'Text', 'TextMeshProUGUI')):
         raise ValueError('incomplete inventory')
+    pending = 0
+    with (work / 'indirect-review.jsonl').open() as sites, (work / 'indirect-result').open() as results, \
+            (work / 'indirect-pending.jsonl').open('w') as todo:
+        for raw, result in zip(sites, results, strict=True):
+            key, source, callee = json.loads(raw)
+            status = verdict('panel', source, json.loads(result))
+            if status != 'complete':
+                print(json.dumps([status, key, source, callee], ensure_ascii=False), file=todo)
+                pending += 1
+    print('Indirect unverified sites:', pending)
     return int(any(counts['total'][s] for s in ('unchanged', 'mixed', 'anomaly')) or
-               bool((work / 'screen-diff.jsonl').stat().st_size))
+               bool((work / 'screen-diff.jsonl').stat().st_size) or
+               pending > 0)
 
 
 if __name__ == '__main__':

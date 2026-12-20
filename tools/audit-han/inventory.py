@@ -39,10 +39,17 @@ for sub in ['StoryPacks','config','embedded_resources']:
   if p.suffix=='.lua':
    for i,line in enumerate(p.read_text().splitlines(),1):
     for s in re.findall(r"""["'](.*?)["']""",line):add('lua',key+':'+str(i),s.replace('\\n','\n'),ctx.get(s,'panel'),'comment' if line.strip().startswith('--') else '')
+indirect=[]
 for line in open(w/'il'):
  k,key,s,callee=json.loads(line)
- why='game-indirect-unverified' if k=='game-other' else 'diagnostic' if ctx.get(s)=='dll.diagnostic' or callee in ['LogError','LogWarning','LogDebug','LogInfo','Log'] else ''
+ if k=='game-indirect':
+  indirect.append([key,s,callee])
+  continue
+ why='game-not-reached-by-static-IL' if k=='game-other' else 'diagnostic' if ctx.get(s)=='dll.diagnostic' or callee in ['LogError','LogWarning','LogDebug','LogInfo','Log'] else ''
  add(k,key,s,ctx.get(s,'panel'),'regex' if s.startswith('(?:') else why)
+save('indirect-review',indirect)
+save('indirect-input',(['panel',s] for key,s,callee in indirect))
+print('Indirect review required (IL sites):',len(indirect))
 for line in open(w/'unity.jsonl'):
  k,key,s=json.loads(line)
  if k=='image':imgs.append([key,s])

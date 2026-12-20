@@ -9,8 +9,25 @@ if(args[1]=="il"){
  foreach(var file in new[]{d+"/raw_mod/plugins/XianTi.dll",d+"/raw_mod/plugins/XianTi.HeTi.dll",args[2]}){
  using var m=ModuleDefinition.ReadModule(file);
  bool game=file==args[2];
+ // Traverse local IL method and delegate references. A reachable method is
+ // not necessarily a UI sink; preserve its predecessor for manual review.
+ var parent=new Dictionary<string,string>();
+ if(game){
+  var methods=m.GetTypes().SelectMany(t=>t.Methods).Where(f=>f.HasBody)
+    .ToLookup(f=>f.FullName);
+  var queue=new Queue<string>(calls.Where(methods.Contains));
+  while(queue.TryDequeue(out var caller)){
+   foreach(var f in methods[caller])
+    foreach(var op in f.Body.Instructions)
+     if(op.Operand is MethodReference target && methods.Contains(target.FullName)
+         && !calls.Contains(target.FullName) && parent.TryAdd(target.FullName,caller))
+      queue.Enqueue(target.FullName);
+  }
+  File.WriteAllText(Path.Combine(Environment.GetEnvironmentVariable("XJ_WORK")
+     ?? throw new InvalidOperationException("XJ_WORK required"),"indirect-parent.json"),JsonSerializer.Serialize(parent));
+ }
  foreach(var f in m.GetTypes().SelectMany(t=>t.Methods).Where(f=>f.HasBody)){
- var label=game?(calls.Contains(f.FullName)?"game-direct":"game-other"):m.Name;
+ var label=game?(calls.Contains(f.FullName)?"game-direct":parent.ContainsKey(f.FullName)?"game-indirect":"game-other"):m.Name;
  foreach(var i in f.Body.Instructions){
  if(!game && i.Operand is MethodReference mr) calls.Add(mr.FullName);
  if(i.OpCode.Code!=Code.Ldstr || i.Operand is not string s || !Regex.IsMatch(s,@"[㐀-鿿豈-﫿]"))continue;
