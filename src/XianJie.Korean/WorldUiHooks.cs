@@ -198,7 +198,6 @@ namespace XianJie.Korean
             hooks.Patch(hooks.Runtime.Game.GetType("QiYu.QiYuOption", true), "Void Init(String,UnityAction)", self, prefix: nameof(LeaveOption));
             hooks.Patch(hooks.Runtime.Game.GetType("DongFuScene", true), "Void BuyArea(Int32,String,Int32)", self, transpiler: nameof(Sinks));
             hooks.Patch(hooks.Runtime.Game.GetType("AvatarInfoFile", true), "String getSaveFirstText(GameObject,Int32,Int32)", self, postfix: nameof(SaveCaption));
-            hooks.Patch(hooks.Runtime.Game.GetType("YSGame.Fight.UIFightJiLu", true), "Void AddText(String)", self, prefix: nameof(FightLine));
             var codex = hooks.Runtime.Game.GetType("YSGame.TuJian.TuJianManager", true);
             hooks.Patch(codex, "Void CloseTuJian()", self, postfix: nameof(CodexTitle));
             hooks.Patch(codex, "Void OpenTuJian()", self, postfix: nameof(CodexTitle));
@@ -283,11 +282,6 @@ namespace XianJie.Korean
         }
 
         private static void SaveCaption(ref string __result) => __result = DisplayPatterns.Render(__result, Plugin.Show);
-        private static void FightLine(ref string __0)
-        {
-            if (__0 != null && __0.StartsWith("<color=#aeee7f>", StringComparison.Ordinal))
-                __0 = DisplayPatterns.Render(__0, Plugin.Show);
-        }
 
         private static void Farm(object __instance) => Fields(__instance, "LingLiSpeedText", "LvPingShengYuTime");
         private static void ArrayCost(object __instance) => Fields(__instance, "ShengJiLeftDesc");

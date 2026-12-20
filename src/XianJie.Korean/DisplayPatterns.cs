@@ -261,21 +261,26 @@ namespace XianJie.Korean
             Add("错误的秘术ID:#", "잘못된 비술 ID: {0}");
             Add("[cab25b]境界：[-][fff0a4]@\n[cab25b]时长：[-][fff0a4]#年#月#日",
                 "[cab25b]경지: [-][fff0a4]{0}\n[cab25b]기간: [-][fff0a4]{1}년 {2}월 {3}일");
-            foreach (bool targeted in new[] { true, false })
-            {
-                string actor = "<color=#aeee7f>~</color>";
-                if (targeted) actor += "对<color=#f27a2b>~</color>";
-                string start = actor + "释放了<color=#f6c73c>@</color>";
-                string ko = "<color=#aeee7f>{0}</color>" + (targeted
-                    ? " → <color=#f27a2b>{1}</color>: <color=#f6c73c>{2}</color>"
-                    : ": <color=#f6c73c>{1}</color>");
-                string amount = targeted ? "{3}" : "{2}";
-                Add(start + "。", ko + " 시전.");
-                Add(start + ",造成<color=#ffec96>#</color>点伤害", ko + " 시전, 피해 <color=#ffec96>" + amount + "</color>점");
-                Add(start + ",回复<color=#ffec96>-#</color>点生命", ko + " 시전, 기혈 <color=#ffec96>-" + amount + "</color>점 회복");
-            }
             Add("兑换了~x#", "{0} ×{1} 교환 완료");
             Add("<color=#FF0000>@</color>任务已开启", "<color=#FF0000>{0}</color> 임무 시작");
+        }
+
+        // SlotBase and BaseItem append an error to the existing description of item 10000.
+        // Accept only a complete numeric suffix. Leave an unknown description intact.
+        internal static string ItemError(string source, Func<string,string,string> lookup)
+        {
+            if (string.IsNullOrEmpty(source)) return source;
+            int pos = source.LastIndexOf("错误的", StringComparison.Ordinal);
+            if (pos < 0) return source;
+            string suffix = source.Substring(pos);
+            if (!Regex.IsMatch(suffix, @"\A错误的(?:物品|技能|秘术)ID:[0-9]+\z")) return source;
+            string error = Render(suffix, lookup);
+            if (error == suffix) return source;
+            if (pos == 0) return error;
+            string description = source.Substring(0, pos);
+            if (DynamicTextTranslator.HasHan(description)) description = lookup("panel", description);
+            if (string.IsNullOrEmpty(description) || DynamicTextTranslator.HasHan(description)) return source;
+            return description + (char.IsWhiteSpace(description[description.Length - 1]) ? "" : " ") + error;
         }
 
         internal static string Render(string source, Func<string,string,string> lookup)
@@ -289,12 +294,13 @@ namespace XianJie.Korean
                 if (outcome == reward.Groups[1].Value || DynamicTextTranslator.HasHan(outcome)) return source;
                 return outcome + " 천영석 " + reward.Groups[2].Value + "개를 획득했습니다.";
             }
-            if (source.StartsWith("气血+", StringComparison.Ordinal) && source.Contains("灵根权重+"))
+            if (source.StartsWith("气血+", StringComparison.Ordinal) &&
+                (source.Contains("灵根权重+") || source.Contains("\n")))
             {
                 string[] rows = source.Split('\n');
                 if (rows.Length > 2) return source;
                 string[] parts = rows[0].Split('、');
-                if (parts.Length < 3) return source;
+                if (parts.Length < 2 || (rows.Length == 2 && rows[1].Length == 0)) return source;
                 string first = parts[0] + "、" + parts[1];
                 if (!Regex.IsMatch(first, @"\A气血\+[0-9]+、修炼速度\+[0-9]+%\z")) return source;
                 string text = Render(first, lookup);

@@ -19,6 +19,7 @@ namespace XianJie.Korean
         private readonly Dictionary<int, int> bookByRow = new Dictionary<int, int>();
         private readonly Dictionary<string, string> renderedRealm = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly HashSet<int> skills = new HashSet<int>();
+        private readonly Dictionary<int, string> combatNames = new Dictionary<int, string>();
         private readonly HashSet<string> effects = new HashSet<string>(StringComparer.Ordinal);
 
         private readonly Dictionary<string, string> daoTypes = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -77,7 +78,11 @@ namespace XianJie.Korean
             {
                 bool item = table == "item";
                 if (item) names[id] = name;
-                else skills.Add(id);
+                else
+                {
+                    skills.Add(id);
+                    combatNames[id] = name;
+                }
                 var fields = new Dictionary<string, string> {
                     ["name"] = name, [item ? "desc" : "descr"] = desc,
                     [item ? "desc2" : "TuJiandescr"] = codex
@@ -178,7 +183,9 @@ namespace XianJie.Korean
                             Add(Read("Description"));
                             break;
                         case "skill": case "static": case "rows":
-                            skills.Add(int.Parse(Read("id")));
+                            int skillId = int.Parse(Read("id"));
+                            skills.Add(skillId);
+                            combatNames[skillId] = Read("name");
                             string hp = Read("HP");
                             Add(Read("name"));
                             Add(Read("descr"), hp);
@@ -234,6 +241,15 @@ namespace XianJie.Korean
             if (!custom && id == 8765013 && source == "群仙录") return catalog.Translate("dll.literal", source);
             lock (sources)
                 return !custom && names.TryGetValue(id, out var name) && name == source ? View(source) : source;
+        }
+
+        internal string CombatName(int id, string source)
+        {
+            // CreatedArtRecipe: serial 0..31; levels 2..5 use id * 10 + level.
+            int root = id >= 1000000 && id % 10 >= 2 && id % 10 <= 5 ? id / 10 : id;
+            if ((root >= 850000 && root < 850032) || (root >= 860000 && root < 860032)) return source;
+            lock (sources)
+                return combatNames.TryGetValue(id, out string name) && name == source ? Skill(id, source) : source;
         }
 
         internal string Skill(int id, string source)

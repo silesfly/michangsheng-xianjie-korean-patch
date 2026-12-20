@@ -153,7 +153,7 @@ def score(version, output, root):
     if len(seen_patterns) != len(review['synthetic']):
         raise ValueError('reviewed source lines missing')
     print('Synthetic expressions:', len(seen_patterns), 'IL components:', dict(references))
-    if sum(counts['assembled'].values()) != 18:
+    if sum(counts['assembled'].values()) != 23:
         raise ValueError('missing assembled cases')
     if not all(k in counts for k in ('live', 'pattern', 'sample', 'data', 'lua', 'XianTi.dll',
                                       'XianTi.HeTi.dll', 'game-direct', 'Text', 'TextMeshProUGUI')):
@@ -182,7 +182,7 @@ def score(version, output, root):
                 print(json.dumps([status, key, source, callee], ensure_ascii=False), file=todo)
     if len(seen_sites) != 525 or review['indirect'].keys() - seen_sites:
         raise ValueError('missing indirect evidence')
-    if sum(counts['total'].values()) < 25833 + 525:
+    if sum(counts['total'].values()) < 25833 + 525 + 23:
         raise ValueError('incomplete audit population')
     (work / (version + '.counts.json')).write_text(json.dumps(counts, indent=2))
     print(version, 'indirect', dict(counts['indirect']), 'total', dict(counts['total']))

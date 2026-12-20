@@ -51,6 +51,8 @@ namespace XianJie.Korean
             "PaiMai.PaiMaiUiMag|Void NextShop()|PaiMaiShop.ShopName PaiMaiShop.ShopName",
             "PaiMai.PaiMaiUiMag|Void EndPaiMai()|PaiMaiShop.ShopName PaiMaiShop.ShopName",
             "XianTiMod.ImmortalTooltipColorPatch|Void Postfix(ToolTipsMag,Object)|BaseSkill.Name BaseItem.GetName",
+            // Translate only the two verified reads. KoreanUIFixes owns AddText and recovery signs.
+            "GUIPackage.Skill|Void ShowScroll(Entity,Entity,Int32)|Skill.skill_Name Skill.skill_Name",
             "GUIPackage.SkillCell|Void UpdateRefresh()|Skill.skill_Name",
             "GUIPackage.SkillStaticCell|Void UpdateRefresh()|Skill.skill_Name",
             "UIIconShow|Void SetSkill(Skill)|Skill.skill_Name",
@@ -307,8 +309,8 @@ namespace XianJie.Korean
         // Only the existing tooltip read sites may translate an assembled item error.
         private static string ItemDescription(string source)
         {
-            if (!string.IsNullOrEmpty(source) && source.StartsWith("错误的", StringComparison.Ordinal))
-                return DisplayPatterns.Render(source, Plugin.Show);
+            if (!string.IsNullOrEmpty(source) && source.Contains("错误的"))
+                return DisplayPatterns.ItemError(source, Plugin.Show);
             return View(source);
         }
 
@@ -323,6 +325,12 @@ namespace XianJie.Korean
                     (int)RegisteredText.Member(item, item.GetType().Name == "PaiMaiShop" ? "ShopId" : "itemID");
                 return display.ItemName(id, source, custom);
             }
+            catch (Exception) { return source; }
+        }
+
+        private static string CombatName(object skill, string source)
+        {
+            try { return display.CombatName((int)rowId.GetValue(skill), source); }
             catch (Exception) { return source; }
         }
 
@@ -402,6 +410,7 @@ namespace XianJie.Korean
                 }
                 string helper = key == "BaseItem.GetName" || key == "item.itemNameCN" || key == "PaiMaiShop.ShopName" ? nameof(ItemName) :
                     key == "BaseItem.GetDesc1" ? nameof(ItemDescription) :
+                    key == "Skill.skill_Name" && original.Name == "ShowScroll" ? nameof(CombatName) :
                     key.StartsWith("Skill.", StringComparison.Ordinal) || key.StartsWith("BaseSkill.", StringComparison.Ordinal) ||
                     key.StartsWith("_skillJsonData.", StringComparison.Ordinal) ? nameof(SkillText) :
                     key == "JToken.op_Explicit" ? nameof(Dao) :
@@ -428,7 +437,7 @@ namespace XianJie.Korean
                     yield return CodeInstruction.Call(typeof(RegistrationHooks), nameof(CodexField));
                     continue;
                 }
-                if (helper == nameof(ItemName) || helper == nameof(SkillText))
+                if (helper == nameof(ItemName) || helper == nameof(SkillText) || helper == nameof(CombatName))
                 {
                     // Preserve the receiver to reject user-provided names and unrelated skills.
                     var dup = new CodeInstruction(OpCodes.Dup);

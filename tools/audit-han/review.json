@@ -553,12 +553,12 @@
     "System.Void GUIPackage.Skill::triggerBuffEndSeid(System.Collections.Generic.List`1<System.Int32>,System.Collections.Generic.List`1<System.Int32>,KBEngine.Entity,KBEngine.Entity,System.Int32)@157": [
       "5c998e24c0d6655be005c2a295d88c3095d9d51b0dde121a84de9cfacf57a845",
       "diagnostic",
-      "GUIPackage/Skill.cs:933"
+      "GUIPackage/Skill.cs:973"
     ],
     "System.Void GUIPackage.Skill::triggerSkillFinalSeid(System.Collections.Generic.List`1<System.Int32>,System.Collections.Generic.List`1<System.Int32>,KBEngine.Entity,KBEngine.Entity,System.Int32)@154": [
       "5c998e24c0d6655be005c2a295d88c3095d9d51b0dde121a84de9cfacf57a845",
       "diagnostic",
-      "GUIPackage/Skill.cs:933"
+      "GUIPackage/Skill.cs:1010"
     ],
     "System.Void GUIPackage.Skill::triggerStartSeid(System.Collections.Generic.List`1<System.Int32>,System.Collections.Generic.List`1<System.Int32>,KBEngine.Entity,KBEngine.Entity,System.Int32)@417": [
       "5c998e24c0d6655be005c2a295d88c3095d9d51b0dde121a84de9cfacf57a845",
@@ -943,12 +943,12 @@
     "System.Void UINPCData::RefreshOldNpcData()@1051": [
       "6be33bb4099a56b8936eba59eec0a478ef03574d4af36c8b1e730b103e5f53aa",
       "diagnostic",
-      "UINPCData.cs:455"
+      "UINPCData.cs:731"
     ],
     "System.Void UINPCData::RefreshOldNpcData()@117": [
       "6fff05fe4fa6a3f2a4611c7c9ac8d1d1330a31dab4a3f93339985dcd37f896e5",
       "diagnostic",
-      "UINPCData.cs:449"
+      "UINPCData.cs:673"
     ],
     "System.Void UINPCJiaoHuPop::RefreshUI()@368": [
       "863f0a7ac49bd8f24411400c8e3418f6524119d10942cbb2a3333955e610e013",
@@ -1093,12 +1093,12 @@
     "UnityEngine.GameObject UIBase::Get(System.String,System.Boolean)@17": [
       "55123baede058ddde6d9342f6d9439d4928805159634b7a08dcfc1a95f858b1e",
       "diagnostic",
-      "UIBase.cs:16"
+      "UIBase.cs:47"
     ],
     "UnityEngine.GameObject UIBase::Get(System.String,System.Boolean)@85": [
       "2591a861be775bf9ad9a9898ade040ed940e00ce8e827bcf0cf32444ea626321",
       "diagnostic",
-      "UIBase.cs:25"
+      "UIBase.cs:59"
     ]
   },
   "synthetic": {

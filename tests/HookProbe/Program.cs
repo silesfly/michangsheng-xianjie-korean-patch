@@ -1,4 +1,5 @@
-// Offline IL + pure display probe. No game/mod code, Harmony patch installation or saves.
+// Offline IL + pure display probe. Calls only the pinned base combat formatter,
+// never Unity callbacks, Harmony patch installation, game startup or saves.
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Security.Cryptography;
@@ -131,7 +132,6 @@ void Inspect()
         ("UINPCEventSVItem", "Void SetEvent(String,String)", "EventText"),
         ("QiYu.QiYuOption", "Void Init(String,UnityAction)", "LeaveOption"),
         ("DongFuScene", "Void BuyArea(Int32,String,Int32)", "Sinks"),
-        ("YSGame.Fight.UIFightJiLu", "Void AddText(String)", "FightLine"),
         ("AvatarInfoFile", "String getSaveFirstText(GameObject,Int32,Int32)", "SaveCaption"),
         ("UIPopTip", "UIPopTipItem CreateTipObject(PopTipData)", "Reward") })
     {
@@ -150,6 +150,11 @@ void Inspect()
     Sites("UILingTianPanel", "RefreshUI", "UILingTianPanel.LingLiSpeedText", 2);
     Sites("UILingTianPanel", "RefreshUI", "UILingTianPanel.LvPingShengYuTime", 2);
     Sites("jsonData", "InitAvatarBackpack", "UIPopTip.Pop", 1);
+    Sites("Skill", "ShowScroll", "Skill.skill_Name", 2);
+    Sites("Skill", "ShowScroll", "UIFightJiLu.AddText", 1);
+    if (output.MainModule.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody)
+            .SelectMany(m => m.Body.Instructions).Any(i => i.Operand as string == "YSGame.Fight.UIFightJiLu"))
+        throw new InvalidDataException("Duplicate combat log hook");
     Sites("UIPopTip", "CreateTipObject", "Text.set_text", 1);
     Sites("DongFuScene", "BuyArea", "USelectBox.Show", 1);
     Sites("ImmortalWorldController", "ShowLine", "ImmortalNpc.Name", 1);
@@ -378,6 +383,8 @@ void Inspect()
             throw new InvalidDataException("Display read drift " + route + ": " + string.Join(" ", observed));
         reads += expected.Count(k => !k.StartsWith('!'));
     }
+    if (!routes.Contains("GUIPackage.Skill|Void ShowScroll(Entity,Entity,Int32)|Skill.skill_Name Skill.skill_Name"))
+        throw new InvalidDataException("Combat name read coverage");
     if (routes.Length < 38 || routes.Single(r => r.Contains("RealmUiNumbers.ValueText")) !=
         "XianTiMod.RealmAttributeLayout|Void Apply(TabShuXingPanel,Avatar,Int32)|PostHuaShenRealmApi.GetDisplayName RealmUiNumbers.ValueText")
         throw new InvalidDataException("Display route inventory incomplete");
@@ -690,6 +697,9 @@ void Catalog()
             Invoke("RealmRow", kind == "technique" ? "StaticSkillJsonData" : "_skillJsonData", key, name, stage, stage);
             string actual = (string)Invoke("Skill", key, stage);
             string Numbers(string text) => string.Join("|", System.Text.RegularExpressions.Regex.Matches(text, @"\d+").Select(m => m.Value));
+            if ((string)Invoke("CombatName", key, name) != (string)Invoke("Skill", key, name) ||
+                (string)Invoke("CombatName", key, "青岚城") != "青岚城")
+                throw new InvalidDataException("Combat name identity " + key);
             if (Chinese(actual) || Numbers(stage) != Numbers(actual) || !actual.StartsWith(levelNo + "층") || Chinese((string)Invoke("Skill", key, name)) ||
                 (string)Invoke("Skill", -1, stage) != stage || (string)Invoke("Skill", key, "空间") != "空间")
                 throw new InvalidDataException($"Realm skill {key}: {actual}");
@@ -767,11 +777,51 @@ void Catalog()
     Audit("normal", Finished("灵气供给 <color=#99d0d1>50</color>/月"), "영기 공급 <color=#99d0d1>50</color>/월");
     Audit("golden core", Finished("气血+25、修炼速度+30%、화灵根权重+3、금灵根权重+5"),
         "기혈 +25, 수련 속도 +30%, 화 영근 가중치 +3, 금 영근 가중치 +5");
-    Audit("alchemy gear", Finished("错误的技能ID:17"), "잘못된 기술 ID: 17");
+    Audit("golden core 143", Finished("气血+250、修炼速度+16%\n战斗初始灵气数+1"),
+        "기혈 +250, 수련 속도 +16%\n전투 시작 영기+1");
+    Audit("golden core 144", Finished("气血+270、修炼速度+18%\n战斗初始灵气数+2"),
+        "기혈 +270, 수련 속도 +18%\n전투 시작 영기+2");
+    const string fallbackItem = "显示物品时出现异常，请检查是否有Mod错误等。按住Ctrl+E将删除出现异常的物品。";
+    string ItemError(string s) => (string)Pure("DisplayPatterns", "ItemError", s, resolve);
+    foreach (var (label, errorKind) in new[] { ("技能", "기술"), ("物品", "물품"), ("秘术", "비술") })
+    {
+        string suffix = $"错误的{label}ID:17291";
+        string error = $"잘못된 {errorKind} ID: 17291";
+        Audit(label, ItemError(suffix), error);
+        foreach (string desc in new[] { fallbackItem, map[fallbackItem] })
+            Audit(label + " description", ItemError(desc + suffix), map[fallbackItem] + " " + error);
+        foreach (string incomplete in new[] { "未登记描述" + suffix, fallbackItem + suffix + "后缀",
+                     "气血+250、修炼速度+16%\n未登记描述" })
+            if (ItemError(incomplete) != incomplete || Finished(incomplete) != incomplete) throw new InvalidDataException(incomplete);
+    }
     Audit("save", Finished("[cab25b]境界：[-][fff0a4]진선 초기\n[cab25b]时长：[-][fff0a4]212年4月23日"),
         "[cab25b]경지: [-][fff0a4]진선 초기\n[cab25b]기간: [-][fff0a4]212년 4월 23일");
-    Audit("fight", Finished("<color=#aeee7f>도우</color>对<color=#f27a2b>요수</color>释放了<color=#f6c73c>일검</color>,造成<color=#ffec96>375</color>点伤害"),
-        "<color=#aeee7f>도우</color> → <color=#f27a2b>요수</color>: <color=#f6c73c>일검</color> 시전, 피해 <color=#ffec96>375</color>점");
+    // Exercise the base patch's actual pure AddTextPrefix. The addon must neither
+    // look up personal names as panel text nor apply a second combat formatter.
+    var uiFix = File.ReadAllBytes(Path.Combine(data, "raw_koreapatch/plugins/KoreanUIFixes.dll"));
+    if (Convert.ToHexString(SHA256.HashData(uiFix)).ToLowerInvariant() !=
+        "2137697b3429844c711b8e33552d049e9bc257b6e3fb131d02ed71b07a8df802")
+        throw new InvalidDataException("Recheck base combat formatter");
+    var combat = Assembly.Load(uiFix).GetType("KoreanUIFixes.CombatLog", true).GetMethod("AddTextPrefix", stat);
+    const string custom = "青岚城";
+    if (Lookup("panel", custom) == custom) throw new InvalidDataException("Need a name collision");
+    foreach (int id in new[] { 850000, 850031, 860000, 860031, 8500312, 8600315, -1 })
+    {
+        string name = (string)Invoke("CombatName", id, custom);
+        if (name != custom) throw new InvalidDataException("Personal name replaced");
+        foreach (bool heal in new[] { true, false })
+        {
+            string line = "<color=#aeee7f>도우</color>对<color=#f27a2b>요수</color>释放了<color=#f6c73c>" + name +
+                "</color>" + (heal ? ",回复<color=#ffec96>-375</color>点生命" : ",造成<color=#ffec96>375</color>点伤害");
+            if (Finished(line) != line) throw new InvalidDataException("Combat passed through panel lookup");
+            object[] argsAtLog = { line };
+            combat.Invoke(null, argsAtLog);
+            string expected = "<color=#aeee7f>도우</color>의 <color=#f6c73c>青岚城</color> → <color=#f27a2b>요수</color>" +
+                (heal ? ", 생명 <color=#ffec96>375</color> 회복" : ", 피해 <color=#ffec96>375</color>");
+            if ((string)argsAtLog[0] != expected) throw new InvalidDataException("Combat output " + argsAtLog[0]);
+        }
+    }
+    Console.WriteLine("Composition PASS: item 10000, cores 143/144, custom combat names and positive recovery.");
     Audit("farm year", Finished("剩3年4月"), "3년 4개월 남음");
     Audit("farm month", Finished("剩7月"), "7개월 남음");
     Audit("map", Finished("探索度 87%"), "탐색도 87%");

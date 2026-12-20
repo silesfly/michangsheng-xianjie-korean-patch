@@ -69,12 +69,15 @@ var cat=Activator.CreateInstance(T("TranslationCatalog"),BindingFlags.NonPublic|
 var lookup=T("TranslationCatalog").GetMethod("Translate",BindingFlags.NonPublic|BindingFlags.Instance).CreateDelegate<Func<string,string,string>>(cat);
 var flags=BindingFlags.Static|BindingFlags.NonPublic;
 var fmt=T("DynamicTextTranslator").GetMethod("Format",flags);
-var finished=a.GetType("XianJie.Korean.DisplayPatterns")?.GetMethod("Render",flags);
+var display=a.GetType("XianJie.Korean.DisplayPatterns");
+var finished=display?.GetMethod("Render",flags);
+var itemError=display?.GetMethod("ItemError",flags);
 var msg=T("WorldUiHooks").GetMethod("TranslateMessage",flags);
 foreach(var line in File.ReadLines(args[4])){
  var q=JsonSerializer.Deserialize<string[]>(line);var c=q[0];var s=q[1];
  try{
- string ko=c=="finished"?(finished==null?s:(string)finished.Invoke(null,new object[]{s,lookup})):
+ string ko=c=="item-error"?(itemError==null?s:(string)itemError.Invoke(null,new object[]{s,lookup})):
+ c=="finished"?(finished==null?s:(string)finished.Invoke(null,new object[]{s,lookup})):
  c=="msg"?(msg==null?s:(string)msg.Invoke(null,new object[]{s,lookup})):
  c is "panel" or "story.choice" or "journal.rank" or "journal.reward" or "npc.card"?(string)fmt.Invoke(null,new object[]{c,s,lookup}):lookup(c,s);
  Console.WriteLine(JsonSerializer.Serialize(ko));

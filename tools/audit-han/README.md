@@ -8,7 +8,7 @@
 XJ_DATA, UNITY_PYTHON(UnityPy), XJ_CAPTURE(캡처 및 screen-counts.tsv)도 지정할 수 있다.
 로컬 원문, 작업 배치, ledger, 스크린샷과 보고서는 배포 금지.
 
-- 기본 25,833행, 실제 완문 18행과 게임 간접 IL 참조 525곳을 합산한다. 서로 다른 호출 위치와
+- 기본 25,833행, 실제 완문 23행과 게임 간접 IL 참조 525곳을 합산한다. 서로 다른 호출 위치와
   컨텍스트를 보존하므로 고유 문구 수나 실화면 수가 아니다.
 - 보존 토큰은 개수와 토큰 전체를 먼저 대조한 뒤 검증된 대화·NPC 3개 문맥에서만
   ImmortalAddress.Speech의 명칭 치환 후 한자를 센다. 토큰 외 한자, 토큰 변경,
@@ -23,9 +23,12 @@ XJ_DATA, UNITY_PYTHON(UnityPy), XJ_CAPTURE(캡처 및 screen-counts.tsv)도 지�
   consumers.json은 리터럴 다음 호출을 분기·저장·종료 경계까지만 추적한다. 완전한 데이터 흐름
   분석이 아니다. 두 진단 예외와 버퍼·키 근거는 고정 빌드의 디컴파일 결과에 의존한다.
   InitAvatarBackpack @101은 Debug.LogError, @127은 실제 ID를 붙인 팝업으로 검사한다.
-  별도 완문은 영전 4행, 조우 13행, 군선록 배달 수량 1행이다. 간접 진단 문자열을 위치 무관하게 허용하지 않는다.
+  별도 완문은 영전 4행, 조우 13행, 군선록 배달 수량 1행, 물품 10000 오류 3행, 금단 143·144번 2행이다. 간접 진단 문자열을 위치 무관하게 허용하지 않는다.
   기존 비표시 근거는 e79b377과 동일하게 원문이 그대로 남은 경우 적용한다.
   결과는 *.counts.json, *.indirect.jsonl, *.residual.jsonl, indirect-pending.jsonl 참조.
 - 성공은 정적 추출 및 DLL의 순수 번역 호출에 한정한다. UI 후크 실행, 문자열 조립 후
   모든 분기, 저장된 편지와 장비, 임의의 사용자명, 반사 호출, 그림 문자는 별도 검증한다.
+- 전투 중 직접 작명은 한자 보존이 정답일 수 있으므로 행별 한자 수가 아니라 HookProbe에서
+  ID·원명과 완성된 전투 로그를 대조한다. 본편 KoreanUIFixes.dll의 고정 SHA를 확인하고
+  순수 AddTextPrefix만 호출한다. 애드온은 ShowScroll의 이름을 읽을 뿐 AddText를 패치하지 않는다.
 - 회귀: `python3 -m unittest discover -s tools/audit-han -v`.

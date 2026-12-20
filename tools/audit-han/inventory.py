@@ -100,6 +100,12 @@ for row in read(m/'config/XianTi.ImmortalLocalMaps.json')['encounters']:
 add('assembled','HeTi:40462','群仙录送达 3 期，已收入旧卷。','msg')
 for s in ['灵气供给 <color=#99d0d1>75(50+25)</color>/月','灵气供给 <color=#99d0d1>50</color>/月','剩3年4月','剩7月']:
  add('assembled','UILingTianPanel.RefreshUI',s,'finished')
+# ID 10000 (BaseItem.Create and SlotBase.UpdateUI) and JieDanData 143/144,
+# with the default HP path (no TianFuID 13). No player saves are needed.
+for label in ('物品','技能','秘术'):
+ add('assembled','SlotBase.UpdateUI:'+label,'显示物品时出现异常，请检查是否有Mod错误等。按住Ctrl+E将删除出现异常的物品。错误的'+label+'ID:17291','item-error')
+for ident,hp,speed,aura in [(143,250,16,1),(144,270,18,2)]:
+ add('assembled','BigTuPoResultIMag.ShowSuccess:'+str(ident),f'气血+{hp}、修炼速度+{speed}%\n战斗初始灵气数+{aura}','finished')
 import os
 cap=Path(os.environ.get("XJ_CAPTURE",r/'.local/rc-evidence/live-5090/v021'))
 mapping=[];counts=[]
