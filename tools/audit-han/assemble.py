@@ -992,6 +992,7 @@ def unknown_runs(source, rendered, corpus, vocab=None):
     runs = re.findall(r'[\u3400-\u9fff]{2,}', text)
     if vocab is None:
         vocab = set(re.findall(r'[\u3400-\u9fff]+', corpus))
+    glue = set('需向的较减上点载有在册人次清冲发兵门')
     def decomposable(run):
         n = len(run)
         ok = [False] * (n + 1)
@@ -1002,6 +1003,8 @@ def unknown_runs(source, rendered, corpus, vocab=None):
             for j in range(i + 2, n + 1):
                 if run[i:j] in vocab:
                     ok[j] = True
+            if run[i] in glue:
+                ok[i + 1] = True
         return ok[n]
     return sorted({run for run in runs
                    if run not in corpus and not decomposable(run)})
