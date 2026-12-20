@@ -15,7 +15,6 @@
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="../../localization/panel.ko.json" WithCulture="false" LogicalName="XianJie.Korean.panel.ko.json" />
     <Reference Include="BepInEx" HintPath="$(Bep)/core/BepInEx.dll" Private="false" />
     <Reference Include="0Harmony" HintPath="$(Bep)/core/0Harmony.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(Managed)/UnityEngine.CoreModule.dll" Private="false" />
