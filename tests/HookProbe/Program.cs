@@ -102,7 +102,9 @@ void Inspect()
         m.ReturnType.Name + " " + m.Name + "(" + string.Join(",", m.Parameters.Select(p => p.ParameterType.Name)) + ")";
     var methods = new[] { world, core, eng, game }.SelectMany(a => a.MainModule.Types).SelectMany(t => t.Methods).ToList();
     var targetNames = new HashSet<string>();
-    foreach (var m in output.MainModule.Types.SelectMany(t => t.Methods).Where(m => m.HasBody))
+    // The label-only initializer contains UI captions like "NPC ID(필수)", not hook signatures.
+    foreach (var m in output.MainModule.Types.SelectMany(t => t.Methods).Where(m => m.HasBody &&
+                 !(m.IsConstructor && m.DeclaringType.FullName == "XianJie.Korean.PanelLabels")))
         foreach (var ins in m.Body.Instructions)
             if (ins.OpCode == OpCodes.Ldstr && ins.Operand is string name && name.EndsWith(')') &&
                 System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[A-Za-z0-9_`\[\]]+ [A-Za-z0-9_]+\(") && !name.Contains('|'))
