@@ -2,10 +2,17 @@
 import hashlib
 import unittest
 
-from score import ADDRESSED, TITLE, reviewed_pattern, verdict
+from score import check_consumer, ADDRESSED, TITLE, reviewed_pattern, verdict
 
 
 class AuditChecks(unittest.TestCase):
+    def test_sinks_override_diagnostic_evidence(self):
+        check_consumer('log', 'diagnostic', 'System.String::Concat>UnityEngine.Debug::LogError')
+        for call in ('UIPopTip::Pop', 'UnityEngine.UI.Text::set_text', 'TMPro.TMP_Text::SetText',
+                     'USelectBox::Show', 'Unknown::Consume', 'ret'):
+            with self.assertRaises(ValueError):
+                check_consumer('same literal', 'diagnostic', 'System.String::Concat>' + call)
+
     def test_title_requires_verified_context_and_count(self):
         for context in ADDRESSED:
             self.assertEqual(verdict(context, TITLE + "好", TITLE + " 안녕"), "complete")

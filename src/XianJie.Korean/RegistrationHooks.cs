@@ -304,6 +304,14 @@ namespace XianJie.Korean
             catch (Exception) { return source; }
         }
 
+        // Only the existing tooltip read sites may translate an assembled item error.
+        private static string ItemDescription(string source)
+        {
+            if (!string.IsNullOrEmpty(source) && source.StartsWith("错误的", StringComparison.Ordinal))
+                return DisplayPatterns.Render(source, Plugin.Show);
+            return View(source);
+        }
+
         private static string ItemName(object item, string source)
         {
             try
@@ -393,6 +401,7 @@ namespace XianJie.Korean
                     continue;
                 }
                 string helper = key == "BaseItem.GetName" || key == "item.itemNameCN" || key == "PaiMaiShop.ShopName" ? nameof(ItemName) :
+                    key == "BaseItem.GetDesc1" ? nameof(ItemDescription) :
                     key.StartsWith("Skill.", StringComparison.Ordinal) || key.StartsWith("BaseSkill.", StringComparison.Ordinal) ||
                     key.StartsWith("_skillJsonData.", StringComparison.Ordinal) ? nameof(SkillText) :
                     key == "JToken.op_Explicit" ? nameof(Dao) :

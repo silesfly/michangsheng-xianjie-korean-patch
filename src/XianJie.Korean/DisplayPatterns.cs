@@ -17,9 +17,11 @@ namespace XianJie.Korean
             {
                 var pattern = new System.Text.StringBuilder(@"\A");
                 Slots = "";
-                foreach (char c in shape)
+                for (int index = 0; index < shape.Length; index++)
                 {
-                    if (c == '#' || c == '@' || c == '~')
+                    char c = shape[index];
+                    // A rich-text colour's leading hash is not a numeric slot.
+                    if ((c == '#' && (index == 0 || shape[index - 1] != '=')) || c == '@' || c == '~')
                     {
                         Slots += c;
                         pattern.Append(c == '#' ? @"([0-9][0-9,.]{0,24})" : @"([^\r\n<>]{1,96}?)");
@@ -236,13 +238,80 @@ namespace XianJie.Korean
             Add("接下「@」的差事？", "「{0}」 의뢰를 수락하시겠습니까?");
             Add("已传送至@。", "{0} 전송 완료.");
             Add("是否花费#灵石传送至@？", "영석 {0}개를 써서 {1} 방면으로 전송하시겠습니까?");
-            Add("群仙录送达 # 期，已收入旧卷。", "군선록 {0}호가 도착하여 지난 호에 보관했습니다.");
+            Add("群仙录送达 # 期，已收入旧卷。", "군선록 {0}권이 도착하여 지난 호에 보관했습니다.");
+            Add("初始化怪物背包出现问题，检查怪物ID:#", "요수의 가방을 초기화하지 못했습니다. 요수 ID를 확인하세요: {0}");
+            Add("灵气供给 <color=#99d0d1>#(#+#)</color>/月", "영기 공급 <color=#99d0d1>{0}({1}+{2})</color>/월");
+            Add("灵气供给 <color=#99d0d1>#</color>/月", "영기 공급 <color=#99d0d1>{0}</color>/월");
+            Add("剩#年#月", "{0}년 {1}개월 남음");
+            Add("剩#月", "{0}개월 남음");
+            Add("探索度 #%", "탐색도 {0}%");
+            Add("       #布阵升级（需阵道-@）", "       {0} 진법 승급(필요 진도: {1})");
+            Add("# (满)", "{0} (최대)");
+            Add("额外提升生命值+#", "최대 기혈 추가 증가 +{0}");
+            Add("气血+#、修炼速度+#%", "기혈 +{0}, 수련 속도 +{1}%");
+            Add("淬体：生命上限+# 遁速+#", "췌체: 최대 기혈 +{0} 둔속 +{1}");
+            Add("塑魂：神识+# 资质+# 悟性+#", "소혼: 신식 +{0} 자질 +{1} 오성 +{2}");
+            Add("是否花费#灵石布置@?", "영석 {0}개를 들여 {1} 배치를 진행하시겠습니까?");
+            Add("在炼制丹药时由于药引错误，药性未能中和，仅炼制成#颗@。", "연단 중 약인을 잘못 써서 약성이 중화되지 못해 {1} {0}알만 만들었다.");
+            Add("你在@的声望提升了#", "{0}에서의 명성이 {1} 상승했습니다.");
+            Add("你在@的声望下降了#", "{0}에서의 명성이 {1} 하락했습니다.");
+            Add("没有仓库数据:~", "창고 데이터 없음: {0}");
+            Add("错误的技能ID:#", "잘못된 기술 ID: {0}");
+            Add("错误的物品ID:#", "잘못된 물품 ID: {0}");
+            Add("错误的秘术ID:#", "잘못된 비술 ID: {0}");
+            Add("[cab25b]境界：[-][fff0a4]@\n[cab25b]时长：[-][fff0a4]#年#月#日",
+                "[cab25b]경지: [-][fff0a4]{0}\n[cab25b]기간: [-][fff0a4]{1}년 {2}월 {3}일");
+            foreach (bool targeted in new[] { true, false })
+            {
+                string actor = "<color=#aeee7f>~</color>";
+                if (targeted) actor += "对<color=#f27a2b>~</color>";
+                string start = actor + "释放了<color=#f6c73c>@</color>";
+                string ko = "<color=#aeee7f>{0}</color>" + (targeted
+                    ? " → <color=#f27a2b>{1}</color>: <color=#f6c73c>{2}</color>"
+                    : ": <color=#f6c73c>{1}</color>");
+                string amount = targeted ? "{3}" : "{2}";
+                Add(start + "。", ko + " 시전.");
+                Add(start + ",造成<color=#ffec96>#</color>点伤害", ko + " 시전, 피해 <color=#ffec96>" + amount + "</color>점");
+                Add(start + ",回复<color=#ffec96>-#</color>点生命", ko + " 시전, 기혈 <color=#ffec96>-" + amount + "</color>점 회복");
+            }
+            Add("兑换了~x#", "{0} ×{1} 교환 완료");
+            Add("<color=#FF0000>@</color>任务已开启", "<color=#FF0000>{0}</color> 임무 시작");
         }
 
         internal static string Render(string source, Func<string,string,string> lookup)
         {
-            if (string.IsNullOrEmpty(source) || source.Length > 1024 ||
-                !Rules.TryGetValue(source[0], out var candidates)) return source;
+            if (string.IsNullOrEmpty(source) || source.Length > 1024) return source;
+            if (source.EndsWith("。", StringComparison.Ordinal) && source.Contains(" 获得千灵石"))
+            {
+                var reward = Regex.Match(source, @"\A([^\r\n]+。) 获得千灵石([0-9]+)。\z");
+                if (!reward.Success) return source;
+                string outcome = lookup("panel", reward.Groups[1].Value);
+                if (outcome == reward.Groups[1].Value || DynamicTextTranslator.HasHan(outcome)) return source;
+                return outcome + " 천영석 " + reward.Groups[2].Value + "개를 획득했습니다.";
+            }
+            if (source.StartsWith("气血+", StringComparison.Ordinal) && source.Contains("灵根权重+"))
+            {
+                string[] rows = source.Split('\n');
+                if (rows.Length > 2) return source;
+                string[] parts = rows[0].Split('、');
+                if (parts.Length < 3) return source;
+                string first = parts[0] + "、" + parts[1];
+                if (!Regex.IsMatch(first, @"\A气血\+[0-9]+、修炼速度\+[0-9]+%\z")) return source;
+                string text = Render(first, lookup);
+                if (text == first) return source;
+                for (int j = 2; j < parts.Length; j++)
+                {
+                    Match root = Regex.Match(parts[j], @"\A([^<>\r\n]{1,32})灵根权重\+([0-9]+)\z");
+                    if (!root.Success) return source;
+                    string school = root.Groups[1].Value;
+                    if (DynamicTextTranslator.HasHan(school)) school = lookup("panel", school);
+                    text += ", " + school + " 영근 가중치 +" + root.Groups[2].Value;
+                }
+                if (rows.Length == 2) text += "\n" + lookup("panel", rows[1]);
+                return DynamicTextTranslator.HasHan(text) ? source : text;
+            }
+            char key = source[0] >= '0' && source[0] <= '9' ? '#' : source[0];
+            if (!Rules.TryGetValue(key, out var candidates)) return source;
             foreach (var rule in candidates)
             {
                 var match = rule.Match.Match(source);

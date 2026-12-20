@@ -43,15 +43,25 @@ for sub in ['StoryPacks','config','embedded_resources']:
    for i,line in enumerate(p.read_text().splitlines(),1):
     for s in re.findall(r"""["'](.*?)["']""",line):add('lua',key+':'+str(i),s.replace('\\n','\n'),ctx.get(s,'panel'),'comment' if line.strip().startswith('--') else '')
 indirect=[]
+consumers=read(w/'consumers.json')
 for line in open(w/'il'):
  k,key,s,callee=json.loads(line)
  if k=='game-indirect':
+  # The other copy (@101) is a log. @127 is concatenated with the monster ID
+  # before UIPopTip.Pop: exercise the final message, not the prefix.
+  if key=='System.Void jsonData::InitAvatarBackpack(JSONObject&,System.Int32)@127':
+   if s!='初始化怪物背包出现问题，检查怪物ID:' or not consumers[key].endswith('>UIPopTip::Pop'):
+    raise ValueError('backpack popup drift')
+   s+='9842'
+   callee='UIPopTip::Pop'
   indirect.append([key,s,callee])
   continue
  why='game-not-reached-by-static-IL' if k=='game-other' else 'diagnostic' if ctx.get(s)=='dll.diagnostic' or callee in ['LogError','LogWarning','LogDebug','LogInfo','Log'] else ''
+ if k=='game-direct' and why and consumers[key] not in ('UnityEngine.Debug::Log','UnityEngine.Debug::LogWarning','UnityEngine.Debug::LogError'):
+  raise ValueError('unverified direct diagnostic: '+key)
  add(k,key,s,ctx.get(s,'panel'),'regex' if s.startswith('(?:') else why)
 save('indirect-review',indirect)
-save('indirect-input',(['panel',s] for key,s,callee in indirect))
+save('indirect-input',(['journal.reward' if callee=='UIPopTip::Pop' else 'panel',s] for key,s,callee in indirect))
 print('Indirect review required (IL sites):',len(indirect))
 for line in open(w/'unity.jsonl'):
  k,key,s=json.loads(line)
@@ -79,6 +89,17 @@ for x in read(m/'config/XianTi.ImmortalWorld.json')['nodes']+[{'name':'玉骨寒
  add('sample','vertical:'+x['name'],'\n'.join(x['name']))
 for s in ['通报巡守并护送路人 · 1日 · 千灵石12','来一份新报（30灵石）','长订，五年一期（共500灵石）','翻阅旧报','告辞','协助修补护城禁制 · 1日 · 万灵石2 → 千灵石30']:add('sample','choice',s,'story.choice')
 for s in ['217年11月刊    ·    两界纪事','藏报  15  卷','下期送达  222年11月','道友的名帖还在册上。下回送报是217年11月，便是闭关百年，也少不了一卷。']:add('sample','news',s)
+# Real assembled cases independent of quoted-line approximation. In particular
+# HeTi:12086-93 uses one outcome and an optional reward, not all switch arms.
+for s in ['巡守接过消息，路人已被带往安全处。','你的威压罩住阵脚，来犯者弃阵而逃。']:
+ add('assembled','HeTi:12086-93',s+' 获得千灵石12。','msg')
+add('assembled','HeTi:12086-93','你绕过纷争，继续游历。','msg')
+for row in read(m/'config/XianTi.ImmortalLocalMaps.json')['encounters']:
+ for field in ('outcome','helpOutcome'):
+  if row.get(field):add('assembled','HeTi:12086-93:'+row['id'],row[field]+' 获得千灵石31。','msg')
+add('assembled','HeTi:40462','群仙录送达 3 期，已收入旧卷。','msg')
+for s in ['灵气供给 <color=#99d0d1>75(50+25)</color>/月','灵气供给 <color=#99d0d1>50</color>/月','剩3年4月','剩7月']:
+ add('assembled','UILingTianPanel.RefreshUI',s,'finished')
 import os
 cap=Path(os.environ.get("XJ_CAPTURE",r/'.local/rc-evidence/live-5090/v021'))
 mapping=[];counts=[]

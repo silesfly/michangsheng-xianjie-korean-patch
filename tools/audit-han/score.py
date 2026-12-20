@@ -75,6 +75,40 @@ def reviewed_pattern(source, sites, review, origins, components):
     return [entry['reason'], sites, dict(evidence)]
 
 
+def check_consumer(site, reason, chain):
+    # The pinned game emits identical strings for logs and UI. A hash or even
+    # a matching source line alone is not evidence of a non-display sink.
+    calls = chain.split('>')
+    end = calls[-1]
+    if re.search(r'UIPopTip|USelectBox|TMPro\.|::(?:set_text|SetText|AddText|Say|Show|Pop)\b', chain):
+        raise ValueError('display consumer: ' + site)
+    if reason in ('diagnostic', 'Debug.Log'):
+        if end in ('UnityEngine.Debug::Log', 'UnityEngine.Debug::LogError', 'UnityEngine.Debug::LogWarning'):
+            return
+        # Null coalescing and a temporary item index interrupt linear scanning.
+        if (site, end) in {
+            ('System.Void KBEngine.Avatar::resetNode(JSONObject)@1050', 'brtrue.s'),
+            ('System.Void NpcJieSuanManager::SendMessage(System.Int32)@745', 'stloc.s'),
+        }:
+            return
+    elif reason in ('transform path', 'Transform.Get path'):
+        if calls[0] in ('UnityEngine.Transform::Find', 'UIBase::Get'):
+            return
+    elif reason == 'RecordShengPing id':
+        if site == 'System.Void KBEngine.WuDaoMag::addWuDaoEx(System.Int32,System.Int32)@126' and chain == 'System.Collections.Generic.Dictionary`2<System.String,System.String>::.ctor':
+            return
+    elif end in {
+        'throw': {'System.Exception::.ctor'},
+        'audio asset key': {'YSGame.MusicMag::PlayEffectMusic', 'YSGame.MusicMag::playMusic'},
+        'GlobalValue.SetTalk source tag': {'GlobalValue::SetTalk'},
+        'GlobalValue diagnostic argument': {'GlobalValue::Get', 'GlobalValue::Set'},
+        'failInfoSB -> Debug.LogError': {'System.Text.StringBuilder::AppendLine'},
+        'stringBuilder -> Debug.LogError': {'System.Text.StringBuilder::AppendLine'},
+    }.get(reason, set()):
+        return
+    raise ValueError('unverified consumer: ' + site + ': ' + chain)
+
+
 def score(version, output, root):
     work = output.parent
     policy = json.loads((root / 'localization/exclusions.json').read_text())
@@ -83,6 +117,10 @@ def score(version, output, root):
     counts = collections.defaultdict(collections.Counter)
     review = json.loads(Path(__file__).with_name('review.json').read_text())
     origins = dict(map(json.loads, (work / 'pattern-lines.jsonl').read_text().splitlines()))
+    consumers = json.loads((work / 'consumers.json').read_text())
+    for proof in game.values():
+        for site in proof['sites']:
+            check_consumer(site, proof['reason'], consumers[site])
     components = {}
     references = collections.Counter()
     seen_patterns = set()
@@ -115,6 +153,8 @@ def score(version, output, root):
     if len(seen_patterns) != len(review['synthetic']):
         raise ValueError('reviewed source lines missing')
     print('Synthetic expressions:', len(seen_patterns), 'IL components:', dict(references))
+    if sum(counts['assembled'].values()) != 18:
+        raise ValueError('missing assembled cases')
     if not all(k in counts for k in ('live', 'pattern', 'sample', 'data', 'lua', 'XianTi.dll',
                                       'XianTi.HeTi.dll', 'game-direct', 'Text', 'TextMeshProUGUI')):
         raise ValueError('incomplete inventory')
@@ -127,10 +167,11 @@ def score(version, output, root):
                 raise ValueError('duplicate indirect site: ' + key)
             seen_sites.add(key)
             rendered = json.loads(result)
-            status = verdict('panel', source, rendered)
+            status = verdict('journal.reward' if callee == 'UIPopTip::Pop' else 'panel', source, rendered)
             proof = review['indirect'].get(key)
             if proof and status != 'anomaly':
                 digest, reason_text, origin = proof
+                check_consumer(key, reason_text, consumers[key])
                 if not reason_text or not origin or digest != hashlib.sha256(source.encode()).hexdigest():
                     raise ValueError('indirect literal drift: ' + key)
                 status = 'excluded'

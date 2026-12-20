@@ -3,6 +3,26 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
+var consumers = new Dictionary<string,string>();
+string Consumer(Instruction literal) {
+ var chain = new List<string>();
+ for(var op=literal.Next;op!=null && chain.Count<16;op=op.Next){
+  if(op.OpCode.Name.StartsWith("stloc") || op.OpCode.Code is Code.Stfld or Code.Stsfld){
+   chain.Add(op.OpCode.Name);break;
+  }
+  if(op.OpCode.FlowControl==FlowControl.Call && op.Operand is MethodReference target){
+   var name=target.DeclaringType.FullName+"::"+target.Name;
+   chain.Add(name);
+   if(target.ReturnType.FullName=="System.Void" || name.StartsWith("UnityEngine.Debug::") ||
+      name.StartsWith("GlobalValue::") || name.StartsWith("UnityEngine.Transform::") ||
+      name.StartsWith("System.Text.StringBuilder::Append")) break;
+  }
+  if(op.OpCode.FlowControl is FlowControl.Return or FlowControl.Throw or FlowControl.Branch or FlowControl.Cond_Branch){
+   chain.Add(op.OpCode.Name);break;
+  }
+ }
+ return string.Join(">",chain);
+}
 var d=args[0];
 if(args[1]=="il"){
  var calls=new HashSet<string>();
@@ -31,11 +51,13 @@ if(args[1]=="il"){
  foreach(var i in f.Body.Instructions){
  if(!game && i.Operand is MethodReference mr) calls.Add(mr.FullName);
  if(i.OpCode.Code!=Code.Ldstr || i.Operand is not string s || !Regex.IsMatch(s,@"[㐀-鿿豈-﫿]"))continue;
+ if(game && label!="game-other") consumers.Add(f.FullName+"@"+i.Offset,Consumer(i));
  var next=i.Next?.Operand as MethodReference;
  Console.WriteLine(JsonSerializer.Serialize(new[]{label,f.FullName+"@"+i.Offset,s,next?.Name??""}));
  }
  }
  }
+ File.WriteAllText(Path.Combine(Environment.GetEnvironmentVariable("XJ_WORK"),"consumers.json"), JsonSerializer.Serialize(consumers));
  return;
 }
 Assembly.LoadFrom(d+"/raw_mod/plugins/LitJson.dll");
@@ -47,11 +69,13 @@ var cat=Activator.CreateInstance(T("TranslationCatalog"),BindingFlags.NonPublic|
 var lookup=T("TranslationCatalog").GetMethod("Translate",BindingFlags.NonPublic|BindingFlags.Instance).CreateDelegate<Func<string,string,string>>(cat);
 var flags=BindingFlags.Static|BindingFlags.NonPublic;
 var fmt=T("DynamicTextTranslator").GetMethod("Format",flags);
+var finished=a.GetType("XianJie.Korean.DisplayPatterns")?.GetMethod("Render",flags);
 var msg=T("WorldUiHooks").GetMethod("TranslateMessage",flags);
 foreach(var line in File.ReadLines(args[4])){
  var q=JsonSerializer.Deserialize<string[]>(line);var c=q[0];var s=q[1];
  try{
- string ko=c=="msg" && msg!=null?(string)msg.Invoke(null,new object[]{s,lookup}):
+ string ko=c=="finished"?(finished==null?s:(string)finished.Invoke(null,new object[]{s,lookup})):
+ c=="msg"?(msg==null?s:(string)msg.Invoke(null,new object[]{s,lookup})):
  c is "panel" or "story.choice" or "journal.rank" or "journal.reward" or "npc.card"?(string)fmt.Invoke(null,new object[]{c,s,lookup}):lookup(c,s);
  Console.WriteLine(JsonSerializer.Serialize(ko));
  }catch(Exception ex){Console.Error.WriteLine(ex.GetBaseException().Message);Console.WriteLine("null");}

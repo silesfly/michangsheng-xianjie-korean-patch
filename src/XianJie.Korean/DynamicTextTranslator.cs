@@ -87,6 +87,13 @@ namespace XianJie.Korean
                 return Regex.Replace(source, @"\A([^\r\n]+) · 第([0-9]+)名\z", "$1 · $2위");
             if (context == "journal.reward")
             {
+                // UIPopTip.CreateTipObject has already assembled the final message.
+                if (source == "获得一条新的传闻") return lookup("panel", source);
+                if (source.StartsWith("初始化怪物背包出现问题，检查怪物ID:", StringComparison.Ordinal) ||
+                    source.StartsWith("没有仓库数据:", StringComparison.Ordinal) ||
+                    source.StartsWith("你在", StringComparison.Ordinal) || source.StartsWith("兑换了", StringComparison.Ordinal) ||
+                    source.StartsWith("群仙录送达 ", StringComparison.Ordinal) || source.EndsWith("</color>任务已开启", StringComparison.Ordinal))
+                    return DisplayPatterns.Render(source, lookup);
                 Match limit = Regex.Match(source, @"\A(神识大于|生命值)([0-9]+(?:\.[0-9]+)?)(%以下才能使用|才能使用)\z");
                 if (limit.Success)
                 {

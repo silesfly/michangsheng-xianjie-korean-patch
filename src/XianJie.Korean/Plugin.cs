@@ -23,6 +23,7 @@ namespace XianJie.Korean
         private Type[] auditTypes;
         private readonly System.Collections.Generic.HashSet<string> reported = new System.Collections.Generic.HashSet<string>();
         private int nextAudit;
+        private const int MaxAuditKeys = 1024;
 
         // Audit active text components only. No overlay, no raw names, input fields or saved text in logs.
         private void LateUpdate()
@@ -41,7 +42,14 @@ namespace XianJie.Korean
                         string value = (string)property.GetValue(label);
                         if (!DynamicTextTranslator.HasHan(value)) continue;
                         string key = type.Name + ":" + Catalog.Hash(value);
-                        if (reported.Add(key)) Logger.LogInfo("Han residue " + key);
+                        if (!reported.Add(key)) continue;
+                        Logger.LogInfo("Han residue " + key);
+                        if (reported.Count >= MaxAuditKeys)
+                        {
+                            auditTypes = null;
+                            Logger.LogInfo("Han audit stopped at unique label limit.");
+                            return;
+                        }
                     }
                 }
             }

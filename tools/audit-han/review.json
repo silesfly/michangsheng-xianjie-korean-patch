@@ -1070,11 +1070,6 @@
       "diagnostic",
       "jsonData.cs:1367"
     ],
-    "System.Void jsonData::InitAvatarBackpack(JSONObject&,System.Int32)@127": [
-      "c5d727d317f224758736429dc6568e68dc0b258c1b7a9aa42151e471c341c2e8",
-      "diagnostic",
-      "jsonData.cs:1367"
-    ],
     "System.Void jsonData::setMonstarDeath(System.Int32,System.Boolean)@163": [
       "a142a1a3aba4d994d6a8e86f38656490dfba9a221bc79c70ce800dbeaedcff38",
       "diagnostic",

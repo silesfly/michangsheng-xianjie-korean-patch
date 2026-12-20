@@ -122,6 +122,36 @@ void Inspect()
             r.DeclaringType?.Name + "." + r.Name == member) != count)
             throw new InvalidDataException(type + "." + method + ": " + member);
     }
+    foreach (var (typeName, target, handler) in new[] {
+        ("UILingTianPanel", "Void RefreshUI()", "Farm"),
+        ("UIJuLingZhenPanel", "Void RefreshUI()", "ArrayCost"),
+        ("UIMapSeaName", "Void SetTanSuoDuShow(Boolean)", "Sea"),
+        ("UINPCInfoPanel", "Void SetNPCInfo()", "Favor"),
+        ("TuPo.BigTuPoResultIMag", "Void ShowSuccess(Int32)", "Breakthrough"),
+        ("UINPCEventSVItem", "Void SetEvent(String,String)", "EventText"),
+        ("QiYu.QiYuOption", "Void Init(String,UnityAction)", "LeaveOption"),
+        ("DongFuScene", "Void BuyArea(Int32,String,Int32)", "Sinks"),
+        ("YSGame.Fight.UIFightJiLu", "Void AddText(String)", "FightLine"),
+        ("AvatarInfoFile", "String getSaveFirstText(GameObject,Int32,Int32)", "SaveCaption"),
+        ("UIPopTip", "UIPopTipItem CreateTipObject(PopTipData)", "Reward") })
+    {
+        var binder = output.MainModule.GetType("XianJie.Korean.WorldUiHooks");
+        var install = binder.Methods.Single(m => m.Name == "Install").Body.Instructions;
+        bool bound = install.Where(i => i.Operand as string == typeName).Any(start =>
+        {
+            var argsAtSite = install.SkipWhile(i => i != start).TakeWhile(i =>
+                i.Operand is not MethodReference call || call.Name != "Patch").Select(i => i.Operand as string).ToList();
+            return argsAtSite.Contains(target) && argsAtSite.Contains(handler);
+        });
+        if (!game.MainModule.GetType(typeName).Methods.Any(m => Signature(m) == target) ||
+            !binder.Methods.Any(m => m.Name == handler) || !bound)
+            throw new InvalidDataException("Display binding: " + typeName + " " + target);
+    }
+    Sites("UILingTianPanel", "RefreshUI", "UILingTianPanel.LingLiSpeedText", 2);
+    Sites("UILingTianPanel", "RefreshUI", "UILingTianPanel.LvPingShengYuTime", 2);
+    Sites("jsonData", "InitAvatarBackpack", "UIPopTip.Pop", 1);
+    Sites("UIPopTip", "CreateTipObject", "Text.set_text", 1);
+    Sites("DongFuScene", "BuyArea", "USelectBox.Show", 1);
     Sites("ImmortalWorldController", "ShowLine", "ImmortalNpc.Name", 1);
     Sites("ImmortalWorldController", "ShowLine", "ImmortalNpc.Title", 1);
     Sites("ImmortalWorldController", "ShowLine", "SayDialog.SetCharacterName", 1);
@@ -722,6 +752,36 @@ void Catalog()
         Audit(questReport, (string)Pure("TemplateFormatter", "Information", "仙路长明", "story.info", questReport, resolve));
     Audit("接下「仙路长明」的差事？", (string)Pure("WorldUiHooks", "TranslateMessage", "接下「仙路长明」的差事？", resolve));
     Audit("만象图鉴", Panel("만象图鉴"), "만상도감");
+    string Finished(string s) => (string)Pure("DisplayPatterns", "Render", s, resolve);
+    string Popup(string s) => (string)Pure("DynamicTextTranslator", "Format", "journal.reward", s, resolve);
+    string Tip(string s) => (string)Pure("WorldUiHooks", "TranslateMessage", s, resolve);
+    const string patrol = "巡守接过消息，路人已被带往安全处。";
+    Audit("report", Tip(patrol), "순찰대가 소식을 전달받아 행인을 안전한 곳으로 대피시켰습니다.");
+    Audit("report reward", Tip(patrol + " 获得千灵石12。"),
+        "순찰대가 소식을 전달받아 행인을 안전한 곳으로 대피시켰습니다. 천영석 12개를 획득했습니다.");
+    Audit("suppression", Tip("你的威压罩住阵脚，来犯者弃阵而逃。 获得千灵石99。"));
+    Audit("avoid", Tip("你绕过纷争，继续游历。"));
+    Audit("newspaper count", Tip("群仙录送达 3 期，已收入旧卷。"), "군선록 3권이 도착하여 지난 호에 보관했습니다.");
+    Audit("backpack", Popup("初始化怪物背包出现问题，检查怪物ID:9842"), "요수의 가방을 초기화하지 못했습니다. 요수 ID를 확인하세요: 9842");
+    Audit("boosted", Finished("灵气供给 <color=#99d0d1>75(50+25)</color>/月"), "영기 공급 <color=#99d0d1>75(50+25)</color>/월");
+    Audit("normal", Finished("灵气供给 <color=#99d0d1>50</color>/月"), "영기 공급 <color=#99d0d1>50</color>/월");
+    Audit("golden core", Finished("气血+25、修炼速度+30%、화灵根权重+3、금灵根权重+5"),
+        "기혈 +25, 수련 속도 +30%, 화 영근 가중치 +3, 금 영근 가중치 +5");
+    Audit("alchemy gear", Finished("错误的技能ID:17"), "잘못된 기술 ID: 17");
+    Audit("save", Finished("[cab25b]境界：[-][fff0a4]진선 초기\n[cab25b]时长：[-][fff0a4]212年4月23日"),
+        "[cab25b]경지: [-][fff0a4]진선 초기\n[cab25b]기간: [-][fff0a4]212년 4월 23일");
+    Audit("fight", Finished("<color=#aeee7f>도우</color>对<color=#f27a2b>요수</color>释放了<color=#f6c73c>일검</color>,造成<color=#ffec96>375</color>点伤害"),
+        "<color=#aeee7f>도우</color> → <color=#f27a2b>요수</color>: <color=#f6c73c>일검</color> 시전, 피해 <color=#ffec96>375</color>점");
+    Audit("farm year", Finished("剩3年4月"), "3년 4개월 남음");
+    Audit("farm month", Finished("剩7月"), "7개월 남음");
+    Audit("map", Finished("探索度 87%"), "탐색도 87%");
+    Audit("favor", Finished("100 (满)"), "100 (최대)");
+    Audit("sect", Popup("你在청람검종的声望提升了17"), "청람검종에서의 명성이 17 상승했습니다.");
+    Audit("alchemy", Finished("在炼制丹药时由于药引错误，药性未能中和，仅炼制成3颗회춘단。"),
+        "연단 중 약인을 잘못 써서 약성이 중화되지 못해 회춘단 3알만 만들었다.");
+    foreach (var invalid in new[] { "未知内容。 获得千灵石3。", patrol + " 获得千灵石2。附加",
+        "灵气供给 <color=#99d0d1>75(50+25)</color>/月附加", "初始化怪物背包出现问题，检查怪物ID:未知" })
+        if (Finished(invalid) != invalid) throw new InvalidDataException(invalid);
     Audit("farm supply", Panel("灵气供给 <color=#99d0d1>{0}({1}+{2})</color>/月"),
         "영기 공급 <color=#99d0d1>{0}({1}+{2})</color>/월");
     Audit("reputation", Panel("你在{0}的声望提升了{1}"), "{0}에서의 명성이 {1} 상승했습니다.");
@@ -773,6 +833,9 @@ void Catalog()
     {
         string intro = "玄荒天城 · " + encounter.GetProperty("name").GetString() + "\n" + encounter.GetProperty("opening").GetString();
         Audit(intro, (string)Pure("TemplateFormatter", "Information", null, "story.dialogue", intro, resolve));
+        foreach (string field in new[] { "outcome", "helpOutcome" })
+            if (encounter.TryGetProperty(field, out var outcome))
+                Audit(field, Tip(outcome.GetString() + " 获得千灵石31。"));
         string enemy = encounter.GetProperty("enemy").GetString();
         string job = encounter.GetProperty("aid").GetString() + " · 7日 · 万灵石2 → 千灵石103";
         Audit(job, Choice(job));

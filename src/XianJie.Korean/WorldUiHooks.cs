@@ -188,6 +188,17 @@ namespace XianJie.Korean
             hooks.Patch(hooks.Runtime.Game.GetType("UINPCSVItem", true), "Void RefreshUI()", self, postfix: nameof(Resident));
             hooks.Patch(hooks.Runtime.Game.GetType("JiaoYi.JiaoYiUIMag", true), "Void InitNpcData()", self, postfix: nameof(Shop));
             hooks.Patch(hooks.Runtime.Game.GetType("UIPopTip", true), "UIPopTipItem CreateTipObject(PopTipData)", self, postfix: nameof(Reward));
+            // Read only the completed label values. Never touch the DTO, save or item database.
+            hooks.Patch(hooks.Runtime.Game.GetType("UILingTianPanel", true), "Void RefreshUI()", self, postfix: nameof(Farm));
+            hooks.Patch(hooks.Runtime.Game.GetType("UIJuLingZhenPanel", true), "Void RefreshUI()", self, postfix: nameof(ArrayCost));
+            hooks.Patch(hooks.Runtime.Game.GetType("UIMapSeaName", true), "Void SetTanSuoDuShow(Boolean)", self, postfix: nameof(Sea));
+            hooks.Patch(hooks.Runtime.Game.GetType("UINPCInfoPanel", true), "Void SetNPCInfo()", self, postfix: nameof(Favor));
+            hooks.Patch(hooks.Runtime.Game.GetType("TuPo.BigTuPoResultIMag", true), "Void ShowSuccess(Int32)", self, postfix: nameof(Breakthrough));
+            hooks.Patch(hooks.Runtime.Game.GetType("UINPCEventSVItem", true), "Void SetEvent(String,String)", self, postfix: nameof(EventText));
+            hooks.Patch(hooks.Runtime.Game.GetType("QiYu.QiYuOption", true), "Void Init(String,UnityAction)", self, prefix: nameof(LeaveOption));
+            hooks.Patch(hooks.Runtime.Game.GetType("DongFuScene", true), "Void BuyArea(Int32,String,Int32)", self, transpiler: nameof(Sinks));
+            hooks.Patch(hooks.Runtime.Game.GetType("AvatarInfoFile", true), "String getSaveFirstText(GameObject,Int32,Int32)", self, postfix: nameof(SaveCaption));
+            hooks.Patch(hooks.Runtime.Game.GetType("YSGame.Fight.UIFightJiLu", true), "Void AddText(String)", self, prefix: nameof(FightLine));
             var codex = hooks.Runtime.Game.GetType("YSGame.TuJian.TuJianManager", true);
             hooks.Patch(codex, "Void CloseTuJian()", self, postfix: nameof(CodexTitle));
             hooks.Patch(codex, "Void OpenTuJian()", self, postfix: nameof(CodexTitle));
@@ -264,6 +275,31 @@ namespace XianJie.Korean
         }
 
         private static void Shop(object __instance) => DisplayNpc(__instance, true);
+
+        private static void Fields(object panel, params string[] names)
+        {
+            foreach (var field in names)
+                UiTreeLocalizer.Label(RegisteredText.Member(panel, field), s => DisplayPatterns.Render(s, Plugin.Show));
+        }
+
+        private static void SaveCaption(ref string __result) => __result = DisplayPatterns.Render(__result, Plugin.Show);
+        private static void FightLine(ref string __0)
+        {
+            if (__0 != null && __0.StartsWith("<color=#aeee7f>", StringComparison.Ordinal))
+                __0 = DisplayPatterns.Render(__0, Plugin.Show);
+        }
+
+        private static void Farm(object __instance) => Fields(__instance, "LingLiSpeedText", "LvPingShengYuTime");
+        private static void ArrayCost(object __instance) => Fields(__instance, "ShengJiLeftDesc");
+        private static void Sea(object __instance) => Fields(__instance, "TanSuoDuText");
+        private static void Favor(object __instance) => Fields(__instance, "QingFen");
+        private static void Breakthrough(object __instance) =>
+            Fields(__instance, "ZhuJiDesc", "JinDanDesc", "HuaShenDesc1", "HuaShenDesc2");
+        private static void EventText(object __instance) => Fields(__instance, "DescText");
+        private static void LeaveOption(ref string __0)
+        {
+            if (__0 == "转身离开") __0 = Caption(__0);
+        }
 
         private static void Reward(object __result) =>
             UiTreeLocalizer.Label(RegisteredText.Member(__result, "MsgText"),
