@@ -1,5 +1,5 @@
 from pathlib import Path
-import sys,json,re,collections,csv
+import sys,json,re,collections,csv,hashlib
 w,d,t=map(Path,sys.argv[1:])
 a=w
 r=Path(__file__).resolve().parents[2];m=d/'raw_mod'
@@ -8,6 +8,9 @@ def read(p):return json.loads(p.read_text(encoding='utf-8-sig'))
 def save(name,items):
  with (a/(name+'.jsonl')).open('w') as f:
   for x in items:print(json.dumps(x,ensure_ascii=False),file=f)
+pin=read(r/'manifests/supported-versions.json')['game']
+if hashlib.sha256((t/'Managed'/pin['file']).read_bytes()).hexdigest()!=pin['sha256']:
+ raise ValueError('Assembly-CSharp changed: re-review indirect call sites')
 base=read(t/'base.json')
 rows={};skip=[];imgs=[];idx=collections.defaultdict(set)
 def add(k,key,s,c='panel',why=''):
@@ -57,6 +60,7 @@ for line in open(w/'unity.jsonl'):
 for p in m.rglob('*'):
  if p.suffix in ['.png','.jpg'] and not (r/'assets/localized/local-maps'/p.name).exists():imgs.append(['dlc',str(p.relative_to(m))])
 patterns={}
+origins={}
 for p in (d/'decompiled').glob('XianTi*/*.cs'):
  for i,l in enumerate(p.read_text().splitlines(),1):
   if not han.search(l) or not re.search(r'\+|\.Format\(|\.Concat\(|\.Join\(|\$"',l):continue
@@ -66,6 +70,11 @@ for p in (d/'decompiled').glob('XianTi*/*.cs'):
   if re.search(r'Log(Error|Info|Warning|Debug)|throw new ',l):add('pattern',key,pat,why='diagnostic');continue
   candidate=re.sub(r'\{\d+(?::[^}]+)?\}','12',pat.replace('□','12').replace('\\n','\n'))
   add('pattern',key,candidate.replace('\\u3000','　'))
+  # Keep source identity and the actual component literals, not just the
+  # synthetic string produced by concatenating every quote on a C# line.
+  literals=[json.loads('"'+v+'"') for v in re.findall(r'"((?:[^"\\]|\\.)*)"',l) if han.search(v)]
+  origins[key]=[hashlib.sha256(l.encode()).hexdigest(),p.name.replace('.decompiled.cs','.dll'),literals]
+save('pattern-lines',origins.items())
 for x in read(m/'config/XianTi.ImmortalWorld.json')['nodes']+[{'name':'玉骨寒潭'},{'name':'玄荒天城'}]:
  add('sample','vertical:'+x['name'],'\n'.join(x['name']))
 for s in ['通报巡守并护送路人 · 1日 · 千灵石12','来一份新报（30灵石）','长订，五年一期（共500灵石）','翻阅旧报','告辞','协助修补护城禁制 · 1日 · 万灵石2 → 千灵石30']:add('sample','choice',s,'story.choice')

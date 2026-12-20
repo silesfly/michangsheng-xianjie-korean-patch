@@ -722,6 +722,11 @@ void Catalog()
         Audit(questReport, (string)Pure("TemplateFormatter", "Information", "仙路长明", "story.info", questReport, resolve));
     Audit("接下「仙路长明」的差事？", (string)Pure("WorldUiHooks", "TranslateMessage", "接下「仙路长明」的差事？", resolve));
     Audit("만象图鉴", Panel("만象图鉴"), "만상도감");
+    Audit("farm supply", Panel("灵气供给 <color=#99d0d1>{0}({1}+{2})</color>/月"),
+        "영기 공급 <color=#99d0d1>{0}({1}+{2})</color>/월");
+    Audit("reputation", Panel("你在{0}的声望提升了{1}"), "{0}에서의 명성이 {1} 상승했습니다.");
+    Audit("alchemy event", Panel("在炼制丹药时由于药引错误，药性未能中和，仅炼制成{Num}颗{danyao}。"),
+        "연단 중 약인을 잘못 써서 약성이 중화되지 못해 {danyao} {Num}알만 만들었다.");
     Audit("선로장명 2/2", Panel("선로장명（2/2）\n所需境界：真仙初期\n查证进度 0/2\n· 问清失名者与经手人"));
     Audit("travel", Panel("是否花费347灵石传送至青岚城？"), "영석 347개를 써서 청람성 방면으로 전송하시겠습니까?");
     Audit("day", Panel("休息结束，已调养53日。"), "휴식 완료. 53일 동안 몸을 돌봤습니다.");

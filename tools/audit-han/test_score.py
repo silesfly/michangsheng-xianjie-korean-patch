@@ -1,0 +1,39 @@
+"""Negative checks for the audit gate. Run with unittest discover -s tools/audit-han."""
+import hashlib
+import unittest
+
+from score import ADDRESSED, TITLE, reviewed_pattern, verdict
+
+
+class AuditChecks(unittest.TestCase):
+    def test_title_requires_verified_context_and_count(self):
+        for context in ADDRESSED:
+            self.assertEqual(verdict(context, TITLE + "好", TITLE + " 안녕"), "complete")
+            for bad in ("안녕", TITLE * 2, "{이름} 안녕", TITLE + " 안녕 {0}"):
+                self.assertEqual(verdict(context, TITLE + "好", bad), "anomaly")
+            self.assertEqual(verdict(context, TITLE + "好", TITLE + " 好안녕"), "mixed")
+        self.assertEqual(verdict("panel", TITLE + "好", TITLE + " 안녕"), "anomaly")
+        self.assertEqual(verdict("dll.literal", TITLE, TITLE), "unchanged")
+
+    def test_other_braces_and_supplementary_characters_remain_visible(self):
+        self.assertEqual(verdict("story.dialogue", "{别名}好", "{别名} 안녕"), "mixed")
+        self.assertEqual(verdict("panel", "示例", "예시𠀀"), "mixed")
+        self.assertEqual(verdict("panel", "{0}天", "{1}일"), "anomaly")
+
+    def test_pattern_requires_entire_source_and_il_chain(self):
+        source = "Key12天"
+        key = hashlib.sha256(source.encode()).hexdigest()
+        policy = {key: {"reason": "object key", "lines": {"Core:7": "digest"}}}
+        lines = {"Core:7": ["digest", "core.dll", ["天"]]}
+        il = {("core.dll", "天"): "complete"}
+        def check(refs, origins, components):
+            return reviewed_pattern(source, refs, policy, origins, components)
+        self.assertEqual(check(["Core:7"], lines, il)[2], {"complete": 1})
+        self.assertIsNone(reviewed_pattern(source + "!", ["Core:7"], policy, lines, il))
+        with self.assertRaises(ValueError):
+            check(["Core:7", "Core:8"], lines, il)
+        with self.assertRaises(ValueError):
+            check(["Core:7"], {"Core:7": ["stale", "core.dll", ["天"]]}, il)
+        for state in ("mixed", "unchanged", "anomaly", None):
+            with self.assertRaises(ValueError):
+                check(["Core:7"], lines, {("core.dll", "天"): state})

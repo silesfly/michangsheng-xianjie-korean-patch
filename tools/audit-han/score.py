@@ -15,12 +15,16 @@ ADDRESSED = {'ImmortalNpcs.description', 'ImmortalNpcs.text', 'story.dialogue'}
 def verdict(context, source, rendered):
     if not isinstance(rendered, str) or not rendered.strip() or '\\n' in rendered:
         return 'anomaly'
+    if source.count(TITLE) != rendered.count(TITLE):
+        return 'anomaly'
     if sorted(TOKEN.findall(source)) != sorted(TOKEN.findall(rendered)):
         return 'anomaly'
     # Only the verified ImmortalAddress.Speech slot, never arbitrary braces.
     shown = rendered.replace(TITLE, '도우') if context in ADDRESSED else rendered
     if not HAN.search(shown):
         return 'complete'
+    if TITLE in rendered and context not in ADDRESSED and rendered != source:
+        return 'anomaly'
     return 'unchanged' if source == rendered else 'mixed'
 
 
@@ -49,12 +53,40 @@ def reason(kind, source, sites, evidence, game):
     return None
 
 
+def reviewed_pattern(source, sites, review, origins, components):
+    # A quoted C# expression is not a rendered string. Only allow a reviewed
+    # reconstruction artifact when every real Han literal is accounted for in
+    # the same assembly's independently extracted IL. Never apply this rule to UI.
+    entry = review.get(hashlib.sha256(source.encode()).hexdigest())
+    if not entry:
+        return None
+    if not sites or sorted(entry['lines']) != sites or not entry['reason']:
+        raise ValueError('synthetic provenance changed')
+    evidence = collections.Counter()
+    for site in sites:
+        digest, assembly, values = origins[site]
+        if digest != entry['lines'][site] or not values:
+            raise ValueError('source changed: ' + site)
+        for value in values:
+            state = components.get((assembly, value))
+            if state not in ('complete', 'excluded'):
+                raise ValueError('unreviewed component at ' + site)
+            evidence[state] += 1
+    return [entry['reason'], sites, dict(evidence)]
+
+
 def score(version, output, root):
     work = output.parent
     policy = json.loads((root / 'localization/exclusions.json').read_text())
     game = json.loads(Path(__file__).with_name('game-internal.json').read_text())
     evidence = {**policy['nonDisplay'], **policy['retained']}
     counts = collections.defaultdict(collections.Counter)
+    review = json.loads(Path(__file__).with_name('review.json').read_text())
+    origins = dict(map(json.loads, (work / 'pattern-lines.jsonl').read_text().splitlines()))
+    components = {}
+    references = collections.Counter()
+    seen_patterns = set()
+    seen_sites = set()
     with (work / 'inventory.jsonl').open() as items, output.open() as translations, \
             (work / (version + '.jsonl')).open('w') as report, \
             (work / (version + '.residual.jsonl')).open('w') as residual, \
@@ -64,33 +96,57 @@ def score(version, output, root):
             rendered = json.loads(result)
             status = verdict(context, source, rendered)
             why = reason(kind, source, sites, evidence, game) if status == 'unchanged' else None
+            if kind == 'pattern' and status != 'anomaly':
+                why = reviewed_pattern(source, sites, review['synthetic'], origins, components)
+                if why:
+                    seen_patterns.add(source)
+                    references.update(why[2])
             if why:
                 status = 'excluded'
                 print(json.dumps([why, kind, sites, source], ensure_ascii=False), file=excluded)
+            if kind in ('XianTi.dll', 'XianTi.HeTi.dll'):
+                components[kind, source] = status
             counts[kind][status] += 1
             counts['total'][status] += 1
             row = json.dumps([status, source, rendered, kind, context, sites, overlap], ensure_ascii=False)
             print(row, file=report)
             if status not in ('complete', 'excluded'):
                 print(row, file=residual)
-    (work / (version + '.counts.json')).write_text(json.dumps(counts, indent=2))
-    print(version, dict(counts['total']))
+    if len(seen_patterns) != len(review['synthetic']):
+        raise ValueError('reviewed source lines missing')
+    print('Synthetic expressions:', len(seen_patterns), 'IL components:', dict(references))
     if not all(k in counts for k in ('live', 'pattern', 'sample', 'data', 'lua', 'XianTi.dll',
                                       'XianTi.HeTi.dll', 'game-direct', 'Text', 'TextMeshProUGUI')):
         raise ValueError('incomplete inventory')
-    pending = 0
     with (work / 'indirect-review.jsonl').open() as sites, (work / 'indirect-result').open() as results, \
-            (work / 'indirect-pending.jsonl').open('w') as todo:
+            (work / 'indirect-pending.jsonl').open('w') as todo, \
+            (work / (version + '.indirect.jsonl')).open('w') as report:
         for raw, result in zip(sites, results, strict=True):
             key, source, callee = json.loads(raw)
-            status = verdict('panel', source, json.loads(result))
-            if status != 'complete':
+            if key in seen_sites:
+                raise ValueError('duplicate indirect site: ' + key)
+            seen_sites.add(key)
+            rendered = json.loads(result)
+            status = verdict('panel', source, rendered)
+            proof = review['indirect'].get(key)
+            if proof and status != 'anomaly':
+                digest, reason_text, origin = proof
+                if not reason_text or not origin or digest != hashlib.sha256(source.encode()).hexdigest():
+                    raise ValueError('indirect literal drift: ' + key)
+                status = 'excluded'
+            counts['indirect'][status] += 1
+            counts['total'][status] += 1
+            print(json.dumps([status, key, source, rendered, proof], ensure_ascii=False), file=report)
+            if status not in ('complete', 'excluded'):
                 print(json.dumps([status, key, source, callee], ensure_ascii=False), file=todo)
-                pending += 1
-    print('Indirect unverified sites:', pending)
+    if len(seen_sites) != 525 or review['indirect'].keys() - seen_sites:
+        raise ValueError('missing indirect evidence')
+    if sum(counts['total'].values()) < 25833 + 525:
+        raise ValueError('incomplete audit population')
+    (work / (version + '.counts.json')).write_text(json.dumps(counts, indent=2))
+    print(version, 'indirect', dict(counts['indirect']), 'total', dict(counts['total']))
     return int(any(counts['total'][s] for s in ('unchanged', 'mixed', 'anomaly')) or
-               bool((work / 'screen-diff.jsonl').stat().st_size) or
-               pending > 0)
+               bool((work / 'screen-diff.jsonl').stat().st_size))
 
 
 if __name__ == '__main__':
