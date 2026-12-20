@@ -39,3 +39,24 @@ XJ_DATA, UNITY_PYTHON(UnityPy), XJ_CAPTURE(캡처 및 screen-counts.tsv)도 지�
   ID·원명과 완성된 전투 로그를 대조한다. 본편 KoreanUIFixes.dll의 고정 SHA를 확인하고
   순수 AddTextPrefix만 호출한다. 애드온은 ShowScroll의 이름을 읽을 뿐 AddText를 패치하지 않는다.
 - 회귀: `python3 -m unittest discover -s tools/audit-han -v`.
+
+- `assemble.py`(v0.2.1 신규): 디컴파일 소스의 모든 한자 문자열 조립식 426곳을 찾아 각각
+  표시 패밀리(war/gazette/tasks/own/advancement/grid/other)나 진단·내부 키로 분류한다.
+  바인딩되지 않은 표시 조립식이 하나라도 있으면 실패한다. 각 패밀리는 게임 JSON/테이블의
+  실제 값으로 분기를 전수 열거하고, 조합 폭발 시에는 모든 슬롯의 모든 값을 최소 한 번씩
+  포함하는 커버링 배열을 만든다. 대표 1건 표본은 없다.
+  - `XJ_WORK=<W> python3 tools/audit-han/assemble.py gen <XJ_DATA> <XJ_QA>`:
+    `assemble-generated.jsonl`(17,480건), `assemble-meta.jsonl`, `assemble-input.jsonl`,
+    `assembly-sites.jsonl`을 만든다. `assemble-input.jsonl`에는 리뷰어 회귀 세트
+    20,452건(`regression/reviewer-17549.jsonl.gz` 17,549 + `reviewer-2903.jsonl.gz` 2,903)도
+    함께 들어간다.
+  - 패키지 DLL 러너는 `assemble-result`에 결과를 쓰고, `score.py`가 `assemble.check`로
+    각 입력을 판정한다. 생성 입력에 한자가 남으면 실패다. 회귀 세트의 잔여 중 게임 데이터
+    어디에도 없는 한자 토큰(리뷰어가 만든 가짜 인명·무효 선택지)만 `synthetic-input`으로
+    분리하고, 실제 데이터 기반 잔여는 실패로 남긴다.
+  - 결과는 `*.assemble.jsonl`·`*.assemble.counts.json`이며 `*.counts.json`의 `assemble`
+    및 `total`에 합산된다.
+  - 잔여 원문 조각은 `.local/kopatch-queue/xianjie-v021-untranslated.jsonl`(원문·키·소비
+    경로·문맥·패밀리)로, 용어 불일치(납품/완료 보고, 승급/진급, 장문인/장문, 主线酬谢,
+    화진교을, 제종 공수)는 `.local/kopatch-queue/xianjie-v021-repolish.jsonl`로 뽑는다.
+    감사 도구는 번역문을 직접 쓰지 않는다.

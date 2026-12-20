@@ -24,7 +24,7 @@ namespace XianJie.Korean
                     if ((c == '#' && (index == 0 || shape[index - 1] != '=')) || c == '@' || c == '~')
                     {
                         Slots += c;
-                        pattern.Append(c == '#' ? @"([0-9][0-9,.]{0,24})" : @"([^\r\n<>]{1,96}?)");
+                        pattern.Append(c == '#' ? @"([0-9][0-9,.]{0,24})" : @"([^\r\n<>]{1,2048}?)");
                     }
                     else pattern.Append(Regex.Escape(c.ToString()));
                 }
@@ -52,9 +52,9 @@ namespace XianJie.Korean
 
         static DisplayPatterns()
         {
-            foreach (string role in new[] { "外门弟子", "内门弟子", "亲传弟子", "长老", "太上长老", "掌门" })
+            foreach (string role in new[] { "弟子", "外门弟子", "内门弟子", "亲传弟子", "长老", "太上长老", "掌门" })
             {
-                string title = new Dictionary<string,string> { ["外门弟子"]="외문제자", ["内门弟子"]="내문제자",
+                string title = new Dictionary<string,string> { ["弟子"]="제자", ["外门弟子"]="외문제자", ["内门弟子"]="내문제자",
                     ["亲传弟子"]="친전제자", ["长老"]="장로", ["太上长老"]="태상장로", ["掌门"]="장문인" }[role];
                 Add("@ · " + role, "{0} · " + title);
             }
@@ -495,7 +495,7 @@ namespace XianJie.Korean
 
         private static string MatchDisplay(string source, Func<string,string,string> lookup, bool nested)
         {
-            if (string.IsNullOrEmpty(source) || source.Length > 1024) return source;
+            if (string.IsNullOrEmpty(source) || source.Length > 4096) return source;
             if (source.Contains("年") && source.Contains("月 ") && source.Contains("进攻"))
             {
                 var date = Regex.Match(source, @"\A([0-9]+)年([0-9]+)月 ([^\r\n]+)\z");
@@ -506,17 +506,37 @@ namespace XianJie.Korean
                         return date.Groups[1].Value + "년 " + date.Groups[2].Value + "월 " + body;
                 }
             }
-            if (source.Contains("、") && source.Contains(" ×") && !source.Contains("\n") &&
-                Regex.IsMatch(source, @"\A[^、×\n]+ ×[0-9]+(?:、[^、×\n]+ ×[0-9]+)+\z"))
+            if (source.Contains("、") && source.Contains(" ×") && !source.Contains("\n"))
             {
-                var parts = source.Split('、');
-                for (int i = 0; i < parts.Length; i++)
+                string listBody = source, listTail = "";
+                const string clipped = "…（确认时查看完整清单）";
+                bool clippedSource = listBody.EndsWith(clipped, StringComparison.Ordinal);
+                if (clippedSource)
                 {
-                    string part = MatchDisplay(parts[i], lookup, false);
-                    if (DynamicTextTranslator.HasHan(part)) return source;
-                    parts[i] = part;
+                    string clippedKo = lookup("panel", clipped);
+                    if (clippedKo == clipped || DynamicTextTranslator.HasHan(clippedKo)) return source;
+                    listBody = listBody.Substring(0, listBody.Length - clipped.Length);
+                    if (listBody.EndsWith("、", StringComparison.Ordinal)) listBody = listBody.Substring(0, listBody.Length - 1);
+                    listTail = "、" + clippedKo;
                 }
-                return string.Join(", ", parts);
+                if (clippedSource)
+                {
+                    var clippedParts = new List<string>(listBody.Split('、'));
+                    while (clippedParts.Count > 1 && !Regex.IsMatch(clippedParts[clippedParts.Count - 1], @"\A.+ ×[0-9]+\z"))
+                        clippedParts.RemoveAt(clippedParts.Count - 1);
+                    listBody = string.Join("、", clippedParts);
+                }
+                if (Regex.IsMatch(listBody, @"\A[^、\n]+ ×[0-9]+(?:、[^、\n]+ ×[0-9]+)+\z"))
+                {
+                    var parts = listBody.Split('、');
+                    for (int i = 0; i < parts.Length; i++)
+                    {
+                        string part = MatchDisplay(parts[i], lookup, false);
+                        if (DynamicTextTranslator.HasHan(part)) return source;
+                        parts[i] = part;
+                    }
+                    return string.Join(", ", parts) + listTail;
+                }
             }
             if (source.StartsWith("获得：", StringComparison.Ordinal) && source.EndsWith("。", StringComparison.Ordinal))
             {
@@ -567,7 +587,233 @@ namespace XianJie.Korean
                 string value = Apply(candidates, source, lookup, nested);
                 if (value != source) return value;
             }
-            return key == '@' ? source : Apply(Rules['@'], source, lookup, nested);
+            string generic = key == '@' ? source : Apply(Rules['@'], source, lookup, nested);
+            if (generic != source) return generic;
+            return Fallback(source, lookup);
+        }
+
+        private static bool Clean(string value) => !DynamicTextTranslator.HasHan(value);
+
+        // Resolve a display slot that is itself assembled from reviewed config values:
+        // location paths, item lists, or a single name followed by counts.
+        private static string ResolveComposite(string value, Func<string,string,string> lookup)
+        {
+            if (string.IsNullOrEmpty(value) || !DynamicTextTranslator.HasHan(value)) return value;
+            string direct = lookup("panel", value);
+            if (direct != value && Clean(direct)) return direct;
+            if (value.Contains(" → "))
+            {
+                string[] parts = value.Split(new[] { " → " }, StringSplitOptions.None);
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    string part = parts[i];
+                    string translated = lookup("panel", part);
+                    if (translated == part) translated = MatchDisplay(part, lookup, false);
+                    if (translated == part || !Clean(translated)) return null;
+                    parts[i] = translated;
+                }
+                return string.Join(" → ", parts);
+            }
+            if (value.Contains("、"))
+            {
+                string[] parts = value.Split('、');
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    string part = parts[i];
+                    string translated = lookup("panel", part);
+                    if (translated == part)
+                    {
+                        Match count = Regex.Match(part, @"\A(.+?) ×([0-9]+)\z");
+                        if (count.Success)
+                        {
+                            string name = lookup("panel", count.Groups[1].Value);
+                            if (name != count.Groups[1].Value && Clean(name))
+                                translated = name + " ×" + count.Groups[2].Value;
+                        }
+                    }
+                    if (translated == part) translated = MatchDisplay(part, lookup, false);
+                    if (translated == part || !Clean(translated)) return null;
+                    parts[i] = translated;
+                }
+                return string.Join(", ", parts);
+            }
+            Match suffix = Regex.Match(value, @"\A(.+?) ([0-9]+(?: / [0-9]+)?)\z");
+            if (suffix.Success)
+            {
+                string name = lookup("panel", suffix.Groups[1].Value);
+                if (name != suffix.Groups[1].Value && Clean(name))
+                    return name + " " + suffix.Groups[2].Value;
+            }
+            return null;
+        }
+
+        private static string LookupFragment(string text, Func<string,string,string> lookup)
+        {
+            string direct = lookup("panel", text);
+            if (direct != text && Clean(direct)) return direct;
+            string leadKey = "\n" + text;
+            string lead = lookup("panel", leadKey);
+            if (lead != leadKey && lead.StartsWith("\n", StringComparison.Ordinal))
+            {
+                lead = lead.Substring(1);
+                if (Clean(lead)) return lead;
+            }
+            return text;
+        }
+
+        private static string ResolveName(string name, Func<string,string,string> lookup)
+        {
+            if (!DynamicTextTranslator.HasHan(name)) return name;
+            string direct = LookupFragment(name, lookup);
+            if (direct != name) return direct;
+            if (name.Contains(" "))
+            {
+                string[] words = name.Split(' ');
+                for (int i = 0; i < words.Length; i++)
+                {
+                    string word = LookupFragment(words[i], lookup);
+                    if (word == words[i] || !Clean(word)) return name;
+                    words[i] = word;
+                }
+                return string.Join(" ", words);
+            }
+            string rendered = MatchDisplay(name, lookup, false);
+            return rendered != name && Clean(rendered) ? rendered : name;
+        }
+
+        // Compose only from existing reviewed fragments (lookup, Terms, catalog literals).
+        // Never invent a translation for an absent fragment; unresolved rows keep their source.
+        private static string Fallback(string source, Func<string,string,string> lookup)
+        {
+            if (string.IsNullOrEmpty(source) || source.Contains("\n") || !DynamicTextTranslator.HasHan(source)) return source;
+            if (Grades.TryGetValue(source, out var grade)) return grade;
+            int colon = source.IndexOf('：');
+            if (colon > 0 && colon <= 12 && colon + 1 < source.Length)
+            {
+                string label = source.Substring(0, colon + 1), body = source.Substring(colon + 1);
+                string labelKo = lookup("panel", label);
+                if (labelKo == label || !Clean(labelKo))
+                {
+                    string bare = source.Substring(0, colon);
+                    string bareKo = DynamicTextTranslator.Token("panel", bare, lookup);
+                    labelKo = bareKo != bare && Clean(bareKo) ? bareKo + "：" : null;
+                }
+                if (labelKo != null && !DynamicTextTranslator.HasHan(body)) return labelKo + body;
+                if (labelKo != null)
+                {
+                    string bodyKo = lookup("panel", body);
+                    if (bodyKo == body || !Clean(bodyKo)) bodyKo = ResolveComposite(body, lookup);
+                    if (bodyKo == null || bodyKo == body || !Clean(bodyKo))
+                    {
+                        string rendered = MatchDisplay(body, lookup, true);
+                        if (rendered != body && Clean(rendered)) bodyKo = rendered;
+                    }
+                    if (bodyKo == null || bodyKo == body || !Clean(bodyKo))
+                    {
+                        string token = DynamicTextTranslator.Token("panel", body, lookup);
+                        if (token != body && Clean(token)) bodyKo = token;
+                    }
+                    if (bodyKo != null && bodyKo != body && Clean(bodyKo)) return labelKo + bodyKo;
+                }
+            }
+            if (source.StartsWith("前往目标·", StringComparison.Ordinal))
+            {
+                const string marker = "前往目标·";
+                string literal = lookup("panel", marker);
+                string title = ResolveName(source.Substring(marker.Length), lookup);
+                if (literal != marker && Clean(literal) && title != source.Substring(marker.Length) && Clean(title))
+                    return literal + title;
+            }
+            if (source.StartsWith("✓ ", StringComparison.Ordinal))
+            {
+                string name = ResolveName(source.Substring(2), lookup);
+                if (name != source.Substring(2) && Clean(name)) return "✓ " + name;
+            }
+            if (source.EndsWith("（已离世）", StringComparison.Ordinal))
+            {
+                const string mark = "（已离世）";
+                string suffix = lookup("panel", mark);
+                string rawName = source.Substring(0, source.Length - mark.Length);
+                string name = ResolveName(rawName, lookup);
+                if (suffix != mark && Clean(suffix) && Clean(name) && (name != rawName || !DynamicTextTranslator.HasHan(rawName)))
+                    return name + suffix;
+            }
+            Match owed = Regex.Match(source, @"\A尚缺本宗声望 ([0-9]+) 点。\z");
+            if (owed.Success)
+            {
+                string prefix = lookup("panel", "尚缺本宗声望 "), point = lookup("panel", "点。");
+                if (prefix != "尚缺本宗声望 " && Clean(prefix) && point != "点。" && Clean(point))
+                    return prefix + owed.Groups[1].Value + point;
+            }
+            const string launch = "选定目标后发兵，耗二十缕灵蕴";
+            if (source.StartsWith(launch, StringComparison.Ordinal))
+            {
+                string prefix = lookup("panel", launch), rest = source.Substring(launch.Length);
+                string suffix = LookupFragment(rest, lookup);
+                if (prefix != launch && Clean(prefix) && suffix != rest && Clean(suffix)) return prefix + suffix;
+            }
+            var attack = Regex.Match(source, @"\A(.+?)进攻(.+?)，(.+?)(奉表臣服，每季纳贡。|收复山门，自立门户。)\z");
+            if (attack.Success)
+            {
+                string a = ResolveName(attack.Groups[1].Value, lookup), b = ResolveName(attack.Groups[2].Value, lookup);
+                string c = ResolveName(attack.Groups[3].Value, lookup), phrase = lookup("panel", attack.Groups[4].Value);
+                string key = attack.Groups[4].Value;
+                if (a != attack.Groups[1].Value && b != attack.Groups[2].Value && Clean(a) && Clean(b) &&
+                    Clean(c) && c != attack.Groups[3].Value && phrase != key && Clean(phrase))
+                    return a + "에서 " + b + "을 공격해 " + c + phrase;
+            }
+            if (source.StartsWith("先修至", StringComparison.Ordinal) && source.EndsWith("。", StringComparison.Ordinal))
+            {
+                string inner = source.Substring(3, source.Length - 4);
+                string stage = DynamicTextTranslator.Token("panel", inner, lookup);
+                if (stage != inner && Clean(stage)) return "먼저 " + stage + "까지 수련하세요.";
+            }
+            if (source.Contains("。"))
+            {
+                var sentences = Regex.Matches(source, @"[^。]*。|[^。]+$");
+                if (sentences.Count > 1)
+                {
+                    string joined = "";
+                    bool ok = true;
+                    foreach (Match match in sentences)
+                    {
+                        string segment = match.Value;
+                        if (segment.Length == 0) continue;
+                        string translated = LookupFragment(segment, lookup);
+                        if (translated == segment)
+                        {
+                            string rendered = MatchDisplay(segment, lookup, false);
+                            if (rendered != segment && Clean(rendered)) translated = rendered;
+                        }
+                        if (translated == segment)
+                        {
+                            string token = DynamicTextTranslator.Token("panel", segment, lookup);
+                            if (token != segment && Clean(token.TrimEnd())) translated = token.TrimEnd();
+                        }
+                        if (translated == segment || !Clean(translated)) { ok = false; break; }
+                        joined += (joined.Length == 0 ? "" : " ") + translated;
+                    }
+                    if (ok && joined.Length > 0) return joined;
+                }
+            }
+            if (source.Contains(" → "))
+            {
+                string path = ResolveComposite(source, lookup);
+                if (path != null && Clean(path)) return path;
+            }
+            if (source.Contains(" · "))
+            {
+                string[] parts = source.Split(new[] { " · " }, StringSplitOptions.None);
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    string part = parts[i];
+                    string translated = ResolveName(part, lookup);
+                    if (translated == part || !Clean(translated)) return source;
+                    parts[i] = translated;
+                }
+                return string.Join(" · ", parts);
+            }
+            return source;
         }
 
         private static string Apply(List<Rule> candidates, string source, Func<string,string,string> lookup, bool nested)
@@ -580,7 +826,19 @@ namespace XianJie.Korean
                 for (int i = 0; i < args.Length; i++)
                 {
                     string s = match.Groups[i + 1].Value;
-                    string value = rule.Slots[i] == '@' && DynamicTextTranslator.HasHan(s) ? lookup("panel", s) : s;
+                    string value = s;
+                    if (rule.Slots[i] == '@' && DynamicTextTranslator.HasHan(s))
+                    {
+                        string found = lookup("panel", s);
+                        if (found != s) value = found;
+                        else value = ResolveComposite(s, lookup) ?? s;
+                    }
+                    else if (rule.Slots[i] == '~' && DynamicTextTranslator.HasHan(s) &&
+                             source.StartsWith("掌门：", StringComparison.Ordinal))
+                    {
+                        string found = lookup("panel", s);
+                        if (found != s) value = found;
+                    }
                     if (i == 0 && s == "暂缺" && source.StartsWith("掌门：", StringComparison.Ordinal)) value = "공석";
                     if (rule.Slots[i] == '@' && Grades.TryGetValue(s, out string grade)) value = grade;
                     if (nested && i == 2 && source.StartsWith("创制《", StringComparison.Ordinal))

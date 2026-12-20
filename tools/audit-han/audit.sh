@@ -26,4 +26,6 @@ r=$W/$v/pkg/plugins
 dotnet "$runner" "$D" "$r/XianJie.Korean.dll" "$r/XianJie.Korean" "$T/base.json" "$W/inputs.jsonl" >"$W/out"
 dotnet "$runner" "$D" "$r/XianJie.Korean.dll" "$r/XianJie.Korean" "$T/base.json" "$W/indirect-input.jsonl" >"$W/indirect-result"
 dotnet "$runner" "$D" "$r/XianJie.Korean.dll" "$r/XianJie.Korean" "$T/base.json" "$W/contract-input.jsonl" >"$W/contract-result"
-python3 "$A/score.py" "$v" "$W/out" "$W/$v"
+XJ_WORK="$W" XJ_DATA="$D" python3 "$A/assemble.py" gen "$D" "$T"
+dotnet "$runner" "$D" "$r/XianJie.Korean.dll" "$r/XianJie.Korean" "$T/base.json" "$W/assemble-input.jsonl" >"$W/assemble-result"
+XJ_DATA="$D" XJ_BASE_MAP="$T/base.json" python3 "$A/score.py" "$v" "$W/out" "$W/$v"

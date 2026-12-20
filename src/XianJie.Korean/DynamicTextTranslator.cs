@@ -46,7 +46,7 @@ namespace XianJie.Korean
             @"^主线 *· *(?:([^·]+?) *· *)?第([0-9零〇一二三四五六七八九十百千两]+)章 *· *(.+)$");
         private static readonly Regex Han = new Regex(@"[\u3400-\u9fff]");
         private static readonly Regex Unit = new Regex(@"(?<=[0-9亿万억만])[亿万年月层阶日]");
-        private static string Token(string context, string s, Func<string,string,string> lookup)
+        internal static string Token(string context, string s, Func<string,string,string> lookup)
         {
             if (string.IsNullOrEmpty(s) || !Han.IsMatch(s)) return s;
             string ko = lookup(context, s);
@@ -57,8 +57,14 @@ namespace XianJie.Korean
             if (s.StartsWith("先修至", StringComparison.Ordinal))
             {
                 int end = s.IndexOf('。');
-                if (end > 3) return "먼저 " + Token(context, s.Substring(3, end - 3), lookup) +
-                    "까지 수련하세요. " + lookup(context, s.Substring(end + 1));
+                if (end > 3)
+                {
+                    string rest = s.Substring(end + 1);
+                    string tail = lookup(context, rest);
+                    if (tail == rest) tail = DisplayPatterns.Render(rest, lookup);
+                    if (tail != rest && !HasHan(tail))
+                        return "먼저 " + Token(context, s.Substring(3, end - 3), lookup) + "까지 수련하세요. " + tail;
+                }
             }
             if (Regex.IsMatch(s, @"^交付万灵石 \d+$")) return "만영석 전달 " + s.Substring(6);
             if (s.EndsWith("上限", StringComparison.Ordinal) && s.Length > 2)
@@ -80,7 +86,7 @@ namespace XianJie.Korean
             string result = Compose(context, source, lookup);
             if (!HasHan(result)) return result;
             // Commit complete translated rows, not speculative substitutions inside a row.
-            if (source.Contains("\n") && (context == "story.choice" || context == "panel") &&
+            if (source.Contains("\n") && (context == "story.choice" || context == "panel" || context == "task") &&
                 !Regex.IsMatch(source, @"\A[\u3400-\u9fff](?:\n[\u3400-\u9fff])+\z"))
                 return DisplayPatterns.Lines(source, lookup);
             return source;
@@ -94,6 +100,7 @@ namespace XianJie.Korean
             {
                 // UIPopTip.CreateTipObject has already assembled the final message.
                 if (source == "获得一条新的传闻") return lookup("panel", source);
+                if (source.StartsWith("下一步：", StringComparison.Ordinal)) return DisplayPatterns.Render(source, lookup);
                 if (source.StartsWith("初始化怪物背包出现问题，检查怪物ID:", StringComparison.Ordinal) ||
                     source.StartsWith("没有仓库数据:", StringComparison.Ordinal) ||
                     source.StartsWith("你在", StringComparison.Ordinal) || source.StartsWith("兑换了", StringComparison.Ordinal) ||
@@ -136,7 +143,7 @@ namespace XianJie.Korean
             if (context == "panel")
             {
                 // Press.Draw: date and section are joined after the publisher creates the book.
-                Match header = Regex.Match(source, @"\A([0-9]+)年([0-9]+)月刊    ·    (两界纪事|破境录|仙门风云|高人行踪|坊市货讯|故人录)\z");
+                Match header = Regex.Match(source, @"\A([0-9]+)年([0-9]+)月刊    ·    (两界纪事|破境录|仙门风云|高人行踪|坊市货讯|故人录|万仙榜)\z");
                 if (header.Success)
                     return header.Groups[1].Value + "년 " + header.Groups[2].Value + "월호    ·    " +
                         lookup("journal.label", header.Groups[3].Value);

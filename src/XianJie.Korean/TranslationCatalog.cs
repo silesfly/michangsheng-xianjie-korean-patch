@@ -85,6 +85,16 @@ namespace XianJie.Korean
         {
             if (string.IsNullOrEmpty(source)) return source;
             var hash = Hash(source);
+            // Saved journal actors may be player names: only confirmed NPC/site name
+            // entries (or the read-only base name table) may translate. A player name
+            // that collides with a world place stays opaque.
+            if (context == "journal.actor")
+            {
+                foreach (string prefix in new[] { "ImmortalNpcs.name:", "ImmortalLocalMaps.name:" })
+                    if (exact.TryGetValue(prefix + hash, out var actor))
+                        return TemplateFormatter.Expand(source, actor, Translate);
+                return baseLookup(source) ?? source;
+            }
             if (!exact.TryGetValue(context + ":" + hash, out var ko))
                 unique.TryGetValue(hash, out ko);
             if (ko == null) return baseLookup(source) ?? source;

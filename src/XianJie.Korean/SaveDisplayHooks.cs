@@ -124,17 +124,23 @@ namespace XianJie.Korean
                     int start = entry.LastIndexOf('（');
                     shown = entry.Substring(0, entry.Length - death.Length) + " 별세.";
                     if (start > 0)
-                        shown = entry.Substring(0, start + 1) +
-                            lookup("panel", entry.Substring(start + 1, entry.Length - start - 2 - death.Length)) + "） 별세.";
+                    {
+                        string actor = entry.Substring(0, start);
+                        string actorKo = ActorName(actor, lookup);
+                        string stageKo = lookup("panel", entry.Substring(start + 1, entry.Length - start - 2 - death.Length));
+                        if (!DynamicTextTranslator.HasHan(stageKo)) shown = actorKo + "（" + stageKo + "） 별세.";
+                    }
                 }
                 else if (date.Success)
                 {
                     // Journal.Observe: player names are opaque, even if identical to a place.
                     var actor = System.Text.RegularExpressions.Regex.Match(entry,
                         @"\A(.+?)(破境，晋入|离开|拜入|改任|卸任)(.+)。\z");
-                    if (actor.Success)
+                    if (actor.Success && !entry.Contains(" · "))
                     {
                         string name = actor.Groups[1].Value, role = actor.Groups[3].Value;
+                        string actorKo = lookup("journal.actor", name);
+                        if (actorKo != name && !DynamicTextTranslator.HasHan(actorKo)) name = actorKo;
                         switch (actor.Groups[2].Value)
                         {
                             case "破境，晋入": shown = name + " 돌파, " + lookup("panel", role) + " 경지에 오르다."; break;
@@ -156,7 +162,28 @@ namespace XianJie.Korean
                         }
                         if (DynamicTextTranslator.HasHan(shown.Substring(name.Length))) shown = entry;
                     }
-                    else if (!entry.Contains(" · ")) shown = DisplayPatterns.Render(entry, lookup);
+                    else if (entry.Contains(" · "))
+                    {
+                        int dot = entry.IndexOf(" · ", StringComparison.Ordinal);
+                        string journalActor = entry.Substring(0, dot), journalBody = entry.Substring(dot + 3);
+                        string shownBody = lookup("panel", journalBody);
+                        if ((shownBody == journalBody || DynamicTextTranslator.HasHan(shownBody)) &&
+                            journalActor.Length > 0 && journalBody.Contains(journalActor))
+                        {
+                            // Base dictionary templates keep {name}; restore the actor after lookup.
+                            string template = journalBody.Replace(journalActor, "{name}");
+                            string fromTemplate = lookup("panel", template);
+                            if (fromTemplate != template)
+                            {
+                                string rendered = fromTemplate.Replace("{name}", journalActor);
+                                if (!DynamicTextTranslator.HasHan(rendered)) shownBody = rendered;
+                            }
+                        }
+                        if (shownBody == journalBody) shownBody = DisplayPatterns.Render(journalBody, lookup);
+                        if (shownBody != journalBody && !DynamicTextTranslator.HasHan(shownBody))
+                            shown = journalActor + " · " + shownBody;
+                    }
+                    else shown = DisplayPatterns.Render(entry, lookup);
                 }
                 else if (entry == "山门战记　阵破之后" || entry == "问道录　出关的日子" || entry == "本期要闻　飞书所载")
                     shown = lookup("journal.body", entry + "\n" + indent).TrimEnd();
@@ -183,6 +210,24 @@ namespace XianJie.Korean
                 lines[i] = (date.Success ? date.Groups[1].Value + "년 " + date.Groups[2].Value + "월   " : "") + shown;
             }
             return string.Join("\n", lines);
+        }
+
+        private static string ActorName(string actor, Func<string,string,string> lookup)
+        {
+            string translated = lookup("panel", actor);
+            if (translated != actor && !DynamicTextTranslator.HasHan(translated)) return translated;
+            if (actor.Contains(" "))
+            {
+                string[] words = actor.Split(' ');
+                for (int i = 0; i < words.Length; i++)
+                {
+                    string word = lookup("panel", words[i]);
+                    if (word == words[i] || DynamicTextTranslator.HasHan(word)) return actor;
+                    words[i] = word;
+                }
+                return string.Join(" ", words);
+            }
+            return actor;
         }
 
         // Press.Draw has two String.IndexOf calls (header, next section), then normalizes

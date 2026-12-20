@@ -253,11 +253,22 @@ def score(version, output, root):
                 print(json.dumps([status, key, source, callee], ensure_ascii=False), file=todo)
     if len(seen_sites) != 525 or review['indirect'].keys() - seen_sites:
         raise ValueError('missing indirect evidence')
-    if sum(counts['total'].values()) != 25833 - 402 + 525 + 3821 + 168:
+    import assemble
+    assembly_exit = assemble.check(version, work)
+    assembly = json.loads((work / (version + '.assemble.counts.json')).read_text())
+    assembly_total = 0
+    for family, states in assembly.items():
+        for state, number in states.items():
+            counts['assemble'][state] += number
+            counts['total'][state] += number
+            assembly_total += number
+    if sum(counts['total'].values()) != 25833 - 402 + 525 + 3821 + 168 + assembly_total:
         raise ValueError('incomplete audit population')
     (work / (version + '.counts.json')).write_text(json.dumps(counts, indent=2))
-    print(version, 'indirect', dict(counts['indirect']), 'total', dict(counts['total']))
-    return int(any(counts['total'][s] for s in ('unchanged', 'mixed', 'anomaly')) or
+    print(version, 'indirect', dict(counts['indirect']), 'assemble', dict(counts['assemble']),
+          'total', dict(counts['total']))
+    return int(assembly_exit != 0 or
+               any(counts['total'][s] for s in ('unchanged', 'mixed', 'anomaly')) or
                any(counts['pattern'][s] for s in ('unchanged', 'mixed')) or
                bool((work / 'screen-diff.jsonl').stat().st_size))
 
