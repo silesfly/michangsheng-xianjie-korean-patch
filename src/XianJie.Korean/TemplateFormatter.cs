@@ -67,7 +67,8 @@ namespace XianJie.Korean
             string[] lines = source.Split('\n');
             for (int i = 0; i < lines.Length; i++)
                 lines[i] = lookup(context, lines[i]);
-            return string.Join("\n", lines);
+            string result = string.Join("\n", lines);
+            return DynamicTextTranslator.HasHan(result) ? source : result;
         }
     }
 }

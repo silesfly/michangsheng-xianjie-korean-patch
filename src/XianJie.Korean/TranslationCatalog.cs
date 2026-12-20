@@ -47,7 +47,7 @@ namespace XianJie.Korean
             }
         }
 
-        private string Hash(string value)
+        internal string Hash(string value)
         {
             lock (hashes)
             {

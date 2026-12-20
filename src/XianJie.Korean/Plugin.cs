@@ -6,7 +6,7 @@ using HarmonyLib;
 
 namespace XianJie.Korean
 {
-    [BepInPlugin(GUID, "XianJie Korean", "0.2.0")]
+    [BepInPlugin(GUID, "XianJie Korean", "0.2.1")]
     [BepInDependency("Cadenza.IWOL.EnMod")]
     [BepInDependency("a.mcs.korean.addon")]
     [BepInDependency(Compatibility.CoreId)]
@@ -19,6 +19,38 @@ namespace XianJie.Korean
         internal static ManualLogSource Log;
         internal static TranslationCatalog Catalog;
         private readonly Harmony harmony = new Harmony(GUID);
+
+        private Type[] auditTypes;
+        private readonly System.Collections.Generic.HashSet<string> reported = new System.Collections.Generic.HashSet<string>();
+        private int nextAudit;
+
+        // Audit active text components only. No overlay, no raw names, input fields or saved text in logs.
+        private void LateUpdate()
+        {
+            if (auditTypes == null || Catalog == null || UnityEngine.Time.frameCount < nextAudit) return;
+            nextAudit = UnityEngine.Time.frameCount + 15;
+            try
+            {
+                foreach (var type in auditTypes)
+                {
+                    if (type == null) continue;
+                    var property = type.GetProperty("text");
+                    foreach (UnityEngine.Component label in UnityEngine.Object.FindObjectsOfType(type))
+                    {
+                        if (!label || (label is UnityEngine.Behaviour b && !b.isActiveAndEnabled)) continue;
+                        string value = (string)property.GetValue(label);
+                        if (!DynamicTextTranslator.HasHan(value)) continue;
+                        string key = type.Name + ":" + Catalog.Hash(value);
+                        if (reported.Add(key)) Logger.LogInfo("Han residue " + key);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError("Han audit stopped: " + ex.GetType().Name);
+                auditTypes = null;
+            }
+        }
 
         private void Awake()
         {
@@ -37,6 +69,12 @@ namespace XianJie.Korean
                 TaskHooks.Install(hooks);
                 WorldUiHooks.Install(hooks);
                 AssetHooks.Install(hooks, folder);
+                if (Config.Bind("Diagnostics", "LogHan", false, "Log active Han label hashes for verification.").Value)
+                {
+                    auditTypes = new[] { AccessTools.TypeByName("UnityEngine.UI.Text"), AccessTools.TypeByName("UnityEngine.TextMesh"),
+                        AccessTools.TypeByName("TMPro.TMP_Text") };
+                    Logger.LogInfo("Han audit enabled");
+                }
                 Logger.LogInfo("Verified display hooks installed. No shared dictionary merge.");
             }
             catch (Exception ex)

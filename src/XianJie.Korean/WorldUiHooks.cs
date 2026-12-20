@@ -280,12 +280,15 @@ namespace XianJie.Korean
                     string owner = m.DeclaringType.FullName;
                     bool label = m.Name == "set_text" && (owner == "UnityEngine.UI.Text" ||
                         owner == "UnityEngine.TextMesh" || owner == "TMPro.TMP_Text");
+                    bool press = original.DeclaringType.FullName == "XianTiHeTiMod.QunXianLu.Press" &&
+                        original.Name == "Talk" && m.DeclaringType.Name == "SayDialog" &&
+                        (m.Name == "set_StoryText" || m.Name == "SetCharacterName");
                     bool pop = owner == "UIPopTip" && m.Name == "Pop";
                     bool box = owner == "USelectBox" && m.Name == "Show";
-                    if (label || pop || box)
+                    if (label || pop || box || press)
                     {
                         var args = m.GetParameters();
-                        if (args.Length != (box ? 3 : pop ? 2 : 1) || args[0].ParameterType != typeof(string))
+                        if (args.Length != (box ? 3 : pop || (press && m.Name == "SetCharacterName") ? 2 : 1) || args[0].ParameterType != typeof(string))
                             throw new InvalidOperationException("Display argument drift");
                         var locals = new LocalBuilder[args.Length];
                         var added = new List<CodeInstruction>();
@@ -296,7 +299,7 @@ namespace XianJie.Korean
                         }
                         // User-derived sentences are eligible only as whole messages; do not
                         // look up a character, sect or item name embedded inside them.
-                        bool structured = label || original.Name.StartsWith("<Arts>", StringComparison.Ordinal);
+                        bool structured = label || press || original.Name.StartsWith("<Arts>", StringComparison.Ordinal);
                         added.Add(CodeInstruction.Call(typeof(WorldUiHooks), structured ? nameof(Caption) : nameof(Message)));
                         for (int i = 1; i < args.Length; ++i) added.Add(new CodeInstruction(OpCodes.Ldloc, locals[i]));
                         added[0].labels.AddRange(code.labels);

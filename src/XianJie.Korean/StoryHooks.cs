@@ -28,6 +28,7 @@ namespace XianJie.Korean
                         prefix: nameof(Sequence));
             hooks.Patch(controller, "Void ShowLine(List`1,Int32,List`1,Int32,Int32,UnityAction)", self,
                         transpiler: nameof(Speaker));
+            hooks.Patch(hooks.World("QunXianLu.Press"), "Void Option(String,Action)", self, prefix: nameof(PressOption));
             hooks.Patch(controller, "Void Add(Choice)", self, prefix: nameof(Choice));
             hooks.Patch(hooks.World("ImmortalAddress"), "String Speech(String,ImmortalNpc,Avatar)", self,
                         transpiler: nameof(Speech));
@@ -35,6 +36,8 @@ namespace XianJie.Korean
             hooks.Patch(hooks.World("StoryPackRuntime"), "Boolean ApplyOperation(Flowchart,StoryPatchOperation)",
                         self, prefix: nameof(Operation));
         }
+
+        private static void PressOption(ref string __0) => __0 = Plugin.Show("story.choice", __0);
 
         private static void BeforePages(ref string __0, ref string __1)
         {
@@ -54,8 +57,7 @@ namespace XianJie.Korean
             object copy = Clone.Invoke(original, null);
             string source = (string)field.GetValue(original);
             field.SetValue(copy, field == lineText ? TemplateFormatter.Lines(context, source) :
-                field == choiceText && (source.StartsWith("功法·", StringComparison.Ordinal) ||
-                    source.StartsWith("神通·", StringComparison.Ordinal)) ? DynamicTextTranslator.Show(context, source) :
+                field == choiceText ? DynamicTextTranslator.Show(context, source) :
                 Plugin.Show(context, source));
             return copy;
         }

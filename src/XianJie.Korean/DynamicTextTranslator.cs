@@ -9,6 +9,8 @@ namespace XianJie.Korean
     {
         private static readonly Dictionary<string, string> Terms = new Dictionary<string, string>
         {
+            ["攻城魔兽"]="공성 마수", ["通报巡守并护送路人"]="순찰대에 알리고 행인 호송",
+            ["以境界威压镇退"]="경지의 위압으로 격퇴",
             ["主线"]="주선", ["支线"]="지선", ["仙界委托"]="선계 의뢰", ["仙路长明"]="선로장명",
             ["听岚客栈大堂重新择宗"]="청람객잔 대청에서 종문 다시 선택", ["确认备战，守住东门。"]="전투 준비를 마치고 동문을 지키세요.",
             ["回城向沈青禾复命。"]="성으로 돌아가 심청화에게 보고하세요.", ["返回山门核验入门记录。"]="산문으로 돌아가 입문 기록을 확인하세요.",
@@ -69,11 +71,50 @@ namespace XianJie.Korean
             return Unit.Replace(s, m => "억만년월층단일"["亿万年月层阶日".IndexOf(m.Value[0])].ToString());
         }
 
+        internal static bool HasHan(string value) => !string.IsNullOrEmpty(value) && Han.IsMatch(value);
+
         internal static string Format(string context, string source, Func<string,string,string> lookup)
         {
+            if (!HasHan(source)) return source;
+            string result = Compose(context, source, lookup);
+            return HasHan(result) ? source : result;
+        }
+
+        private static string Compose(string context, string source, Func<string,string,string> lookup)
+        {
+            // ImmortalNativeWorld builds one vertical TextMesh, not a list of independent labels.
+            if (context == "panel" && Regex.IsMatch(source, @"\A[\u3400-\u9fff](?:\n[\u3400-\u9fff])+\z"))
+            {
+                string name = source.Replace("\n", "");
+                string translated = lookup("ImmortalWorld.name", name);
+                return translated == name ? source : string.Join("\n", translated.ToCharArray());
+            }
+            if (context == "panel" && source.StartsWith("道友的名帖", StringComparison.Ordinal))
+            {
+                Match issue = Regex.Match(source, @"\A(道友的名帖还在册上。下回送报是)([0-9]+)年([0-9]+)月(，便是闭关百年，也少不了一卷。)\z");
+                if (issue.Success)
+                    return lookup(context, issue.Groups[1].Value) + issue.Groups[2].Value + "년 " +
+                        issue.Groups[3].Value + "월" + lookup(context, issue.Groups[4].Value);
+            }
+            if (context == "story.choice")
+            {
+                string T(string key) => Token(context, key, lookup);
+                Match battle = Regex.Match(source, @"\A迎战([^（）]+)（([^（）]+)） · 胜得千灵石([0-9]+)\z");
+                if (battle.Success)
+                    return T(battle.Groups[1].Value) + " 상대하기(" + T(battle.Groups[2].Value) +
+                        ") · 승리 시 천영석 " + battle.Groups[3].Value + "개";
+                Match job = Regex.Match(source, @"\A([^·\r\n]+) · (?:([0-9]+)日 · )?(?:万灵石([0-9]+) → )?千灵石([0-9]+)\z");
+                if (job.Success)
+                    return T(job.Groups[1].Value) + " · " +
+                        (job.Groups[2].Success ? job.Groups[2].Value + "일 · " : "") +
+                        (job.Groups[3].Success ? "만영석 " + job.Groups[3].Value + "개 → " : "") +
+                        "천영석 " + job.Groups[4].Value + "개";
+            }
             if (string.IsNullOrEmpty(source) || !Han.IsMatch(source)) return source;
             string full = lookup(context, source);
             if (full != source) return full;
+            if (context == "story.choice" && !source.StartsWith("功法·", StringComparison.Ordinal)
+                && !source.StartsWith("神通·", StringComparison.Ordinal)) return source;
             var lines = source.Split('\n');
             for (int i = 0; i < lines.Length; ++i)
             {
@@ -115,7 +156,7 @@ namespace XianJie.Korean
         internal static string Show(string context, string source)
         {
             if (string.IsNullOrEmpty(source) || !Han.IsMatch(source)) return source;
-            try { return Format(context, TemplateFormatter.Lines(context, source), Plugin.Show); }
+            try { return Format(context, source, Plugin.Show); }
             catch (Exception) { return source; }
         }
 
@@ -146,7 +187,8 @@ namespace XianJie.Korean
             result = Regex.Replace(result, @"消耗(\d+)点([金木水火土])灵气。", m => T(m.Groups[2].Value) + " 영기 " + m.Groups[1].Value + " 소모.");
             result = result.Replace("每回合限用一次。", " 매 턴 1회만 사용 가능.")
                 .Replace("同类功法加成取最高值。", "같은 종류의 공법은 가장 높은 보너스만 적용.").Replace("；", "; ").Replace("。", ". ");
-            return Unit.Replace(result, m => "억만년월층단일"["亿万年月层阶日".IndexOf(m.Value[0])].ToString());
+            result = Unit.Replace(result, m => "억만년월층단일"["亿万年月层阶日".IndexOf(m.Value[0])].ToString());
+            return HasHan(result) ? source : result;
         }
     }
 }

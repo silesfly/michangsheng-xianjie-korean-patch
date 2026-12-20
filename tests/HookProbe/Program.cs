@@ -128,6 +128,9 @@ void Inspect()
     Sites("RealmStoryController", "TryStartStory", "Say.SetStandardText", 1);
     Sites("RealmStoryController", "TryShowBreakthroughPopup", "TuPoUIMag.ShowTuPo", 1);
     Sites("AvatarSelectionRealmNameUpdater", "RefreshIfNeeded", "PostHuaShenRealmApi.GetStageDisplayName", 1);
+    Sites("Press", "Talk", "SayDialog.set_StoryText", 1);
+    Sites("Press", "Talk", "SayDialog.SetCharacterName", 1);
+    Sites("Press", "Talk", "Press.Option", 4);
     Sites("Press", "Draw", "String.IndexOf", 2);
     Sites("Press", "Draw", "String.Replace", 2);
     Sites("Journal", "Feature", "String.Replace", 1);
@@ -269,6 +272,7 @@ void Inspect()
         "SSVItem|Void set_ShowText(String)",
         "CreatedArtPanel|Text Label(Transform,String,String,Vector2,Vector2,Int32)",
         "ItemAdvancementPanel|Text Label(Transform,String,String,Vector2,Vector2,Int32)",
+        "Press|Void Option(String,Action)",
         "Press|Void Label(String,Single,Single,Single,Single,Int32,Color,Action,Boolean)",
         "ChaosDaoZuLegacyChoiceController|Void Show()", "CultivationConcealmentController|Void Refresh()",
         "HighRealmBeastDungeonController|Void Refresh()"
@@ -380,6 +384,18 @@ void Inspect()
         foreach (var method in module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
             foreach (var i in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr))
                 loads.Add($"{module.Mvid}|{method.FullName}|IL_{i.Offset:x4}", i);
+    // A raw ldstr may be a key, diagnostic or format fragment. Keep this inventory
+    // separate from the reviewed display gate; do not count raw overlap as UI coverage.
+    var inventory = new Dictionary<string,HashSet<string>>();
+    foreach (var module in new[] { core.MainModule, world.MainModule, game.MainModule })
+    {
+        var values = module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody)
+            .SelectMany(m => m.Body.Instructions).Where(i => i.OpCode == OpCodes.Ldstr)
+            .Select(i => (string)i.Operand).Where(s => s.Any(c => c >= '\u3400' && c <= '\u9fff')).ToHashSet();
+        inventory.Add(module.Name, values);
+        Console.WriteLine($"Raw Han ldstr: {module.Name} {values.Count} unique.");
+    }
+    Console.WriteLine($"Raw Han ldstr: {inventory.Values.SelectMany(s => s).Distinct().Count()} unique union.");
     using var approvedRows = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(project,
         "localization/workbatches/09_v020_missing_ui.json")));
     var gather = loads.Values.Single(i => (string)i.Operand == "采集");
@@ -666,6 +682,66 @@ void Catalog()
         if (Chinese(value) || !value.Any(c => c >= '가' && c <= '힣'))
             throw new InvalidDataException(label + " unresolved: " + value);
     }
+    string Panel(string value) => (string)Pure("DynamicTextTranslator", "Format", "panel", value, resolve);
+    string Choice(string value) => (string)Pure("DynamicTextTranslator", "Format", "story.choice", value, resolve);
+    string Vertical(string value) => string.Join("\n", value.ToCharArray());
+    var missing = new SortedSet<string>();
+    void Audit(string source, string target, string expected = null)
+    {
+        if (string.IsNullOrWhiteSpace(target) || Chinese(target) || (expected != null && target != expected))
+            missing.Add(source + " => " + target);
+    }
+    foreach (var entry in required)
+    {
+        string renderedEntry = Lookup(entry.Key.Item1, entry.Value);
+        // ImmortalAddress.Speech substitutes the protected title after catalog lookup.
+        if (entry.Value.Contains("{玩家称呼}"))
+        {
+            if (!renderedEntry.Contains("{玩家称呼}")) throw new InvalidDataException("Lost title");
+            renderedEntry = renderedEntry.Replace("{玩家称呼}", "도우");
+        }
+        Audit(entry.Value, renderedEntry);
+    }
+    using var worldData = JsonDocument.Parse(File.ReadAllText(Path.Combine(data, "raw_mod/config/XianTi.ImmortalWorld.json")));
+    int nodeCount = 0;
+    foreach (var node in worldData.RootElement.GetProperty("nodes").EnumerateArray())
+    {
+        string name = node.GetProperty("name").GetString();
+        Audit(name, Panel(Vertical(name)), Vertical(Lookup("ImmortalWorld.name", name)));
+        nodeCount++;
+    }
+    string renewal = "道友的名帖还在册上。下回送报是217年11月，便是闭关百年，也少不了一卷。";
+    Audit(renewal, Panel(renewal));
+    if (!Panel(renewal).Contains("217년 11월")) throw new InvalidDataException("Press renewal date");
+    if (nodeCount != 89) throw new InvalidDataException("Node inventory drift");
+    foreach (var (name, expected) in new[] { ("玉骨寒潭","옥골한담"), ("玄荒天城","현황천성"),
+        ("万兽林","만수림"), ("洗髓潭","세수담") })
+        Audit(name, Panel(Vertical(name)), Vertical(expected));
+    foreach (var (zh, ko) in new[] {
+        ("迎战攻城魔兽（炼虚初期） · 胜得千灵石60", "공성 마수 상대하기(연허 초기) · 승리 시 천영석 60개"),
+        ("迎战攻城魇兽（炼虚初期） · 胜得千灵石60", "공성 염수 상대하기(연허 초기) · 승리 시 천영석 60개"),
+        ("通报巡守并护送路人 · 1日 · 千灵石12", "순찰대에 알리고 행인 호송 · 1일 · 천영석 12개"),
+        ("协助修补护城禁制 · 1日 · 万灵石2 → 千灵石30", "호성 금제 보수 돕기 · 1일 · 만영석 2개 → 천영석 30개"),
+        ("避让离开（无损失）", "회피 후 이탈(손실 없음)"),
+        ("来一份新报（30灵石）", "새 호 한 부 구매(30 영석)"),
+        ("长订，五年一期（共500灵石）", "정기 구독, 오 년마다 한 호(총 500 영석)"),
+        ("翻阅旧报", "지난 호 열람"), ("告辞", "작별하기") })
+        Audit(zh, Choice(zh), ko);
+    using var localData = JsonDocument.Parse(File.ReadAllText(Path.Combine(data, "raw_mod/config/XianTi.ImmortalLocalMaps.json")));
+    foreach (var encounter in localData.RootElement.GetProperty("encounters").EnumerateArray())
+    {
+        string enemy = encounter.GetProperty("enemy").GetString();
+        string job = encounter.GetProperty("aid").GetString() + " · 7日 · 万灵石2 → 千灵石103";
+        Audit(job, Choice(job));
+        string extra = enemy == "" ? encounter.GetProperty("help").GetString() + " · 2日 · 千灵石15" :
+            "迎战" + enemy + "（炼虚初期） · 胜得千灵石61";
+        Audit(extra, Choice(extra));
+    }
+    foreach (string unknown in new[] { "玉\n骨\n未\n译", "境界：未译新词", "万灵石 · 未译", "1日 · 未译" })
+        if (Panel(unknown) != unknown) throw new InvalidDataException("Partial replacement " + unknown);
+    File.WriteAllLines(Path.Combine(scratch, "missing.txt"), missing);
+    Console.WriteLine($"Display corpus: {required.Count} catalog entries, {nodeCount} vertical names; missing={missing.Count}");
+    if (missing.Count != 0) throw new InvalidDataException(string.Join("\n", missing.Take(8)));
     Output("NPC", Format("温行舟"));
     var copy = card.ToArray();
     var rows = (string[])Pure("WorldUiHooks", "Rows", card, resolve);
