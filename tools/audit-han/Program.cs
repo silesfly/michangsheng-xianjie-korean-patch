@@ -51,7 +51,7 @@ if(args[1]=="il"){
  foreach(var i in f.Body.Instructions){
  if(!game && i.Operand is MethodReference mr) calls.Add(mr.FullName);
  if(i.OpCode.Code!=Code.Ldstr || i.Operand is not string s || !Regex.IsMatch(s,@"[㐀-鿿豈-﫿]"))continue;
- if(game && label!="game-other") consumers.Add(f.FullName+"@"+i.Offset,Consumer(i));
+ if(label!="game-other") consumers.Add((game?"":label+":")+f.FullName+"@"+i.Offset,Consumer(i));
  var next=i.Next?.Operand as MethodReference;
  Console.WriteLine(JsonSerializer.Serialize(new[]{label,f.FullName+"@"+i.Offset,s,next?.Name??""}));
  }
@@ -72,13 +72,16 @@ var fmt=T("DynamicTextTranslator").GetMethod("Format",flags);
 var display=a.GetType("XianJie.Korean.DisplayPatterns");
 var finished=display?.GetMethod("Render",flags);
 var itemError=display?.GetMethod("ItemError",flags);
+var info=T("TemplateFormatter").GetMethod("Information",flags);
 var msg=T("WorldUiHooks").GetMethod("TranslateMessage",flags);
 foreach(var line in File.ReadLines(args[4])){
  var q=JsonSerializer.Deserialize<string[]>(line);var c=q[0];var s=q[1];
  try{
  string ko=c=="item-error"?(itemError==null?s:(string)itemError.Invoke(null,new object[]{s,lookup})):
  c=="finished"?(finished==null?s:(string)finished.Invoke(null,new object[]{s,lookup})):
+ c=="action-info"?(info==null?s:(string)info.Invoke(null,new object[]{null,"story.info",s,lookup})):
  c=="msg"?(msg==null?s:(string)msg.Invoke(null,new object[]{s,lookup})):
+ c=="synthetic-panel"?(string)fmt.Invoke(null,new object[]{"panel",s,lookup}):
  c is "panel" or "story.choice" or "journal.rank" or "journal.reward" or "npc.card"?(string)fmt.Invoke(null,new object[]{c,s,lookup}):lookup(c,s);
  Console.WriteLine(JsonSerializer.Serialize(ko));
  }catch(Exception ex){Console.Error.WriteLine(ex.GetBaseException().Message);Console.WriteLine("null");}

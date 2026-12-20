@@ -2,10 +2,16 @@
 import hashlib
 import unittest
 
-from score import check_consumer, ADDRESSED, TITLE, reviewed_pattern, verdict
+from score import check_consumer, fingerprint, ADDRESSED, TITLE, reviewed_pattern, verdict
 
 
 class AuditChecks(unittest.TestCase):
+    def test_route_not_just_text_is_pinned(self):
+        site = ['HeTi:14021']
+        choice = [(site, 'story.choice', '初入仙域（交付）')]
+        self.assertNotEqual(fingerprint(choice), fingerprint([(site, 'panel', choice[0][2])]))
+        self.assertNotEqual(fingerprint(choice), fingerprint([(['HeTi:14031'], *choice[0][1:])]))
+
     def test_sinks_override_diagnostic_evidence(self):
         check_consumer('log', 'diagnostic', 'System.String::Concat>UnityEngine.Debug::LogError')
         for call in ('UIPopTip::Pop', 'UnityEngine.UI.Text::set_text', 'TMPro.TMP_Text::SetText',

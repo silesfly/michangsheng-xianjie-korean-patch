@@ -72,7 +72,7 @@ def reviewed_pattern(source, sites, review, origins, components):
             if state not in ('complete', 'excluded'):
                 raise ValueError('unreviewed component at ' + site)
             evidence[state] += 1
-    return [entry['reason'], sites, dict(evidence)]
+    return [entry['reason'], sites, dict(evidence), entry.get('consumer')]
 
 
 def check_consumer(site, reason, chain):
@@ -109,6 +109,12 @@ def check_consumer(site, reason, chain):
     raise ValueError('unverified consumer: ' + site + ': ' + chain)
 
 
+# Pin site, route and source together. Switching a popup to a panel
+# lookup must fail even when the latter happens to return good Korean.
+def fingerprint(entries):
+    return hashlib.sha256(json.dumps(sorted(entries), ensure_ascii=False).encode()).hexdigest()
+
+
 def score(version, output, root):
     work = output.parent
     policy = json.loads((root / 'localization/exclusions.json').read_text())
@@ -124,6 +130,9 @@ def score(version, output, root):
     components = {}
     references = collections.Counter()
     seen_patterns = set()
+    assembled = []
+    traces = collections.defaultdict(list)
+    coverage = collections.Counter()
     seen_sites = set()
     with (work / 'inventory.jsonl').open() as items, output.open() as translations, \
             (work / (version + '.jsonl')).open('w') as report, \
@@ -134,16 +143,31 @@ def score(version, output, root):
             rendered = json.loads(result)
             status = verdict(context, source, rendered)
             why = reason(kind, source, sites, evidence, game) if status == 'unchanged' else None
-            if kind == 'pattern' and status != 'anomaly':
-                why = reviewed_pattern(source, sites, review['synthetic'], origins, components)
-                if why:
+            if kind == 'assembled':
+                assembled.append((sites, context, source))
+            if kind == 'pattern':
+                if status == 'anomaly' or context != 'synthetic-panel':
+                    raise ValueError('invalid synthetic probe: ' + repr(sites))
+                proof = reviewed_pattern(source, sites, review['synthetic'], origins, components)
+                if proof:
                     seen_patterns.add(source)
-                    references.update(why[2])
+                    references.update(proof[2])
+                    if not proof[3]:
+                        raise ValueError('missing consumer for ' + repr(sites))
+                    coverage[proof[3]] += 1
+                # Neither translated nor excluded: these are not real UI strings.
+                counts['pattern']['reviewed' if proof else status] += 1
+                continue
             if why:
                 status = 'excluded'
                 print(json.dumps([why, kind, sites, source], ensure_ascii=False), file=excluded)
             if kind in ('XianTi.dll', 'XianTi.HeTi.dll'):
                 components[kind, source] = status
+                for site in sites:
+                    chain = consumers[kind + ':' + site]
+                    traces[kind].append((source, site, chain))
+                    if why and re.search(r'UIPopTip|USelectBox|TMPro\.|::(?:set_text|SetText|AddText|Say|Show|Pop)\b', chain):
+                        raise ValueError('excluded DLC display sink: ' + site)
             counts[kind][status] += 1
             counts['total'][status] += 1
             row = json.dumps([status, source, rendered, kind, context, sites, overlap], ensure_ascii=False)
@@ -153,8 +177,16 @@ def score(version, output, root):
     if len(seen_patterns) != len(review['synthetic']):
         raise ValueError('reviewed source lines missing')
     print('Synthetic expressions:', len(seen_patterns), 'IL components:', dict(references))
-    if sum(counts['assembled'].values()) != 23:
-        raise ValueError('missing assembled cases')
+    print('Synthetic only (outside totals):', dict(counts['pattern']), 'review origins:', dict(coverage))
+    if sum(counts['pattern'].values()) != 402:
+        raise ValueError('synthetic inventory drift')
+    if fingerprint(assembled) != 'bb670d54fa982d66c45e8bed787b70bdb63df86ecf527a7f8346db1ad1be7301':
+        raise ValueError('assembled input or consumer drift')
+    if {k: fingerprint(v) for k, v in traces.items()} != {
+        'XianTi.dll': 'cd6d6160037984eecae1f4c1b2a19dd352a49d5083516b753270fe837885f682',
+        'XianTi.HeTi.dll': '14a276b214552347c62e3255349691bb46e9c989a38050f5fb31a9a71ab3af30',
+    }:
+        raise ValueError('DLC literal/IL site/consumer drift')
     if not all(k in counts for k in ('live', 'pattern', 'sample', 'data', 'lua', 'XianTi.dll',
                                       'XianTi.HeTi.dll', 'game-direct', 'Text', 'TextMeshProUGUI')):
         raise ValueError('incomplete inventory')
@@ -182,11 +214,12 @@ def score(version, output, root):
                 print(json.dumps([status, key, source, callee], ensure_ascii=False), file=todo)
     if len(seen_sites) != 525 or review['indirect'].keys() - seen_sites:
         raise ValueError('missing indirect evidence')
-    if sum(counts['total'].values()) < 25833 + 525 + 23:
+    if sum(counts['total'].values()) != 25833 - 402 + 525 + 2182:
         raise ValueError('incomplete audit population')
     (work / (version + '.counts.json')).write_text(json.dumps(counts, indent=2))
     print(version, 'indirect', dict(counts['indirect']), 'total', dict(counts['total']))
     return int(any(counts['total'][s] for s in ('unchanged', 'mixed', 'anomaly')) or
+               any(counts['pattern'][s] for s in ('unchanged', 'mixed')) or
                bool((work / 'screen-diff.jsonl').stat().st_size))
 
 

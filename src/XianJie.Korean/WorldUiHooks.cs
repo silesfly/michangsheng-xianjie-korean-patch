@@ -36,6 +36,7 @@ namespace XianJie.Korean
             0x060001f7, // PostHuaShenManualBreakthroughSceneButton.TryPop
             0x06000212, // NativeConfirmation.Show
             0x06000217, // NativeCultivationDisplayPatch.Postfix
+            0x0600027f, // NativeTechniquePreviewPatch.Postfix (title and next-level text)
             0x06000281, // NativeTechniqueBreakthroughPatch.Prefix
             0x060002dd, // PostHuaShenRealmApi.NotifyBreakthrough
             0x060002f7, // LianXuDomainController.ShowTip
@@ -281,7 +282,11 @@ namespace XianJie.Korean
                 UiTreeLocalizer.Label(RegisteredText.Member(panel, field), s => DisplayPatterns.Render(s, Plugin.Show));
         }
 
-        private static void SaveCaption(ref string __result) => __result = DisplayPatterns.Render(__result, Plugin.Show);
+        private static void SaveCaption(ref string __result)
+        {
+            try { __result = DisplayPatterns.Render(__result, Plugin.Show); }
+            catch (Exception) { /* Keep the original save caption. */ }
+        }
 
         private static void Farm(object __instance) => Fields(__instance, "LingLiSpeedText", "LvPingShengYuTime");
         private static void ArrayCost(object __instance) => Fields(__instance, "ShengJiLeftDesc");
@@ -345,9 +350,11 @@ namespace XianJie.Korean
             {
                 string result = DisplayPatterns.Render(source, lookup);
                 if (result == source) result = lookup("panel", source);
-                return DynamicTextTranslator.HasHan(result) ? source : result;
+                if (result == source && source != null && source.Contains("\n"))
+                    return DisplayPatterns.Lines(source, lookup);
+                return result;
             }
-            catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { return source; }
+            catch (Exception) { return source; }
         }
 
         // Translate only the string argument at a reviewed mod call, not the global Unity setter.

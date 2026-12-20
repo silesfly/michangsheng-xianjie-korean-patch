@@ -78,7 +78,12 @@ namespace XianJie.Korean
         {
             if (!HasHan(source)) return source;
             string result = Compose(context, source, lookup);
-            return HasHan(result) ? source : result;
+            if (!HasHan(result)) return result;
+            // Commit complete translated rows, not speculative substitutions inside a row.
+            if (source.Contains("\n") && (context == "story.choice" || context == "panel") &&
+                !Regex.IsMatch(source, @"\A[\u3400-\u9fff](?:\n[\u3400-\u9fff])+\z"))
+                return DisplayPatterns.Lines(source, lookup);
+            return source;
         }
 
         private static string Compose(string context, string source, Func<string,string,string> lookup)
@@ -169,8 +174,7 @@ namespace XianJie.Korean
                 string rendered = DisplayPatterns.Render(source, lookup);
                 if (rendered != source) return rendered;
             }
-            if (context == "story.choice" && !source.StartsWith("功法·", StringComparison.Ordinal)
-                && !source.StartsWith("神通·", StringComparison.Ordinal)) return source;
+            if (context == "story.choice" && source.Contains("\n")) return DisplayPatterns.Lines(source, lookup);
             var lines = source.Split('\n');
             for (int i = 0; i < lines.Length; ++i)
             {

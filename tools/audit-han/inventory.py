@@ -79,7 +79,8 @@ for p in (d/'decompiled').glob('XianTi*/*.cs'):
   key=p.name+':'+str(i);patterns.setdefault(pat,[]).append(key)
   if re.search(r'Log(Error|Info|Warning|Debug)|throw new ',l):add('pattern',key,pat,why='diagnostic');continue
   candidate=re.sub(r'\{\d+(?::[^}]+)?\}','12',pat.replace('□','12').replace('\\n','\n'))
-  add('pattern',key,candidate.replace('\\u3000','　'))
+  # Supplemental regression only; never score this as a real UI input.
+  add('pattern',key,candidate.replace('\\u3000','　'),'synthetic-panel')
   # Keep source identity and the actual component literals, not just the
   # synthetic string produced by concatenating every quote on a C# line.
   literals=[json.loads('"'+v+'"') for v in re.findall(r'"((?:[^"\\]|\\.)*)"',l) if han.search(v)]
@@ -106,6 +107,86 @@ for label in ('物品','技能','秘术'):
  add('assembled','SlotBase.UpdateUI:'+label,'显示物品时出现异常，请检查是否有Mod错误等。按住Ctrl+E将删除出现异常的物品。错误的'+label+'ID:17291','item-error')
 for ident,hp,speed,aura in [(143,250,16,1),(144,270,18,2)]:
  add('assembled','BigTuPoResultIMag.ShowSuccess:'+str(ident),f'气血+{hp}、修炼速度+{speed}%\n战斗初始灵气数+{aura}','finished')
+# These rows run the actual display entry point. Do not infer a successful
+# composition from the individual quoted pieces of a source line.
+def config(name):
+ return read(m/'config'/('XianTi.Immortal'+name+'.json'))
+game=d.parent/'michangsheng-data/Res/Effect/json'
+items=read(game/'d_items.py.datas.json')
+def item(i):return items[str(i)]['name']
+def assembled(site,text,route):add('assembled',site,text,route)
+world=config('World')
+maps=config('LocalMaps')['maps']
+for node in world['nodes']+maps:
+ for action in node.get('actions',[]):
+  label=action['label']
+  assembled('HeTi:13947','已完成：'+label+'。','msg')
+  assembled('HeTi:13802','确认'+label,'story.choice')
+  days,cost=action.get('days',0),action.get('cost',0)
+  detail=(f'耗时：{days}日　' if days else '')+(f'消耗：{cost}千灵石' if cost else '')
+  if detail:assembled('HeTi:13799',label+'\n'+detail,'action-info')
+  if action.get('cooldownDays'):
+   assembled('HeTi:13163',label+'（还需1日）','story.choice')
+   assembled('HeTi:13799',label+'\n'+detail+'\n还需等候 1 日。','action-info')
+for q in world['quests']+config('Npcs')['quests']:
+ name=q['name']
+ for suffix in ('（已完成）','（交付）','（接取）'):
+  assembled('HeTi:14021',name+suffix,'story.choice')
+ if q.get('breakthroughStage'):
+  assembled('HeTi:31851','接取【'+name+'】？目标见任务手册。','msg')
+  assembled('HeTi:31853',f"交付{item(q['requiredItemId'])}×{q['requiredItemCount']}完成此委托？",'msg')
+ else:assembled('HeTi:14031',f"{name}\n{q['description']}\n奖励：{q['rewardMerit']}千灵石",'msg')
+for scene in maps:
+ for event in scene.get('grid',{}).get('events',[]):
+  loot=[f"{item(i['itemId'])} ×{i['count']}" for i in event.get('items',[])]
+  if loot:assembled('HeTi:12518','获得：'+'、'.join(loot)+'。','msg')
+ for site in scene['sites']:
+  x=site.get('discovery')
+  if not x:continue
+  assembled('HeTi:14717',f"{x['survey']} · {x['surveyDays']}日",'story.choice')
+  assembled('HeTi:14755/survey',f"{x['survey']}\n耗时 {x['surveyDays']} 日。",'msg')
+  for o in x['options']:
+   detail=f"{o['label']}\n耗时 {o['days']} 日"
+   if o.get('costItemId'):detail+=f"；消耗 {item(o['costItemId'])} ×{o['costCount']}"
+   rewards=[]
+   if o.get('rewardItemId'):rewards.append(f"{item(o['rewardItemId'])} ×{o['rewardCount']}")
+   if o.get('experience'):rewards.append(f"修为 {o['experience']:,}")
+   assembled('HeTi:14755/option',detail+'\n收获：'+'、'.join(rewards)+'\n完成后此处的其他处置将关闭。','msg')
+basis={a['id']:10 if a.get('kind')=='spirit' else 100 for a in world['domains']}
+nodes={a['id']:basis[a['domain']] for a in world['nodes']}
+for cave in config('Residences')['caves']:
+ name=cave['name'];factor=nodes[cave['node']]
+ for grade,level,percent,cost in [('下品',2,120,10000),('中品',1,125,50000)]:
+  label=f'{grade}灵脉 · {level}级'
+  assembled('HeTi:591',f'{name}\n下品灵脉 · 1级（人界同等设施的{factor}倍）\n升至{label}（人界同等设施的{factor*percent/100:g}倍）\n消耗{factor*cost}灵石，是否继续？','msg')
+  assembled('HeTi:610',name+'已升至'+label,'msg')
+for p in config('Legacy')['items']:
+ if p['type']==5:assembled('Core:8990','服用'+p['name']+'：'+p['description'],'msg')
+for p in config('Items')['items']:
+ for mode in ('plain','grouped','compact'):
+  def number(n):
+   if mode=='compact' and n>=100000000:return f'{n/100000000:.2f}'.rstrip('0').rstrip('.')+'亿'
+   return f'{n:,}' if mode=='grouped' else str(n)
+  if p['kind']=='cultivation':effect=f"修为 +{number(p['amount'])}；需自行突破，不增加丹毒。"
+  elif p['kind']=='restore':effect=f"非战斗时恢复 {number(p['healthRestore'])} 点气血、{number(p['bodyRestore'])} 点仙体；不增加上限或丹毒。"
+  elif p['kind']=='detox':effect=f"清除 {p['amount']} 点丹毒。"
+  else:continue
+  assembled('Core:7845','服用'+p['name']+'：'+effect,'msg')
+for row in items.values():
+ if row.get('type') in (0,1,2,5) and row.get('name'):
+  for rank in ('灵阶','仙阶'):
+   assembled('Core:9528',f"{row['name']} ×{3 if row['type']==5 else 1} 已提升至{rank}。",'msg')
+for row in read(game/'d_staticSkill.py.datas.json').values():
+ if row.get('Skill_Lv',0)>=5:
+  name=re.sub('[0-9]','',row['name'])
+  assembled('Core:13905',f"{name} · 第{row['Skill_Lv']}层",'panel')
+for count in (0,1,12,13,37):
+ pages=max(1,(count+11)//12)
+ for page in range(1,pages+1):assembled('Core:9919',f'{page} / {pages} 页 · {count}组','panel')
+for row in read(game/'d_staticSkill.py.JieDanData.json').values():
+ if row['JinDanQuality']==9:
+  desc=row.get('desc') or '原版金丹被动'
+  assembled('HeTi:835',f"{row['name']}（九品）\n气血上限 +{row['HP']}　修炼速度 +{row['EXP']}%\n{desc}",'panel')
 import os
 cap=Path(os.environ.get("XJ_CAPTURE",r/'.local/rc-evidence/live-5090/v021'))
 mapping=[];counts=[]

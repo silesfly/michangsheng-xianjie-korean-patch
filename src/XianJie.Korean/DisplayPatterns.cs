@@ -47,6 +47,41 @@ namespace XianJie.Korean
 
         static DisplayPatterns()
         {
+            Add("已完成：@。", "완료: {0}.");
+            Add("确认@", "{0} 확인");
+            Add("@（还需#日）", "{0}(남은 기간: {1}일)");
+            Add("@（已完成）", "{0}(완료)");
+            Add("@（交付）", "{0}(납품)");
+            Add("@（接取）", "{0}(수락)");
+            Add("@ · #日", "{0} · {1}일");
+            Add("@ ×# 已提升至@。", "{0} ×{1} 승급 완료: {2}.");
+            Add("# / # 页 · #组", "{0} / {1}쪽 · {2}묶음");
+            Add("@ · 第#层", "{0} · 제{1}층");
+            Add("@ · 第#层（境界未解锁）", "{0} · 제{1}층(경지 미달)");
+            Add("@（九品）", "{0}(9품)");
+            Add("气血上限 +#　修炼速度 +#%", "기혈 상한 +{0}　수련 속도 +{1}%");
+            Add("完成后此处的其他处置将关闭。", "완료하면 이곳의 다른 처리 방법을 선택할 수 없습니다.");
+            Add("非战斗时恢复 #亿 点气血、#亿 点仙体；不增加上限或丹毒。", "비전투 시 기혈 {0}억 점, 선체 {1}억 점 회복. 상한이나 단독은 늘지 않습니다.");
+            Add("耗时 # 日", "{0}일 소요");
+            Add("耗时 # 日；消耗 @ ×#", "{0}일 소요, {1} ×{2} 소모");
+            Add("收获：@ ×#、修为 #", "보상: {0} ×{1}, 수위 {2}");
+            Add("收获：修为 #", "보상: 수위 {0}");
+            Add("收获：@ ×#", "보상: {0} ×{1}");
+            Add("耗时：#日　消耗：#千灵石", "소요: {0}일　소모: 천영석 {1}개");
+            Add("耗时：#日　", "소요: {0}일　");
+            Add("消耗：#千灵石", "소모: 천영석 {0}개");
+            Add("还需等候 # 日。", "{0}일 더 기다려야 합니다.");
+            Add("修为 +#亿；需自行突破，不增加丹毒。", "수위 +{0}억. 직접 돌파해야 하며 단독은 늘지 않습니다.");
+            Add("非战斗时恢复 # 点气血、#亿 点仙体；不增加上限或丹毒。", "비전투 시 기혈 {0}점, 선체 {1}억 점 회복. 상한이나 단독은 늘지 않습니다.");
+            foreach (var grade in new Dictionary<string, string> { ["下品"]="하품", ["中品"]="중품",
+                ["上品"]="상품", ["极品"]="극품", ["天品"]="천품" })
+            {
+                string ko = grade.Value;
+                Add(grade.Key + "灵脉 · #级", ko + " 영맥 · {0}급");
+                Add(grade.Key + "灵脉 · #级（人界同等设施的#倍）", ko + " 영맥 · {0}급(인간계 동급 시설의 {1}배)");
+                Add("升至" + grade.Key + "灵脉 · #级（人界同等设施的#倍）", ko + " 영맥 · {0}급으로 승급(인간계 동급 시설의 {1}배)");
+                Add("@已升至" + grade.Key + "灵脉 · #级", "{0}: " + ko + " 영맥 · {1}급으로 승급했습니다.");
+            }
             Add("错误的物品ID:#", "잘못된 물품 ID: {0}");
             Add("材料与秘籍直接放入背包。每次可选择一种；同一地点、同类活动共享冷却。", "재료와 비급은 소지품에 바로 들어갑니다. 한 번에 한 종류만 선택할 수 있으며 같은 장소의 같은 종류 활동은 대기 시간을 공유합니다.");
             Add("消耗：@。是否领悟？", "소모: {0}. 깨닫겠습니까?");
@@ -283,9 +318,41 @@ namespace XianJie.Korean
             return description + (char.IsWhiteSpace(description[description.Length - 1]) ? "" : " ") + error;
         }
 
+        internal static string Lines(string source, Func<string,string,string> lookup)
+        {
+            var lines = source.Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string row = lines[i];
+                if (!DynamicTextTranslator.HasHan(row)) continue;
+                string exact = lookup("panel", row);
+                lines[i] = exact != row ? exact : Render(row, lookup);
+            }
+            return string.Join("\n", lines);
+        }
+
         internal static string Render(string source, Func<string,string,string> lookup)
         {
+            try { return MatchDisplay(source, lookup, true); }
+            catch (RegexMatchTimeoutException) { return source; }
+        }
+
+        private static string MatchDisplay(string source, Func<string,string,string> lookup, bool nested)
+        {
             if (string.IsNullOrEmpty(source) || source.Length > 1024) return source;
+            if (source.StartsWith("获得：", StringComparison.Ordinal) && source.EndsWith("。", StringComparison.Ordinal))
+            {
+                string[] loot = source.Substring(3, source.Length - 4).Split('、');
+                for (int i = 0; i < loot.Length; ++i)
+                {
+                    var item = Regex.Match(loot[i], @"\A([^<>\r\n×]+) ×([0-9]+)\z");
+                    if (!item.Success) return source;
+                    string name = lookup("panel", item.Groups[1].Value);
+                    if (DynamicTextTranslator.HasHan(name)) return source;
+                    loot[i] = name + " ×" + item.Groups[2].Value;
+                }
+                return "획득: " + string.Join(", ", loot) + ".";
+            }
             if (source.EndsWith("。", StringComparison.Ordinal) && source.Contains(" 获得千灵石"))
             {
                 var reward = Regex.Match(source, @"\A([^\r\n]+。) 获得千灵石([0-9]+)。\z");
@@ -317,7 +384,16 @@ namespace XianJie.Korean
                 return DynamicTextTranslator.HasHan(text) ? source : text;
             }
             char key = source[0] >= '0' && source[0] <= '9' ? '#' : source[0];
-            if (!Rules.TryGetValue(key, out var candidates)) return source;
+            if (Rules.TryGetValue(key, out var candidates))
+            {
+                string value = Apply(candidates, source, lookup, nested);
+                if (value != source) return value;
+            }
+            return key == '@' ? source : Apply(Rules['@'], source, lookup, nested);
+        }
+
+        private static string Apply(List<Rule> candidates, string source, Func<string,string,string> lookup, bool nested)
+        {
             foreach (var rule in candidates)
             {
                 var match = rule.Match.Match(source);
@@ -326,7 +402,12 @@ namespace XianJie.Korean
                 for (int i = 0; i < args.Length; i++)
                 {
                     string s = match.Groups[i + 1].Value;
-                    args[i] = rule.Slots[i] == '@' && DynamicTextTranslator.HasHan(s) ? lookup("panel", s) : s;
+                    string value = rule.Slots[i] == '@' && DynamicTextTranslator.HasHan(s) ? lookup("panel", s) : s;
+                    // ApplyPill passes EffectText, not just a dictionary key.
+                    if (nested && i == 1 && rule.Slots[i] == '@' && value == s &&
+                        source.StartsWith("服用", StringComparison.Ordinal))
+                        value = MatchDisplay(s, lookup, false);
+                    args[i] = value;
                 }
                 var result = string.Format(System.Globalization.CultureInfo.InvariantCulture, rule.Text, args);
                 return DynamicTextTranslator.HasHan(result) ? source : result;

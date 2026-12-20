@@ -309,9 +309,13 @@ namespace XianJie.Korean
         // Only the existing tooltip read sites may translate an assembled item error.
         private static string ItemDescription(string source)
         {
-            if (!string.IsNullOrEmpty(source) && source.Contains("错误的"))
-                return DisplayPatterns.ItemError(source, Plugin.Show);
-            return View(source);
+            try
+            {
+                if (!string.IsNullOrEmpty(source) && source.Contains("错误的"))
+                    return DisplayPatterns.ItemError(source, Plugin.Show);
+                return View(source);
+            }
+            catch (Exception) { return source; }
         }
 
         private static string ItemName(object item, string source)

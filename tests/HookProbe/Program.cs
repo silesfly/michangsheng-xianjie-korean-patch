@@ -324,6 +324,10 @@ void Inspect()
     foreach (var (module, field) in new[] { (core.MainModule, "CoreSites"), (world.MainModule, "WorldSites") })
     {
         var tokens = (int[])hooks.GetField(field, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+        int[] requiredSinks = field == "CoreSites"
+            ? new[] { 0x06000172, 0x060001a4, 0x060001cc, 0x06000695, 0x0600027f }
+            : new[] { 0x060006e8, 0x060006e9, 0x06000043, 0x060002c6, 0x060002ec, 0x0600088e, 0x06000315 };
+        if (requiredSinks.Except(tokens).Any()) throw new InvalidDataException("Missing assembled UI consumer " + field);
         var owners = new HashSet<string>();
         int calls = 0;
         if (tokens.Length == 0 || tokens.Length != tokens.Distinct().Count()) throw new InvalidDataException(field);
@@ -765,6 +769,25 @@ void Catalog()
     string Finished(string s) => (string)Pure("DisplayPatterns", "Render", s, resolve);
     string Popup(string s) => (string)Pure("DynamicTextTranslator", "Format", "journal.reward", s, resolve);
     string Tip(string s) => (string)Pure("WorldUiHooks", "TranslateMessage", s, resolve);
+    Audit("pill", Tip("服用青霄蕴元丹：修为 +1亿；需自行突破，不增加丹毒。"),
+        "청소온원단 복용: 수위 +1억. 직접 돌파해야 하며 단독은 늘지 않습니다.");
+    Audit("advance", Tip("锈渍铁剑 ×1 已提升至灵阶。"), "녹슨 철검 ×1 승급 완료: 영계.");
+    Audit("page", Panel("2 / 2 页 · 13组"), "2 / 2쪽 · 13묶음");
+    Audit("skill", Panel("天刃诀 · 第5层"), "천인결 · 제5층");
+    Audit("golden selection", Panel("金源金丹（九品）\n气血上限 +270　修炼速度 +18%\n战斗开始时，额外吸收两点金系灵气。"));
+    Audit("loot", Tip("获得：天元神丹 ×2、定神珠 ×1、银月花 ×2。"), "획득: 천원신단 ×2, 정신주 ×1, 은월화 ×2.");
+    Audit("quest option", Choice("初入仙域（交付）"), "선역 첫걸음(납품)");
+    Audit("survey", Choice("细查潮门夹壁 · 1日"), "조문 협벽 세밀히 살피기 · 1일");
+    Audit("discovery", Tip("启封取药\n耗时 3 日\n收获：天蝉灵叶 ×2\n完成后此处的其他处置将关闭。"));
+    Audit("vein", Tip("听岚别院\n下品灵脉 · 1级（人界同等设施的10倍）\n升至下品灵脉 · 2级（人界同等设施的12倍）\n消耗100000灵石，是否继续？"));
+    const string interrupted = "未知条目\n奖励：35千灵石";
+    if (Tip(interrupted) != "未知条目\n보상: 천영석 35개" || Panel(interrupted) != Tip(interrupted) ||
+        Choice(interrupted) != Tip(interrupted)) throw new InvalidDataException("Independent row lost");
+    Func<string,string,string> interruptedLookup = (_, _) => throw new System.Text.RegularExpressions.RegexMatchTimeoutException();
+    const string use = "服用青霄蕴元丹：修为 +1亿；需自行突破，不增加丹毒。";
+    if ((string)Pure("DisplayPatterns", "Render", use, interruptedLookup) != use ||
+        (string)Pure("WorldUiHooks", "TranslateMessage", use, interruptedLookup) != use)
+        throw new InvalidDataException("Timeout escaped display boundary");
     const string patrol = "巡守接过消息，路人已被带往安全处。";
     Audit("report", Tip(patrol), "순찰대가 소식을 전달받아 행인을 안전한 곳으로 대피시켰습니다.");
     Audit("report reward", Tip(patrol + " 获得千灵石12。"),
