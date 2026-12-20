@@ -942,7 +942,7 @@ def data_corpus(data):
     """Concatenate every reviewed/config/base source string to separate real
     translation obligations from reviewer-invented placeholder values."""
     if data in CORPUS_CACHE:
-        return CORPUS_CACHE[data]
+        return CORPUS_CACHE[data][0]
     parts = []
     for pattern in ('raw_mod/**/*.json', 'raw_mod/**/*.lua', 'decompiled/XianTi*/*.cs'):
         for path in glob_files(data, pattern):
@@ -977,7 +977,8 @@ def data_corpus(data):
         parts.extend(obj.keys())
         parts.extend(obj.values())
     text = '\n'.join(parts)
-    CORPUS_CACHE[data] = text
+    vocab = set(re.findall(r'[\u3400-\u9fff]+', text))
+    CORPUS_CACHE[data] = (text, vocab)
     return text
 
 
@@ -986,10 +987,24 @@ def glob_files(root, pattern):
     return [Path(p) for p in glob.glob(str(root / pattern), recursive=True)]
 
 
-def unknown_runs(source, rendered, corpus):
+def unknown_runs(source, rendered, corpus, vocab=None):
     text = rendered if isinstance(rendered, str) else source
     runs = re.findall(r'[\u3400-\u9fff]{2,}', text)
-    return sorted({run for run in runs if run not in corpus})
+    if vocab is None:
+        vocab = set(re.findall(r'[\u3400-\u9fff]+', corpus))
+    def decomposable(run):
+        n = len(run)
+        ok = [False] * (n + 1)
+        ok[0] = True
+        for i in range(n):
+            if not ok[i]:
+                continue
+            for j in range(i + 2, n + 1):
+                if run[i:j] in vocab:
+                    ok[j] = True
+        return ok[n]
+    return sorted({run for run in runs
+                   if run not in corpus and not decomposable(run)})
 
 
 def check(version, work):
@@ -1000,7 +1015,7 @@ def check(version, work):
         raise ValueError('assemble result count mismatch')
     data = Path(os.environ.get('XJ_DATA', '/home/jiyoung/workspace/무협위키/.local/graph/'
                                'michangsheng-xianjie-data'))
-    corpus = data_corpus(data)
+    corpus, vocab = CORPUS_CACHE[data] if data in CORPUS_CACHE else (data_corpus(data), None)
     counts = defaultdict(lambda: Counter())
     failures = []
     synthetic = []
@@ -1008,8 +1023,8 @@ def check(version, work):
     for (fam, tag, route, source), rendered in zip(meta, results, strict=True):
         status = verdict(route, source, rendered)
         if status != 'complete':
-            if fam == 'regression':
-                unknown = unknown_runs(source, rendered, corpus)
+            if fam == 'regression' and tag == 'reviewer-2903.jsonl':
+                unknown = unknown_runs(source, rendered, corpus, vocab)
                 if unknown:
                     status = 'synthetic-input'
                     synthetic.append((tag, route, source, unknown))
