@@ -2,6 +2,11 @@
 
 ## RCD7E0158 · v0.2.1 작업본(9570593 기준) — 실게임 검증 전, 배포 금지
 
+### 5090 재개 시 참고 (ad136d4 + 7797ebb)
+- 2026-12-20 15:07 KST 세션 1에서 Paseo(Chrome_WidgetWin_1) 전경, 입력 없음 807,187ms. 이전 desktopOrSteam 판정은 폐기. tools/Test-GameIdle.ps1 (SHA-256 6c098e2ce51563577ebc515e38070b56fee0fdc2b4c5babb49f8468ec6074482)을 대화형 세션에서 실행해 Ready가 참일 때만 진행한다. Win32 GetTickCount와 GetLastInputInfo를 사용한다. 제목은 -IncludeTitle로 로컬에서만 기록한다.
+- Windows %TEMP% 아래 XJ-RCD7E0158-v021-guard 전송 도중 5090이 Tailscale offline, SSH 시간 초과. Windows 게임·설치본·세이브 경로 변경 없음. 3개 숨김 가드 작업은 해제. 연결 복구 후 임시 폴더 부분 전송분 확인 필수. .local/rc-evidence/live-5090/v021/idle-guard.txt 참조. NOT_RUN: 모든 실게임 화면, 라벨 출처, 런타임 한자 수, 원격 임시 파일 최종 대조. 로컬 전용 QA 보조 DLL은 배포 금지.
+
+
 - HeTi 18729에서 지명 한 글자마다 개행 → DynamicTextTranslator.Format에서 먼저 결합해 ImmortalWorld.name 완전 일치 후 세로 표시. 미완성 조합은 원문 유지. HeTi 11950–11972 의뢰 완문과 39618–39653 Press.Talk·Option 표시 경로 보완. 제보의 攻城魔兽와 양 기기 ImmortalLocalMaps.json:13729의 攻城魇兽는 별개로 검증. 번역표 추가 없음. 본편 3827506524와 공유 사전은 변경하지 않음.
 - Managed 168개 대조, Release·HookProbe 경고/오류 0, DLL SHA-256 11f8b0bb37879a03f90d0e38b96086c29af867bf7a8a9a26829834ecd23849c6. 기존 19,228건(호칭 변수 243건 전개), 89개 세로 지명, 제보 선택지와 조우 6종 표본 통과. 원시 한자 ldstr 중복 제거 합계 5,593종은 표시 전수 번역 수가 아니다. 진단은 [Diagnostics] LogHan=false 기본, 활성 라벨을 15프레임 간격으로 샘플링해 타입과 SHA-256만 로깅한다.
 - .local/rc-evidence/live-5090/v021/{HookProbe.txt,missing.txt,preflight.txt}. p7 사본 두 개의 영계 975102·선계 976110 진입값 준비. 5090 세션 1 전경 가드 불통과로 중단, 입력·설치·실행 없음. NOT_RUN: 실제 진입·모든 화면·로그·라벨 출처·전체 에셋/조합식 분류·Python 회귀·패키징·독립 검토. 전용 전경 확보 후 재개.
