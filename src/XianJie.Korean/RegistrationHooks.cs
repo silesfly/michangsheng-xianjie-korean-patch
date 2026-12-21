@@ -142,6 +142,7 @@ namespace XianJie.Korean
             resize = PresentationHooks.Target(tooltip, "Void UpdateSize()");
             hooks.Patch(tooltip, "Void Show(Sprite,Int32,UnityAction,WuDaoTooltipType)", self, postfix: nameof(Condition));
             ObserveRealm(hooks);
+            hooks.Patch(Game("ToolTipsMag"), "Void CreateShuXing(BaseSkill)", self, postfix: nameof(SkillProgress));
             hooks.Patch(Game("SSVItem"), "Void set_ShowText(String)", self, prefix: nameof(CodexList));
             PanelHooks.Install(hooks);
             foreach (string route in Routes)
@@ -347,6 +348,12 @@ namespace XianJie.Korean
         {
             try { return display.CombatName((int)rowId.GetValue(skill), source); }
             catch (Exception) { return source; }
+        }
+
+        private static void SkillProgress(object __instance, object __0)
+        {
+            UiTreeLocalizer.Label(RegisteredText.Member(__instance, "ShuXingText"),
+                s => display.SkillProgress((int)skillId.GetValue(__0), s));
         }
 
         private static string SkillText(object skill, string source)

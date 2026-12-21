@@ -311,6 +311,16 @@ namespace XianJie.Korean
                 return combatNames.TryGetValue(id, out string name) && name == source ? Skill(id, source) : source;
         }
 
+        internal string SkillProgress(int id, string source)
+        {
+            // ToolTipsMag.CreateShuXing appends 第 to an already localized cengshuN.
+            lock (sources)
+            {
+                if (!personal.ContainsKey(id) && !realm.ContainsKey(id)) return source;
+                return Regex.Replace(source, @"(?<=【진척도】</color>)第([1-5]층)(?=   <color=#c09e5c>【수련 속도】)", "$1");
+            }
+        }
+
         internal string Skill(int id, string source)
         {
             lock (sources)

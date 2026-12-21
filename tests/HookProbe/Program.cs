@@ -817,6 +817,10 @@ void Catalog()
         (string)Invoke("Skill", 850000, personalDesc) != personalDesc ||
         (string)Invoke("Skill", 8500005, personalDesc + "!") != personalDesc + "!")
         throw new InvalidDataException("Personal ID/name boundary");
+    const string progressLine = "<color=#c09e5c>【진척도】</color>第5층   <color=#c09e5c>【수련 속도】</color>10800";
+    if ((string)Invoke("SkillProgress", 8500005, progressLine) != progressLine.Replace("第", "") ||
+        (string)Invoke("SkillProgress", -1, progressLine) != progressLine)
+        throw new InvalidDataException("Personal tooltip level");
     Invoke("PersonalRows", Array.Empty<object>(), readPersonal);
     if ((string)Invoke("Skill", 8500005, personalDesc) != personalDesc)
         throw new InvalidDataException("Stale personal ID");
