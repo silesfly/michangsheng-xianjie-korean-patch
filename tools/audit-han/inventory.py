@@ -79,6 +79,13 @@ for p in (d/'decompiled').glob('XianTi*/*.cs'):
   key=p.name+':'+str(i);patterns.setdefault(pat,[]).append(key)
   if re.search(r'Log(Error|Info|Warning|Debug)|throw new ',l):add('pattern',key,pat,why='diagnostic');continue
   candidate=re.sub(r'\{\d+(?::[^}]+)?\}','12',pat.replace('□','12').replace('\\n','\n'))
+  # H:32731 joins the optional suffix directly, not via an extra numeric slot.
+  # Exercise the true branch here; assemble.py checks both branches on msg.
+  if key=='XianTi.HeTi.decompiled.cs:32731':
+   if hashlib.sha256(l.encode()).hexdigest()!='ab8d95ff1e9d9bee9faa57ef35edcdb1f8be756809ae38416ac16fcd42a7124d':
+    raise ValueError('NPC decree expression drift')
+   head,updated,current,stop=pat.split('□')
+   candidate=head+'20001'+updated+current+'炼虚初期'+stop
   # Supplemental regression only; never score this as a real UI input.
   add('pattern',key,candidate.replace('\\u3000','　'),'synthetic-panel')
   # Keep source identity and the actual component literals, not just the
