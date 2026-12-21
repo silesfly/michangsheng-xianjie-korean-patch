@@ -224,6 +224,19 @@ namespace XianJie.Korean
                     string rendered = DisplayPatterns.Render(line, lookup);
                     if (rendered != line) { lines[i] = rendered; continue; }
                 }
+                // ImmortalNativeTasks.Register prefixes the intact chapter title (including ·).
+                const string campaign = "支线·仙路长明·";
+                if (context == "task" && line.StartsWith(campaign, StringComparison.Ordinal))
+                {
+                    string key = line.Substring(campaign.Length);
+                    string title = lookup(context, key);
+                    if (title != key && !HasHan(title))
+                    {
+                        lines[i] = Token(context, "支线", lookup) + " · " + Token(context, "仙路长明", lookup) +
+                            " · " + title.Replace("·", " · ");
+                        continue;
+                    }
+                }
                 var chapter = context == "task" ? Chapter.Match(line) : Match.Empty;
                 if (chapter.Success)
                 {

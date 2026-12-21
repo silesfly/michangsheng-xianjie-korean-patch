@@ -858,6 +858,12 @@ void Catalog()
     string Finished(string s) => (string)Pure("DisplayPatterns", "Render", s, resolve);
     string Popup(string s) => (string)Pure("DynamicTextTranslator", "Format", "journal.reward", s, resolve);
     string Tip(string s) => (string)Pure("WorldUiHooks", "TranslateMessage", s, resolve);
+    Audit("salary currency", Tip("领得俸禄 12000灵石。"), "봉록 영석 12000개 수령.");
+    Audit("purchase currency", Tip("消耗36000灵石，购买青霄蕴元丹 ×1。以灵石结算。"));
+    Audit("roster", Panel("청운문门人名册（共12人）"), "청운문 문인 명부(총 12명)");
+    if (Tip("青云门十年开山，已有10名炼气、筑基弟子入门（22/50）。") !=
+        "青云门 " + Tip("十年开山，已有10名炼气、筑基弟子入门（22/50）。"))
+        throw new InvalidDataException("Player sect name changed");
     Audit("pill", Tip("服用青霄蕴元丹：修为 +1亿；需自行突破，不增加丹毒。"),
         "청소온원단 복용: 수위 +1억. 직접 돌파해야 하며 단독은 늘지 않습니다.");
     Audit("grade", Panel("灵阶  →  仙阶"), "영품  →  선품");
@@ -1093,6 +1099,9 @@ void Catalog()
     Console.WriteLine("P2-5 PASS: all 19 reports, feature and dated entries after native split.");
     string tracker = @"主线·静修处\n地点：返回宁州 → 界环阵槽\n目标：静修处";
     string Display(string value, bool owned) => (string)Pure("TaskHooks", "Render", value, owned, resolve);
+    string side = "支线·仙路长明·第二章·雾海来客";
+    if (Chinese(Display(side, true)) || Display(side, false) != side)
+        throw new InvalidDataException("Side campaign chapter ownership");
     string[] mission = { "主线 · 第一章 · 初入灵界", "不限时", "借声", "地点：青岚灵域 → 青岚城 → 柳市长街",
         "到柳市长街与沈青禾会合。", "钟下", "青岚灵域 → 青岚城 → 听岚客栈", "进客栈大堂找掌柜投宿。",
         "进场自动触发，取消后重进或点告示续办。", "引灵台雨水逆流，水下有人以宁州故友的暗号向你报平安。" };

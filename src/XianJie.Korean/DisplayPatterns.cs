@@ -551,6 +551,17 @@ namespace XianJie.Korean
         private static string MatchDisplay(string source, Func<string,string,string> lookup, bool nested)
         {
             if (string.IsNullOrEmpty(source) || source.Length > 4096) return source;
+            // Roster / ProcessMonth prepend the player-chosen sect name without a separator.
+            // Match only these complete suffixes; never resolve the name as a dictionary key.
+            if (nested && (source.Contains("门人名册（共") || source.Contains("十年开山，已有")))
+            {
+                var roster = Regex.Match(source, @"\A([^\r\n]+)(门人名册（共[0-9]+人）|十年开山，已有[0-9]+名炼气、筑基弟子入门（[0-9]+/50）。)\z");
+                if (roster.Success)
+                {
+                    string suffix = MatchDisplay(roster.Groups[2].Value, lookup, false);
+                    if (Clean(suffix)) return roster.Groups[1].Value + " " + suffix;
+                }
+            }
             if (source.Contains("年") && source.Contains("月 ") && source.Contains("进攻"))
             {
                 var date = Regex.Match(source, @"\A([0-9]+)年([0-9]+)月 ([^\r\n]+)\z");
@@ -919,6 +930,12 @@ namespace XianJie.Korean
                         value = string.Join(", ", costs);
                     }
                     if (nested && i == 3 && source.StartsWith("将「", StringComparison.Ordinal))
+                        value = MatchDisplay(s, lookup, false);
+                    // Salary and shop confirmations embed ImmortalCurrency.Format, not a name.
+                    if (nested && i == 0 && rule.Slots[i] == '@' && value == s &&
+                        (source.StartsWith("领得俸禄 ", StringComparison.Ordinal) ||
+                         source.EndsWith(" ×1。以灵石结算。", StringComparison.Ordinal)) &&
+                        Regex.IsMatch(s, @"\A[0-9]+灵石\z"))
                         value = MatchDisplay(s, lookup, false);
                     // ApplyPill passes EffectText, not just a dictionary key.
                     if (nested && i == 1 && rule.Slots[i] == '@' && value == s &&
