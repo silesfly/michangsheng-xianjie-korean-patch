@@ -793,6 +793,26 @@ void Catalog()
             Chinese((string)Invoke("Skill", id, bookText)))
             throw new InvalidDataException($"Realm codex {id}: {View(desc)}");
     }
+    // CreatedArtRecipe.Build tier 0, serial 0; mimic JSONObject.str, never
+    // pre-register the name. Reusing the ID after changing saves must fail closed.
+    const string personalDesc = "第5层。主修修炼速度：10800/月。装备后高阶神通气血与仙体回复提高20%。同类功法加成取最高值。";
+    const string chosen = "青岚城";
+    var recipe = new Dictionary<string,object> {
+        ["TechniqueEnabled"] = true, ["TechniqueId"] = 850000, ["TechniqueName"] = chosen };
+    var personalRow = new Dictionary<string,object>();
+    foreach (string field in new[] { "name", "descr", "TuJiandescr" })
+        personalRow[field] = new Dictionary<string,string> { ["str"] = field == "name" ? chosen : personalDesc };
+    Func<string,int,object> readPersonal = (table, key) =>
+        table == "StaticSkillJsonData" && key == 8500005 ? personalRow : null;
+    Invoke("PersonalRows", new[] { recipe }, readPersonal);
+    if (Chinese((string)Invoke("Skill", 8500005, personalDesc)) ||
+        (string)Invoke("Skill", 8500005, chosen) != chosen ||
+        (string)Invoke("Skill", 850000, personalDesc) != personalDesc ||
+        (string)Invoke("Skill", 8500005, personalDesc + "!") != personalDesc + "!")
+        throw new InvalidDataException("Personal ID/name boundary");
+    Invoke("PersonalRows", Array.Empty<object>(), readPersonal);
+    if ((string)Invoke("Skill", 8500005, personalDesc) != personalDesc)
+        throw new InvalidDataException("Stale personal ID");
     if (ids.Count != 320) throw new InvalidDataException("Expected 320 realm IDs");
     Invoke("RealmRow", "item", 9901001, "鸿蒙仙元丹", "修为+1亿（仅化神后期修为圆满后可服用）", "");
     if ((string)Invoke("ItemName", 9901001, "鸿蒙仙元丹", false) != "홍몽선원단" ||
@@ -846,6 +866,30 @@ void Catalog()
         Audit(questReport, (string)Pure("TemplateFormatter", "Information", "仙路长明", "story.info", questReport, resolve));
     Audit("接下「仙路长明」的差事？", (string)Pure("WorldUiHooks", "TranslateMessage", "接下「仙路长明」的差事？", resolve));
     Audit("만象图鉴", Panel("만象图鉴"), "만상도감");
+    var uiFix = File.ReadAllBytes(Path.Combine(data, "raw_koreapatch/plugins/KoreanUIFixes.dll"));
+    if (Convert.ToHexString(SHA256.HashData(uiFix)).ToLowerInvariant() !=
+        "2137697b3429844c711b8e33552d049e9bc257b6e3fb131d02ed71b07a8df802")
+        throw new InvalidDataException("Recheck base combat formatter");
+    var fixes = Assembly.Load(uiFix);
+    var rewrite = fixes.GetType("KoreanUIFixes.SiXuEffect", true).GetMethod("Rewrite", stat)
+        .CreateDelegate<Func<string,string>>();
+    var etc = File.ReadLines(Path.Combine(data, "raw_koreapatch/plugins/Translations/etc.txt"))
+        .Select(x => x.Split('¤')).Where(x => x.Length == 2).ToLookup(x => x[0], x => x[1]);
+    using var baseGame = AssemblyDefinition.ReadAssembly(Environment.GetEnvironmentVariable("XJ_GAME") ??
+        Path.GetFullPath(Path.Combine(data, "../michangsheng-data/raw/Managed/Assembly-CSharp.dll")));
+    string[] Literals(string type, string method) => baseGame.MainModule.GetType(type).Methods
+        .Single(m => m.Name == method).Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr)
+        .Select(i => (string)i.Operand).ToArray();
+    var init = Literals("SiXuData", "Init");
+    var detail = Literals("LingGuangMag", "ClickLingGuangCell");
+    string Literal(string[] il, string token) => il.Single(x => x == token);
+    string thoughtPrefix = Literal(detail, "<color=#DE5900>思绪：</color>");
+    string typePrefix = Literal(detail, "<color=#DE5900>说明：</color>对");
+    string effectStart = Literal(init, "对");
+    string effectMid = Literal(init, "之道的感悟提升<color=#");
+    string effectEnd = Literal(init, "</color>点");
+    if (!detail.Contains(effectMid) || !detail.Contains(effectEnd) || etc[effectMid].Distinct().Count() != 2)
+        throw new InvalidDataException("Recheck discussion IL and etc.txt");
     string Thought(string s) => (string)Pure("DisplayPatterns", "Insight", s, resolve);
     string gameTables = Path.Combine(data, "../michangsheng-data/Res/Effect/json");
     using var topics = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(gameTables, "d_WuDao.py.wudaoType.json")));
@@ -864,6 +908,8 @@ void Catalog()
         Audit(title, Thought(title), $"<color=#cfcea8>{localized}에 관한 깨달음</color>");
         string desc = $"在217年11月12日你与林沐心论道时，对{name}产生了感悟";
         Audit(desc, Thought(desc));
+        foreach (string notePrefix in new[] { thoughtPrefix, etc[thoughtPrefix].First() })
+            Audit("thought detail", Thought(notePrefix + desc), etc[thoughtPrefix].First() + Thought(desc));
         if (!Thought(desc).Contains(localized)) throw new InvalidDataException(desc);
         foreach (var rate in rates.RootElement.EnumerateObject())
         {
@@ -874,15 +920,19 @@ void Catalog()
             string amount = $"<color=#79796E>{days}</color>";
             string expectedEffect = $"{localized} 감오 +{amount}";
             Audit(effect, Thought(effect), expectedEffect);
-            if (id >= 201)
+            // EngTranslatorMod substitutes whole ldstr operands, not substrings.
+            // Replay both duplicates in etc.txt, then the actual Init postfix.
+            foreach (string stem in (id >= 201 ? new[] { shortName, Lookup("UpperDao.name", shortName) } : new[] { shortName }))
+            foreach (string middle in etc[effectMid].Distinct())
             {
-                foreach (string stem in new[] { shortName, Lookup("UpperDao.name", shortName) })
-                {
-                    Audit("mixed effect", Thought($"{stem}의 도 감오 {amount}点"), expectedEffect);
-                    Audit("base effect", Thought($"~에 대한 {stem}지도의 감오가 {amount}점"), expectedEffect);
-                }
-                Audit("mixed title", Thought($"对{localized}的感悟"), $"{localized}에 관한 깨달음");
+                string tail = stem + middle + "097689>" + days + etc[effectEnd].First();
+                string before = etc[effectStart].First() + tail;
+                string expected = expectedEffect.Replace("79796E", "097689");
+                Audit(before, Thought(before), expected);
+                Audit("SiXuEffect", Thought(rewrite(before)), expected);
+                Audit("detail effect", Thought(etc[typePrefix].First() + tail), "<color=#DE5900>설명:</color> " + expected);
             }
+            Audit("mixed title", Thought(etc[effectStart].First() + localized + "的感悟"), $"{localized}에 관한 깨달음");
             Audit("quality", Thought($"{grade}品"), $"{grade}품");
             cases++;
         }
@@ -997,11 +1047,7 @@ void Catalog()
         "[cab25b]경지: [-][fff0a4]진선 초기\n[cab25b]기간: [-][fff0a4]212년 4월 23일");
     // Exercise the base patch's actual pure AddTextPrefix. The addon must neither
     // look up personal names as panel text nor apply a second combat formatter.
-    var uiFix = File.ReadAllBytes(Path.Combine(data, "raw_koreapatch/plugins/KoreanUIFixes.dll"));
-    if (Convert.ToHexString(SHA256.HashData(uiFix)).ToLowerInvariant() !=
-        "2137697b3429844c711b8e33552d049e9bc257b6e3fb131d02ed71b07a8df802")
-        throw new InvalidDataException("Recheck base combat formatter");
-    var combat = Assembly.Load(uiFix).GetType("KoreanUIFixes.CombatLog", true).GetMethod("AddTextPrefix", stat);
+    var combat = fixes.GetType("KoreanUIFixes.CombatLog", true).GetMethod("AddTextPrefix", stat);
     const string custom = "青岚城";
     if (Lookup("panel", custom) == custom) throw new InvalidDataException("Need a name collision");
     foreach (int id in new[] { 850000, 850031, 860000, 860031, 8500312, 8600315, -1 })

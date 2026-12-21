@@ -70,6 +70,34 @@ namespace XianJie.Korean
             else foreach (object row in (IEnumerable)rows) yield return row;
         }
 
+        // Never add a CreatedArtRecipe name to the global string index. Publish
+        // only matching rows of the current save, replacing (not merging) IDs.
+        private Dictionary<int, string> personal = new Dictionary<int, string>();
+
+        internal void PersonalRows(IEnumerable definitions, Func<string, int, object> read)
+        {
+            var next = new Dictionary<int, string>();
+            foreach (object definition in definitions)
+            foreach (string kind in new[] { "Technique", "Ability" })
+            {
+                if (!true.Equals(Member(definition, kind + "Enabled"))) continue;
+                int id = (int)Member(definition, kind + "Id");
+                int serial = id - (kind == "Technique" ? 850000 : 860000);
+                if (serial < 0 || serial >= 32) continue;
+                string name = Member(definition, kind + "Name") as string;
+                if (string.IsNullOrEmpty(name)) continue;
+                for (int level = 1; level <= 5; level++)
+                {
+                    int key = level == 1 ? id : id * 10 + level;
+                    object row = read(kind == "Technique" ? "StaticSkillJsonData" : "_skillJsonData", key);
+                    string desc = Raw(row, "descr");
+                    if (!string.IsNullOrEmpty(desc) && desc != name && Raw(row, "name") == name &&
+                        Raw(row, "TuJiandescr") == desc) next[key] = desc;
+                }
+            }
+            lock (sources) personal = next;
+        }
+
         // The caller passes only built-in Definitions, never AllDefinitions (includes Personal).
         internal void RealmRow(string table, int id, string name, string desc, string codex)
         {
@@ -235,6 +263,10 @@ namespace XianJie.Korean
             lock (sources)
             {
                 if (renderedRealm.TryGetValue(source, out var localized)) return localized;
+                int end = source.LastIndexOf("\n需要境界：", StringComparison.Ordinal);
+                if (end > 0 && source.EndsWith("。", StringComparison.Ordinal) &&
+                    sources.Contains(source.Substring(0, end)))
+                    return DisplayPatterns.ItemDisplay(source, catalog.Translate);
                 string ko = sources.Contains(source) ? catalog.Registered(source) : source;
                 if (!attacks.TryGetValue(source, out string rendered)) return ko;
                 return rendered != null && (ko == source || ko == rendered) ? rendered : source;
@@ -262,6 +294,8 @@ namespace XianJie.Korean
         {
             lock (sources)
             {
+                if (personal.TryGetValue(id, out string desc))
+                    return desc == source ? DynamicTextTranslator.Realm(source, catalog.Translate) : source;
                 if (!skills.Contains(id)) return source;
                 if (realm.TryGetValue(id, out var fields) && !fields.ContainsValue(source))
                 {

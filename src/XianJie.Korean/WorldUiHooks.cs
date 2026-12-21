@@ -371,13 +371,7 @@ namespace XianJie.Korean
         private static void InsightDetail(object __instance)
         {
             UiTreeLocalizer.Label(RegisteredText.Member(__instance, "Name"), s => DisplayPatterns.Insight(s, Plugin.Show), true);
-            UiTreeLocalizer.Label(RegisteredText.Member(__instance, "desc"), text => {
-                const string prefix = "<color=#DE5900>思绪：</color>";
-                if (!text.StartsWith(prefix, StringComparison.Ordinal)) return text;
-                string raw = text.Substring(prefix.Length), result = raw;
-                Insight(ref result);
-                return result == raw ? text : "<color=#DE5900>생각:</color>" + result;
-            });
+            InsightFields(__instance, "desc", "Type");
         }
 
         private static void SaveCaption(ref string __result)

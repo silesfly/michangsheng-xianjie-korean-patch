@@ -77,7 +77,62 @@ var itemError=display?.GetMethod("ItemError",flags);
 var info=T("TemplateFormatter").GetMethod("Information",flags);
 var journal=T("SaveDisplayHooks").GetMethod("LocalizeJournal",flags);
 var task=T("TaskHooks").GetMethod("Render",flags);
+// Unattributed historical renderer vectors have no registration metadata.
 var realm=T("DynamicTextTranslator").GetMethod("Realm",flags);
+var instance=BindingFlags.Instance|BindingFlags.NonPublic;
+var registered=T("RegisteredText");
+var index=Activator.CreateInstance(registered,instance,null,new object[]{cat},null);
+object Call(string method,params object[] values)=>registered.GetMethod(method,instance).Invoke(index,values);
+using var arts=JsonDocument.Parse(File.ReadAllBytes(d+"/raw_mod/config/XianTi.RealmTechniques.json"));
+var stock=arts.RootElement.GetProperty("realms").EnumerateArray()
+ .Concat(arts.RootElement.GetProperty("additional").EnumerateArray())
+ .SelectMany(r=>new[]{r.GetProperty("technique"),r.GetProperty("ability")})
+ .Where(r=>r.GetProperty("enabled").GetBoolean()).ToDictionary(r=>r.GetProperty("id").GetInt32());
+using var items=JsonDocument.Parse(File.ReadAllBytes(d+"/raw_mod/config/XianTi.ImmortalItems.json"));
+Call("Publish","Items",items.RootElement.GetProperty("items").EnumerateArray().Select(r=>new Dictionary<string,object>{
+ ["Id"]=r.GetProperty("id").GetInt32(),["Name"]=r.GetProperty("name").GetString(),
+ ["Description"]=r.GetProperty("description").GetString()}).ToArray());
+string Registered(string[] q){
+ string s=q[1];
+ if(q[0]=="realm"){
+  int key=int.Parse(q[3]),root=key>1000000?key/10:key;
+  bool tech=q[2].EndsWith("tech",StringComparison.Ordinal);
+  string table=tech?"StaticSkillJsonData":"_skillJsonData";
+  if(q[2].StartsWith("personal-",StringComparison.Ordinal)){
+   string kind=tech?"Technique":"Ability";
+   var def=new Dictionary<string,object>{{kind+"Id",root},{kind+"Enabled",true},{kind+"Name",q[4]}};
+   var row=new Dictionary<string,object>();
+   foreach(string field in new[]{"name","descr","TuJiandescr"})
+    row[field]=new Dictionary<string,string>{{"str",field=="name"?q[4]:s}};
+   Func<string,int,object> read=(t,id)=>t==table && id==key?row:null;
+   Call("PersonalRows",new[]{def},read);
+   if((string)Call("Skill",key,q[4])!=q[4] || (string)Call("Skill",-1,s)!=s)
+    throw new InvalidDataException("Personal registration leaked");
+  }else{
+   if(stock[root].GetProperty("name").GetString()!=q[4])throw new InvalidDataException("Unknown skill");
+   Call("RealmRow",table,key,q[4],s,s);
+  }
+  return (string)Call("Skill",key,s);
+ }
+ int site=int.Parse(q[2]);
+ if(site==19568 || site==19670){
+  foreach(var pair in stock){
+   int id=pair.Key;
+   string name=pair.Value.GetProperty("name").GetString(),desc=pair.Value.GetProperty("description").GetString();
+   if(site==19568 && !s.StartsWith(desc+"\\n需要境界：",StringComparison.Ordinal))continue;
+   Call("RealmRow","item",20000000+id,name,id.ToString(),site==19568?s:null);
+   Call("RealmRow",id<998000?"StaticSkillJsonData":"_skillJsonData",id,name,null,null);
+   Call("RealmCodex",id,desc);
+   return (string)Call(site==19568?"Skill":"CodexQuality",id,s);
+  }
+  return s;
+ }
+ if(site is 2072 or 2127 or 2545 or 2612)Call("RealmRow","item",9901001,"鸿蒙仙元丹",s,null);
+ if(site is 2072 or 2127 or 2545 or 2612 or 7565 or 21976)return (string)Call("View",s);
+ if(site is not (7951 or 8161 or 8175 or 8576) &&
+    !s.Contains("本品进阶：") && !s.Contains("仙界淬炼至") && !s.StartsWith("从上界妖兽身上取得的"))return s;
+ return (string)itemDisplay.Invoke(null,new object[]{s,lookup});
+}
 var msg=T("WorldUiHooks").GetMethod("TranslateMessage",flags);
 var ability=T("PanelHooks").GetMethod("AbilityRow",flags);
 var battle=T("WorldUiHooks").GetMethod("BattleCaption",flags);
@@ -86,7 +141,8 @@ var honorific=T("StoryHooks").GetMethod("Honorific",flags);
 foreach(var line in File.ReadLines(args[4])){
  var q=JsonSerializer.Deserialize<string[]>(line);var c=q[0];var s=q[1];
  try{
- string ko=c=="ability-row"?(string)ability.Invoke(null,new object[]{s,lookup}):
+ string ko=q.Length>2 && c is ("realm" or "registered-display")?Registered(q):
+ c=="ability-row"?(string)ability.Invoke(null,new object[]{s,lookup}):
  c=="battle-caption"?(string)battle.Invoke(null,new object[]{s,lookup}):
  c=="battle-tip"?(string)tip.Invoke(null,new object[]{s,lookup}):
  c=="item-error"?(itemError==null?s:(string)itemError.Invoke(null,new object[]{s,lookup})):

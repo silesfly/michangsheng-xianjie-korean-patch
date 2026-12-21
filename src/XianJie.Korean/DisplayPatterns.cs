@@ -497,6 +497,19 @@ namespace XianJie.Korean
         {
             if (string.IsNullOrEmpty(source) || (!DynamicTextTranslator.HasHan(source) &&
                 !source.Contains("의 도 감오") && !source.Contains("지도의 감오") && !source.Contains("의 도의 감오 상승"))) return source;
+            // ClickLingGuangCell writes two separately prefixed labels. Strip
+            // only their exact ldstr (or its EngTranslatorMod replacement).
+            foreach (string prefix in new[] { "<color=#DE5900>思绪：</color>", "<color=#DE5900>사념:</color>",
+                "<color=#DE5900>说明：</color>", "<color=#DE5900>설명:</color> " })
+            {
+                if (!source.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                string body = source.Substring(prefix.Length);
+                bool note = prefix.Contains("思绪") || prefix.Contains("사념");
+                if (note ? !body.Contains("论道时，对") : !body.Contains("感悟提升") && !body.Contains("지도의 감오")) return source;
+                if (body.StartsWith("<color=#DE5900>", StringComparison.Ordinal)) return source;
+                string result = Insight(body, lookup);
+                return result == body ? source : (note ? "<color=#DE5900>사념:</color>" : "<color=#DE5900>설명:</color> ") + result;
+            }
             var color = Regex.Match(source, @"\A(<color=#[a-fA-F0-9]{6}>)([^<>]+)</color>\z");
             string raw = color.Success ? color.Groups[2].Value : source;
             string Dao(string name) => lookup("panel", "体剑气阵丹器".IndexOf(name[0]) >= 0 ? name[0] + "道" : name);
@@ -505,8 +518,8 @@ namespace XianJie.Korean
             const string amount = @"(<color=#[a-fA-F0-9]{6}>[0-9]+(?:[.,][0-9]+)?</color>)";
             var effect = Regex.Match(raw, @"\A对(" + topic + ")的感悟提升" + amount + @"点\z");
             // KoreanUIFixes.SiXuEffect.Rewrite runs on the saved description
-            // before SetGanWu. Only normalize the three known upper topics.
-            var mixed = Regex.Match(raw, @"\A(?:~에 대한\s*)?(时间|空间|轮回|시간|공간|윤회)\s*(?:의 도 감오|지도의 감오가?|의 도의 감오 상승)\s*\+?" + amount + @"(?:点|점)?\z");
+            // before SetGanWu. Only normalize known discussion topics.
+            var mixed = Regex.Match(raw, @"\A(?:~에 대한\s*)?([金木水火土神体剑气阵丹器]|时间|空间|轮回|시간|공간|윤회)\s*(?:의 도 감오|지도의 감오가?|의 도의 감오 상승)\s*\+?" + amount + @"(?:点|점(?: 상승)?)?\z");
             var turns = Regex.Match(raw, @"\A\(剩余([零〇一二三四0-4])(?:回合|회합)\)\z");
             var grade = Regex.Match(raw, @"\A([一二三四五六1-6])品\z");
             var level = Regex.Match(raw, @"\A([^<>:\r\n]{1,64}) 悟道经验：([0-9]+/[0-9]+)\z");
@@ -547,8 +560,9 @@ namespace XianJie.Korean
                 string canonical = Regex.Replace(raw, @"\A在([0-9]+)년 *([0-9]+)월 *([0-9]+)일你与", "在$1年$2月$3日你与");
                 ko = Render(canonical, lookup);
             }
-            else if (raw.StartsWith("对", StringComparison.Ordinal) && raw.EndsWith("的感悟", StringComparison.Ordinal))
-                ko = Render(raw, lookup);
+            else if (raw.EndsWith("的感悟", StringComparison.Ordinal) &&
+                (raw.StartsWith("对", StringComparison.Ordinal) || raw.StartsWith("~에 대한", StringComparison.Ordinal)))
+                ko = Render(Regex.Replace(raw, @"\A~에 대한\s*", "对"), lookup);
             else if (raw.Length <= 16) ko = lookup("panel", raw);
             if (string.IsNullOrEmpty(ko) || DynamicTextTranslator.HasHan(ko)) return source;
             return color.Success ? color.Groups[1].Value + ko + "</color>" : ko;

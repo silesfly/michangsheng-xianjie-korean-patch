@@ -164,6 +164,7 @@ namespace XianJie.Korean
             var pill = hooks.Core("CultivationPillApi");
             var db = hooks.Runtime.Game.GetType("jsonData", true).GetField("instance");
             var definitions = AccessTools.Field(owner, "Definitions");
+            var personal = AccessTools.Field(owner, "Personal");
             var published = AccessTools.Field(owner, "_registeredRawDatabase");
             var stamp = AccessTools.Field(owner, "_registeredRevision");
             var success = AccessTools.Property(pill, "IsRegistered");
@@ -192,6 +193,7 @@ namespace XianJie.Korean
                 int current = (int)stamp.GetValue(null);
                 if (current < 0 || !ReferenceEquals(root, published.GetValue(null)) ||
                     (ReferenceEquals(previous, root) && current == revision)) return;
+                display.PersonalRows((System.Collections.IEnumerable)personal.GetValue(null), Row);
                 foreach (object definition in (System.Collections.IEnumerable)definitions.GetValue(null))
                 foreach (string kind in new[] { "Technique", "Ability" })
                 {

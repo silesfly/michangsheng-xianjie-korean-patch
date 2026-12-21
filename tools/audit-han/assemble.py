@@ -118,6 +118,12 @@ class Corpus:
         self.rows = []
         self.seen = set()
         self.family_counts = Counter()
+        self.realm_rows = {}
+
+    def add_level(self, tag, art, level, text):
+        key = art['id'] if level == 1 else art['id'] * 10 + level
+        self.realm_rows[text] = [tag, str(key), art['name']]
+        self.add('other', tag, 'realm', text)
 
     def add(self, family, tag, route, text):
         key = (route, text)
@@ -750,7 +756,7 @@ def family_other(c, W, LM, NP, items, node, Node, Loc):
                 pb = t['passiveBuff']
                 who = '敌方' if pb in (1, 2, 9) else '自身'
                 lst.append(f"施展有灵气消耗的{el}神通后，{who}获得【{t['passiveName']}】×{(l + 1) // 2}（本功法最多补至{3 if pb == 15 else 32}层；同状态功法取最高值；原版神通同样生效）")
-            c.add('other', 'tech', 'realm', f"第{l}层。主修修炼速度：{t['cultivationSpeedPerLevel'] * l}/月。装备后{'；'.join(lst)}。同类功法加成取最高值。")
+            c.add_level('tech', t, l, f"第{l}层。主修修炼速度：{t['cultivationSpeedPerLevel'] * l}/月。装备后{'；'.join(lst)}。同类功法加成取最高值。")
             for mode in (0, 1, 2):
                 def F(n):
                     if mode == 0: return str(n)
@@ -762,7 +768,7 @@ def family_other(c, W, LM, NP, items, node, Node, Loc):
                 if a.get('restoreXianTiAmount', 0) > 0: lst.append(f"恢复{F(lv(a['restoreXianTiAmount'], l))}点仙体")
                 if a.get('flowBuff', 0) > 0:
                     lst.append(f"按施法前{'敌方' if a['flowBuff'] <= 2 else '自身'}【{a['flowName']}】层数提高伤害，每层5%，最多25%；结算后叠加1层。上界神通叠层最高32层，不削减已有层数")
-                c.add('other', 'ability', 'realm',
+                c.add_level('ability', a, l,
                       f"第{l}层。{'；'.join(lst)}。消耗{a.get('auraCost', 0)}点{'金木水火土'[a.get('auraElement', 0)]}灵气。" + ('每回合限用一次。' if a.get('oncePerTurn') else ''))
         c.add('other', 'inherit', 'story.choice', '功法·' + t['name'])
         c.add('other', 'inherit', 'story.choice', '功法·' + t['name'] + '（已领悟）')
@@ -1148,11 +1154,15 @@ def runtime_cases(c, data):
     # CreatedArtRecipe.Build (X:1905–1967): tier 0, one attack effect,
     # 25,000,000 maximum, 4 aura, once per turn (unlike the JSON abilities).
     # X:1914,1941 tier zero, recovery only, level five (absent from stock technique JSON).
-    sample(20542, 'realm', '第5层。主修修炼速度：10800/月。装备后高阶神通气血与仙体回复提高20%。同类功法加成取最高值。', True)
-    for element in '金木水火土':
+    recovery = '第5层。主修修炼速度：10800/月。装备后高阶神通气血与仙体回复提高20%。同类功法加成取最高值。'
+    c.realm_rows[recovery] = ['personal-tech', '8500005', '青岚城']
+    sample(20542, 'realm', recovery, True)
+    for serial, element in enumerate('金木水火土', 1):
         levels = [f'第{level}层。造成{level*5000000}点高阶伤害。消耗4点{element}灵气。每回合限用一次。'
                   for level in (1, 5)]
-        for text in levels:
+        for level, text in zip((1, 5), levels):
+            root = 860000 + serial
+            c.realm_rows[text] = ['personal-ability', str(root if level == 1 else root * 10 + level), '青岚城']
             sample(20575, 'realm', text, True)
         sample(1996, 'msg', '初成\n' + levels[0] + '\n\n圆满\n' + levels[1], True)
     for rank, ready in itertools.product(('灵阶', '仙阶'), ('可进阶', '全部')):
@@ -1253,7 +1263,7 @@ def build(data, qa):
         folder = 'XianTi.HeTi' if 'HeTi' in fname else 'XianTi'
         # Complete consumer rows above replace isolated operands, never both.
         if (folder == 'XianTi' and int(ln) in (7951, 8161, 8175, 8576, 19670, 20534, 20538,
-                                               20542, 20561, 20565, 20569, 20573) or
+                                               20542, 20548, 20561, 20565, 20569, 20573, 20575, 20605, 20606) or
                 folder == 'XianTi.HeTi' and int(ln) in (
                     6172, 6446, 6455, 6462, 17836, 19782, 19789, 30465, 30491, 30519,
                     32089, 32486, 32589, 33915, 34019, 39153)):
@@ -1266,6 +1276,12 @@ def build(data, qa):
                     # H:39127 stores a section key, not a body paragraph.
                     c.add_site('site-expansion', key, 'panel', '217年3月刊    ·    ' + text, key)
                     continue
+                if folder == 'XianTi' and int(ln) in (11107, 11113, 11117, 11160):
+                    # Describe returns individual lines to GetDesc1; only the
+                    # complete preview passes RegistrationHooks.ItemDescription.
+                    tag = 'adv-desc-gear' if int(ln) == 11160 else 'adv-desc-pill'
+                    base = next(r[3].split('\n本品进阶：')[0] for r in c.rows if r[1] == tag)
+                    text = base + '\n本品进阶：\n' + text
                 if folder == 'XianTi.HeTi' and int(ln) in (24808, 38575):
                     text += ' · 炼虚初期'
                 c.add_site('site-expansion', key, route, text, key)
@@ -1337,7 +1353,12 @@ def build(data, qa):
             print(json.dumps(row, ensure_ascii=False), file=f)
     with (gen / 'assemble-input.jsonl').open('w') as f:
         for row in meta_rows:
-            print(json.dumps([row[2], row[3]], ensure_ascii=False), file=f)
+            args = []
+            if row[4] and row[2] == 'realm':
+                args = c.realm_rows[row[3]]  # no bare formatter for attributed sites
+            elif row[4] and row[2] == 'registered-display':
+                args = [row[4].split(':')[-1]]
+            print(json.dumps([row[2], row[3], *args], ensure_ascii=False), file=f)
     print('generated', len(c.rows), dict(c.family_counts))
     print('regression', len(meta_rows) - len(c.rows), 'total', len(meta_rows))
 
