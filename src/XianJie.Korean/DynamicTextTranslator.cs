@@ -103,6 +103,9 @@ namespace XianJie.Korean
             if (!HasHan(source)) return source;
             string result = Compose(context, source, lookup);
             if (!HasHan(result)) return result;
+            if (context == "story.choice" && result != source &&
+                Regex.IsMatch(source, @"\A[^·<>\r\n]+(?:（已离世）| · (?:弟子|长老|掌门) · [^·<>\r\n]+)\z"))
+                return result;
             // The mod's own ProcessMonth / ChooseHome / TryInvite messages can also
             // reach UIPopTip after the mod caller has already localized the suffix.
             if (context == "journal.reward" && result != source &&

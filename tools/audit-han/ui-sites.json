@@ -146,9 +146,6 @@
   "WorldSites:0600010a": {
     "XianTi.HeTi.decompiled.cs:4499": "1dd4f54188bc76d0bd80ff38ff15687b90ef58e28c0959b276b1f5aafe1996be"
   },
-  "WorldSites:0600016e": {
-    "XianTi.HeTi.decompiled.cs:5977": "e211f389ef774d7a54d21e731386cd21873f723df4d6c92959bb5e1409e541a9"
-  },
   "WorldUiHooks.Card:Show": {
     "XianTi.HeTi.decompiled.cs:6446": "8d9f4ac845281da457536647e7d74aadeca0a5da436c9386d955e8b159037562",
     "XianTi.HeTi.decompiled.cs:6447": "7ec5ccce162e05302e47b0d271506920402cc0fb8a1048a6406d809b1629158a",
@@ -632,5 +629,11 @@
   },
   "WorldSites:060006d4": {
     "XianTi.HeTi.decompiled.cs:40462": "9726f23832b05e9da7c9aa14063b1158b587d6f87a7e3ba43429f131e2c4e6e5"
+  },
+  "internal:unused-private:PillDescription": {
+    "XianTi.decompiled.cs:2007": "b38b4644cffafb3b688d99a5343a1318e64ee023a556528d4eaf0f4bbe49a140"
+  },
+  "internal:unused-private:FormatNumber": {
+    "XianTi.HeTi.decompiled.cs:5977": "e211f389ef774d7a54d21e731386cd21873f723df4d6c92959bb5e1409e541a9"
   }
 }

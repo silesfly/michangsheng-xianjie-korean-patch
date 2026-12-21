@@ -1257,6 +1257,9 @@ def pool_for(code, pools, line='', literals=''):
         return 'node_path', pools['node_path']
     if re.search(r'AvatarBase\)Player\)\.name|Player\.name|PlayerEx\.Player.*name', code):
         return 'user', pools['user']
+    # ImmortalPlayerSect.ChooseHome captures the player's sect name, not an NPC.
+    if code.strip() == 'chosen' and '已立宗。山门位于' in line:
+        return 'user', pools['user']
     if re.search(r'\bchosen\b|\bname\b', code) and re.search(r'拜入|改任|卸任|辞别|升任|立宗|名册|开山|加入', line):
         return 'npc', pools['npc']
     if re.search(r'\bschool\b', code):

@@ -82,7 +82,10 @@ WORLD_INPUTS = {
 def family_sites(tag, route, text):
     key = tag, route
     if key in CORE_INPUTS:
-        return ['XianTi.decompiled.cs:' + str(CORE_INPUTS[key])]
+        sites = ['XianTi.decompiled.cs:' + str(CORE_INPUTS[key])]
+        if key == ('tech', 'realm') and '施展有灵气消耗的' in text:
+            sites.extend(['XianTi.decompiled.cs:20605', 'XianTi.decompiled.cs:20606'])
+        return sites
     lines = []
     if key in WORLD_INPUTS:
         lines = [WORLD_INPUTS[key]]
@@ -797,8 +800,10 @@ def discover_sites(data):
                     for s in v['lines']}
     reviewed = ui_requirements()
     out = []
-    for p in sorted(dec.glob('XianTi*/*.cs')):
-        for i, line in enumerate(p.read_text().splitlines(), 1):
+    modules = {p: p.read_text() for p in sorted(dec.glob('XianTi*/*.cs'))}
+    for p, source in modules.items():
+        lines = source.splitlines()
+        for i, line in enumerate(lines, 1):
             if not HAN.search(line) or not re.search(r'\+|\.Format\(|\.Concat\(|\.Join\(|\$"', line):
                 continue
             if re.search(r'Log(Error|Info|Warning|Debug)|throw new |modLog|\.LogWarning|\.LogError', line):
@@ -806,12 +811,24 @@ def discover_sites(data):
             key = p.name + ':' + str(i)
             digest, hooks = reviewed.get(key, (None, ''))
             internal = key in rev_internal or (hooks.startswith('internal:') and sha(line.strip()) == digest)
+            if internal and hooks.startswith('internal:unused-private:'):
+                token = hooks.split(':')[-1]
+                declaration = {'PillDescription': (2007, 'private const string PillDescription = '),
+                               'FormatNumber': (5973, 'private static string FormatNumber(long value)')}.get(token)
+                internal = bool(declaration and len(lines) >= declaration[0] and
+                                lines[declaration[0]-1].strip().startswith(declaration[1]) and
+                                sum(len(re.findall(r'\b' + re.escape(token) + r'\b', s))
+                                    for s in modules.values()) == 1)
             out.append((key, line.strip(), 'internal' if internal else 'display'))
     return out
 
 
 def coverage_for(line, status, texts):
     segs = sitegen.segments(line)
+    # PassiveText indexes one element, never the whole alphabet (X:20605).
+    # Demand the actual displayed branches, including the unrestricted case.
+    if line == 'string text = ((d.PassiveElement < 0) ? "任意" : ("金木水火土剑"[d.PassiveElement] + "系"));':
+        segs = ['任意'] + [element + '系' for element in '金木水火土剑']
     missing = [seg for seg in segs if not any(seg in text for text in texts)]
     if status == 'internal':
         coverage = 'internal'
@@ -954,6 +971,7 @@ def write_queues(work, version, failures):
 REAL_SITES = {
     ('X:1641', 'msg'), ('X:13905', 'panel'), ('H:544', 'msg'), ('H:591', 'msg'),
     ('H:605', 'msg'), ('H:610', 'msg'), ('H:9603', 'panel'), ('H:20353', 'action-info'),
+    ('H:32089', 'panel'),
 }
 
 
@@ -973,6 +991,19 @@ def runtime_cases(c, data):
         site = ('XianTi' if core else 'XianTi.HeTi') + '.decompiled.cs:' + str(line)
         c.add_site('runtime', site, route, text, site)
 
+    # CreatedArtRecipe.Build (X:1905–1967): tier 0, one attack effect,
+    # 25,000,000 maximum, 4 aura, once per turn (unlike the JSON abilities).
+    for element in '金木水火土':
+        levels = [f'第{level}层。造成{level*5000000}点高阶伤害。消耗4点{element}灵气。每回合限用一次。'
+                  for level in (1, 5)]
+        for text in levels:
+            sample(20575, 'realm', text, True)
+        sample(1996, 'msg', '初成\n' + levels[0] + '\n\n圆满\n' + levels[1], True)
+    for rank, ready in itertools.product(('灵阶', '仙阶'), ('可进阶', '全部')):
+        sample(9920, 'panel', f'目标：{rank}　筛选：{ready}\n可用灵韵：灵阶 0（每件2）　仙阶 0（每件32）；优先消耗低品材料', True)
+    for preview in ('保留原有特殊机制', '此物特殊机制保持原有效果'):
+        sample(9965, 'panel', preview + '\n触发条件、消耗与特殊机制保持原值', True)
+    sample(12789, 'honorific', '도우道祖')
     sample(7845, 'msg', '服用青霄蕴元丹：修为 +1亿；需自行突破，不增加丹毒。', True)
     sample(835, 'panel', '金源金丹（九品）\n气血上限 +270　修炼速度 +18%\n战斗开始时，额外吸收两点金系灵气。')
     sample(20701, 'action-info', '청운문门人名册（共12人）')

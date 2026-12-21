@@ -60,6 +60,16 @@ class AssemblyChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             real_site(meta, 'msg', 'different')
 
+    def test_user_created_sect_never_uses_npc_pool(self):
+        pools = {'user': ['도우'], 'npc': ['陆衡']}
+        self.assertEqual(('user', pools['user']), sitegen.pool_for('chosen', pools, 'chosen + "已立宗。山门位于"'))
+
+    def test_indexed_school_requires_every_displayed_alternative(self):
+        line = 'string text = ((d.PassiveElement < 0) ? "任意" : ("金木水火土剑"[d.PassiveElement] + "系"));'
+        cases = ['任意'] + [e + '系' for e in '金木水火土剑']
+        self.assertEqual('covered', coverage_for(line, 'display', cases)[2])
+        self.assertEqual(['剑系'], coverage_for(line, 'display', cases[:-1])[1])
+
     def test_drift_revokes_impossible_review_exclusions(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'decompiled/XianTi.HeTi/XianTi.HeTi.decompiled.cs'

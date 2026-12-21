@@ -88,6 +88,41 @@ internal static class ReviewedDisplay
         string kopatch = lookup("__kopatch", source);
         if (kopatch != source && !DynamicTextTranslator.HasHan(kopatch)) return kopatch;
 
+        // RealmWorldAbilityController.SetStatus receives ID-first rows from
+        // BuildNpcMatchSummary. The payload contains names, never a lookup key.
+        const string matches = "找到多个匹配 NPC，请输入数字 ID：";
+        if (source.StartsWith(matches, StringComparison.Ordinal))
+        {
+            string prefix = Frag(lookup, matches);
+            string payload = source.Substring(matches.Length);
+            if (prefix != null && Regex.IsMatch(payload, @"\A[0-9]+ [^；\r\n]+(?:；[0-9]+ [^；\r\n]+)+(?:；另有[0-9]+名)?\z"))
+            {
+                string[] rows = payload.Split('；');
+                for (int i = 0; i < rows.Length; i++)
+                {
+                    int space = rows[i].IndexOf(' ');
+                    if (space < 0) rows[i] = DisplayPatterns.Render(rows[i], lookup);
+                    else
+                    {
+                        string[] parts = rows[i].Substring(space + 1).Split('·');
+                        for (int j = 0; j < parts.Length; j++) parts[j] = Name(lookup, parts[j]) ?? parts[j];
+                        rows[i] = rows[i].Substring(0, space + 1) + string.Join("·", parts);
+                    }
+                }
+                return prefix + string.Join("；", rows);
+            }
+        }
+        Match decree = Regex.Match(source, @"\A道祖敕命已生效：NPC ([0-9]+) 的境界、寿元、战斗属性与悟道已更新。(?: 当前为([^。\r\n]+)。)?\z");
+        if (decree.Success)
+        {
+            string head = Frag(lookup, "道祖敕命已生效：NPC ");
+            string update = Frag(lookup, " 的境界、寿元、战斗属性与悟道已更新。");
+            string current = Frag(lookup, " 当前为");
+            string stage = Name(lookup, decree.Groups[2].Value);
+            if (head != null && update != null && (!decree.Groups[2].Success || (current != null && stage != null)))
+                return head + decree.Groups[1].Value + update + (decree.Groups[2].Success ? current + stage + "." : "");
+        }
+
         // Auction invitation template (H:7150).
         Match auction = Regex.Match(source,
             @"\A道友见字如晤。(.+?)((?:每年|每隔[0-9]+年)，于[0-9]+月1日至28日开拍)。本届已备妥品目，恭候莅临。\n地点：(.+?)，请找(.+?)办理入场。\n入场费([0-9]+)灵石，可寄售三件物品，每届只能参加一次。以灵石竞价，按原版规则结算。附上本届品目，若已错过日期，请等候下一届通知。\z");
