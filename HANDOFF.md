@@ -1,3 +1,11 @@
+## RCD7E0158 · 2026-12-22 KST · v0.2.2 배포 완료
+
+- 교차 리뷰 APPROVE 후 fix/xj-v022(9fc03e2 + 안내문) → main FF, 태그 [v0.2.2](https://github.com/silesfly/michangsheng-xianjie-korean-patch/releases/tag/v0.2.2) `2b193eeab78b87047179f0a7b4ca3adcede99357`. 원격 대조, GitHub 소스만 공개(추가 자산 0).
+- tools/audit-han/build.sh f028d31: Release 경고·오류 0, package.py 엄격 검증, 실기 패키지와 7파일 전부 동일(9,806,750 B). DLL SHA-256 `cca8f051c694cb06f6541d62cfcab61a8b181f089b3dfc65c712f41f29cbe760`, 경로 오름차순 Workshop.sha256 지문 `980ac955799c06b23e42207b0d9afe5098991345484b64ba337ca971105491db`. fix/xj-v022 워크트리 .local/release_staging 보관. 일반 체크아웃 빌드는 Git 리비전(+9fc03e2…) 포함으로 제외.
+- 5090에서 7파일 SHA·소유자·AppID·기존 Mod.bin 확인, 기존 항목 3858664520 단일 갱신 k_EResultOK. 공개 API visibility=0, 1797880084(04:08:04 KST), 9,809,372 B(메타 2,622 B 포함), 한국어 변경 노트 확인. 예약 작업 해제, v0.2.2 메타 단일 ACL 보관.
+- NOT_RUN: 배포 중 게임 재실행(기존 f028d31 검증 사용), 신규 구독·구독본 SHA(5090 구독 폴더 없음), 전체 진행·다해상도. 다음: NpcDestinationSearch Placeholder 중문 힌트 1건과 PersonalRows null 가드 보완(비차단).
+- RESOLVED: 9fc03e2 Plugin.cs:9 / csproj:6은 0.2.2, README.md:3,6,12,27 및 CHANGELOG.md:3 최신판 표시는 0.2.1 → 2b193ee에서 0.2.2로 일치.
+
 ## RCD7E0158 · 2026-12-22 KST · v0.2.2 2차 REJECT 수정 · 재리뷰 대기
 - `fix/xj-v022`: 8999ef4 → 65f8d18(감오·개인 ID) → 60d7247(등록 설명) → **f028d318d231035134365e2a546a7ecafef8c9e2**(실기 진척도). DLL SHA-256 `cca8f051c694cb06f6541d62cfcab61a8b181f089b3dfc65c712f41f29cbe760`. 푸시·배포 없음.
 - **RESOLVED** 8999ef4 HANDOFF:4–6, tools/audit-han/README:5,8–9의 혼합·등록 재생 주장을 철회한다. X:5776 / EngTranslatorMod:1011,1024–1026 / etc.txt:41–42,143,145–147 / KoreanUIFixes:654,676의 사념·설명 접두사와 `점 상승`을 DisplayPatterns.Insight와 WorldUiHooks.InsightDetail에서 처리. HookProbe는 IL 피연산자, 사전 중복값, 실제 SiXuEffect.Rewrite 재생.
