@@ -811,6 +811,12 @@ def discover_sites(data):
             key = p.name + ':' + str(i)
             digest, hooks = reviewed.get(key, (None, ''))
             internal = key in rev_internal or (hooks.startswith('internal:') and sha(line.strip()) == digest)
+            if internal and hooks == 'internal:craft-api':
+                # Two public overloads and one forwarding call, no in-scope consumer.
+                internal = (sum(s.count('TryCraft') for s in modules.values()) == 3 and
+                            lines[6686].strip() == 'public static bool TryCraft(Avatar player, int recipeId, out string message)' and
+                            lines[6689].strip() == 'return TryCraft(player, recipeId, immortalRecipe != null && immortalRecipe.MinimumStage >= 16, out message);' and
+                            lines[6692].strip() == 'public static bool TryCraft(Avatar player, int recipeId, bool immortalRealm, out string message)')
             if internal and hooks == 'internal:teleport-success':
                 # H:33920 only calls SetStatus on failure. The success-only
                 # destination is not the NPC destination list (H:32089).
@@ -1140,10 +1146,24 @@ def build(data, qa):
         '홍길동已加入青云门，列为弟子。',
         *(f'青云门已立宗。山门位于{place}。 ' for place in ('凌霄剑宗', '青莲仙宗', '天衍道宗')),
     }
+    # gen4.py:253–261 used a literal absent from both random given-name tables.
+    # Rebuild only the pinned 21 inputs with randomName() components observed
+    # on the QA save. The base localization translates the tables before joining.
+    base = read(qa / 'base.json')
+    surname, male, female = [read(game / f'd_randomName.py.{part}.json')
+                             for part in ('firstName', 'lastName', 'WomanLastName')]
+    if any(x['Name'] == '青云' for t in (male, female) for x in t.values()):
+        raise ValueError('Recheck random NPC name provenance')
+    names = [base[surname[f]['Name']] + base[t[g]['Name']]
+             for f, t, g in [('1', female, '162'), ('324', male, '672'), ('10', male, '866')]]
+    replaced = []
     for path in sorted(REG.glob('*.jsonl.gz')):
         with gzip.open(path, 'rt', encoding='utf-8') as src:
             for line in src:
                 route, text = json.loads(line)
+                if path.stem == 'reviewer-2903.jsonl' and '李青云' in text:
+                    replaced.append((route, text))
+                    text = text.replace('李青云', names[(len(replaced) - 1) % len(names)])
                 row = ['regression', path.stem, route, text, '', '']
                 if path.stem in ('reviewer-2903.jsonl', 'reviewer-verified.jsonl') and (
                         text in user_sect or (route == 'action-info' and text.startswith(
@@ -1152,6 +1172,8 @@ def build(data, qa):
                 if (path.stem, route, text) in impossible and text not in generated:
                     row.append('synthetic')
                 meta_rows.append(row)
+    if sha(json.dumps(replaced, ensure_ascii=False)) != 'e2fe386ae332a8f992320eb381f39b146b5a19a83fa35c46b1a33d53ced6bc05':
+        raise ValueError('Recheck reviewer NPC fixtures')
     for route, text in SYNTHETIC_REGRESSION:
         meta_rows.append(['regression', 'synthetic-impossible', route, text, '', '', 'synthetic'])
     gen = Path(os.environ.get('XJ_WORK', '.'))

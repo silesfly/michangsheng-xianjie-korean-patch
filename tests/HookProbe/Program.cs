@@ -125,6 +125,9 @@ void Inspect()
             throw new InvalidDataException(type + "." + method + ": " + member);
     }
     foreach (var (typeName, target, handler) in new[] {
+        ("XianTiUi", "String BodyText(Avatar)", "BodyLoss"),
+        ("CyEmail", "String GetContent(String,EmailData)", "Auction"),
+        ("FpUIMag", "Void Init()", "BattleName"),
         ("SiXuTypeCell", "Void SetContent(String,Int32,String)", "Thought"),
         ("SiXuTypeCell", "Void setContent(String,String)", "Thought"),
         ("UISiXuItem", "Void SetData(SiXuData)", "ThoughtRow"),
@@ -153,7 +156,8 @@ void Inspect()
                 i.Operand is not MethodReference call || call.Name != "Patch").Select(i => i.Operand as string).ToList();
             return argsAtSite.Contains(target) && argsAtSite.Contains(handler);
         });
-        var owner = typeName == "RealmWorldAbilityController" ? world.MainModule.GetType("XianTiHeTiMod." + typeName)
+        var owner = typeName == "XianTiUi" ? core.MainModule.GetType("XianTiMod.XianTiUi")
+            : typeName == "RealmWorldAbilityController" ? world.MainModule.GetType("XianTiHeTiMod." + typeName)
             : game.MainModule.GetType(typeName.Replace('+', '/'));
         if (!owner.Methods.Any(m => Signature(m) == target) ||
             !binder.Methods.Any(m => m.Name == handler) || !bound)

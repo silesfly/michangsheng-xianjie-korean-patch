@@ -59,12 +59,14 @@ namespace XianJie.Korean
             if (after != null)
             {
                 var patches = installed.Postfixes.ToArray();
-                var prior = patches.Single(p => p.owner == after && p.PatchMethod.DeclaringType == Core("SaveSlotRealmNamePatch")
+                var predecessor = after == Compatibility.WorldId
+                    ? World("HighRealmBeastPreparePanelPatch") : Core("SaveSlotRealmNamePatch");
+                var prior = patches.Single(p => p.owner == after && p.PatchMethod.DeclaringType == predecessor
                                               && p.PatchMethod.Name == "Postfix");
                 var ours = patches.Single(p => p.owner == Plugin.GUID && p.PatchMethod == handler.GetMethod(postfix, Members));
                 var order = PatchProcessor.GetSortedPatchMethods(original, patches);
                 if (order.IndexOf(prior.PatchMethod) < 0 || order.IndexOf(ours.PatchMethod) <= order.IndexOf(prior.PatchMethod))
-                    throw new InvalidOperationException("Slot postfix order not verified");
+                    throw new InvalidOperationException("Postfix order not verified: " + signature);
             }
         }
 

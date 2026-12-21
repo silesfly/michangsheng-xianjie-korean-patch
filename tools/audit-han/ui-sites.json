@@ -1,4 +1,18 @@
 {
+  "internal:craft-api": {
+    "XianTi.decompiled.cs:6714": "9762ece8203adee1ab399a533a29c0122d8f0b0918d5d707187bf77d2d2e0ec0",
+    "XianTi.decompiled.cs:6738": "ce4059c3c02423c1a434176291ff3fb512dbd9d4ae5c859a44fd97edc0f5f918"
+  },
+  "WorldUiHooks.BodyLoss:BodyText": {
+    "XianTi.decompiled.cs:20915": "35c14e2f7e0b81b0d86f3cbb2834c588cd72e41127683082f50a54b9e3ca5ec9"
+  },
+  "WorldUiHooks.Auction:GetContent": {
+    "XianTi.HeTi.decompiled.cs:7150": "134405d2895479314a80abf9c5bf477f17c1d665bc9654ac39628a50cb7e7aa9"
+  },
+  "WorldUiHooks.BattleName:Init": {
+    "XianTi.HeTi.decompiled.cs:24808": "6ea2ff6167f8912b7d1e04043c488e58ed101fe266d513ea156e0f0d6a13417f",
+    "XianTi.HeTi.decompiled.cs:38575": "edd0568229a83a51cecc72bd64448abe00a7a2e42ad237c6a604d5aefa31f412"
+  },
   "WorldUiHooks.ArtLabel:Label": {
     "XianTi.decompiled.cs:1546": "892b5b1d6b595c161e7e070ac5668fee53a57cd854f080d9d54078b07f20ada7",
     "XianTi.decompiled.cs:1551": "c7a910c7914c5f98cd37e71e8990fc7d27a825db29035adbc3797e50eb71a319",

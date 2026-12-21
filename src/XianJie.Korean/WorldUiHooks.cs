@@ -176,12 +176,17 @@ namespace XianJie.Korean
         };
 
         private static FieldInfo db;
-        private static PropertyInfo npcs;
+        private static PropertyInfo npcs, activeBeast;
         internal static void Install(PresentationHooks hooks)
         {
             var self = typeof(WorldUiHooks);
             db = hooks.Runtime.Game.GetType("jsonData", true).GetField("instance");
             npcs = AccessTools.Property(hooks.World("ImmortalNpcConfig"), "Current");
+            activeBeast = AccessTools.Property(hooks.World("HighRealmBeastBattleRuntime"), "Active");
+            hooks.Patch(hooks.Core("XianTiUi"), "String BodyText(Avatar)", self, postfix: nameof(BodyLoss));
+            hooks.Patch(hooks.Runtime.Game.GetType("CyEmail", true), "String GetContent(String,EmailData)", self, postfix: nameof(Auction));
+            hooks.Patch(hooks.Runtime.Game.GetType("FpUIMag", true), "Void Init()", self,
+                postfix: nameof(BattleName), after: Compatibility.WorldId);
             hooks.Patch(hooks.World("ImmortalPlayerSect"), "String SiteName(ImmortalLocalSite,ImmortalSectState)",
                 self, postfix: nameof(Site));
             hooks.Patch(hooks.World("ImmortalNpcInfoLayout"), "Void Show(Font,Color,String[])", self, prefix: nameof(Card));
@@ -225,6 +230,30 @@ namespace XianJie.Korean
                 "Void Label(String,Single,Single,Single,Single,Int32,Color,Action,Boolean)", self, prefix: nameof(PressLabel));
             foreach (var token in CoreSites) hooks.PatchDisplay(hooks.Runtime.Core.ManifestModule.ResolveMethod(token));
             foreach (var token in WorldSites) hooks.PatchDisplay(hooks.Runtime.World.ManifestModule.ResolveMethod(token));
+        }
+
+        // Both callers consume presentation strings. Never write into the avatar or mail DTO.
+        private static void BodyLoss(ref string __result)
+        {
+            if (__result != null && __result.Contains("（损耗")) __result = Message(__result);
+        }
+
+        private static void Auction(ref string __result)
+        {
+            if (__result != null && __result.StartsWith("道友见字如晤。", StringComparison.Ordinal))
+                __result = Message(__result);
+        }
+
+        private static void BattleName(object __instance)
+        {
+            UiTreeLocalizer.Label(RegisteredText.Member(__instance, "npcName"), raw =>
+            {
+                var beast = activeBeast.GetValue(null);
+                string name = RegisteredText.Member(beast, "Name") as string;
+                string realm = RegisteredText.Member(beast, "RealmName") as string;
+                if (string.IsNullOrEmpty(name) || raw != name + " · " + realm) return raw;
+                return Message(name) + " · " + Message(realm);
+            });
         }
 
         private static void ArtLabel(string __1, ref string __2)
