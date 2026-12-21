@@ -13,7 +13,7 @@ from pathlib import Path
 
 # KOPATCH GLYPH_UNSUPPORTED: rare brackets / fullwidth vertical bar used as
 # display separators, never translated themselves.
-GLYPHS = '【】［］「」『』《》〈〉〔〕〖〗｜'
+GLYPHS = '【】（）；［］「」『』《》〈〉〔〕〖〗｜'
 
 
 def sha(value):

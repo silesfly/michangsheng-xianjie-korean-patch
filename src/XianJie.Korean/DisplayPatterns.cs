@@ -69,7 +69,7 @@ namespace XianJie.Korean
                 ["遭守军击退。"]="수비군에 격퇴됐습니다.", ["攻占山门。"]="산문을 점령했습니다.",
                 ["未能迫降。"]="복속에 실패했습니다.", ["夺得灵蕴#缕。"]="영온 {2}가닥을 빼앗았습니다.",
                 ["破去守山阵一重，阵力余#。"]="수산진 한 겹을 돌파했습니다. 남은 진력: {2}." })
-                Add("@进攻@，" + outcome.Key, "{0}에서 {1}을 공격해 " + outcome.Value);
+                Add("@进攻@，" + outcome.Key, "__ATTACK__" + outcome.Value);
             foreach (var grade in Grades)
                 foreach (var quality in new Dictionary<string,string> { ["下品"]="하품", ["中品"]="중품", ["上品"]="상품" })
                     Add(grade.Key + quality.Key, grade.Value + " " + quality.Value);
@@ -774,7 +774,7 @@ namespace XianJie.Korean
                 string key = attack.Groups[4].Value;
                 if (a != attack.Groups[1].Value && b != attack.Groups[2].Value && Clean(a) && Clean(b) &&
                     Clean(c) && c != attack.Groups[3].Value && phrase != key && Clean(phrase))
-                    return a + "에서 " + b + "을 공격해 " + c + phrase;
+                    return KoreanParticles.AttackPrefix(a, b) + c + phrase;
             }
             if (source.StartsWith("先修至", StringComparison.Ordinal) && source.EndsWith("。", StringComparison.Ordinal))
             {
@@ -873,7 +873,17 @@ namespace XianJie.Korean
                         value = MatchDisplay(s, lookup, false);
                     args[i] = value;
                 }
-                var result = string.Format(System.Globalization.CultureInfo.InvariantCulture, rule.Text, args);
+                string result;
+                if (rule.Text.StartsWith("__ATTACK__", StringComparison.Ordinal))
+                {
+                    string outcome = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        rule.Text.Substring("__ATTACK__".Length), args);
+                    string attacker = args[0] as string ?? args[0].ToString();
+                    string defender = args[1] as string ?? args[1].ToString();
+                    result = KoreanParticles.AttackPrefix(attacker, defender) + outcome;
+                }
+                else
+                    result = string.Format(System.Globalization.CultureInfo.InvariantCulture, rule.Text, args);
                 if (!DynamicTextTranslator.HasHan(result)) return result;
                 // The user-chosen recipe name is an opaque user-name slot; keep the
                 // reviewed template even when that single slot still contains Han.

@@ -89,6 +89,10 @@ class AssemblyChecks(unittest.TestCase):
         self.assertEqual([{'kind': 'text', 'segment_index': 0, 'raw_start': 0},
                           {'kind': 'glyph', 'glyph': '｜', 'raw_offset': 4},
                           {'kind': 'text', 'segment_index': 1, 'raw_start': 5}], mapping['pieces'])
+        rows, mapping = kopatch_input.convert_entry({'id': 'x4', 'source': '功法·鸿始·废丹（已领悟）'})
+        self.assertEqual(['功法·鸿始·废丹', '已领悟'], [r['source'] for r in rows])
+        self.assertEqual(['（', '）'], [g['glyph'] for g in mapping['glyphs']])
+        self.assertEqual('功法·鸿始·废丹（已领悟）', mapping['raw_source'])
 
     def test_unknown_runs_separate_synthetic_names(self):
         corpus = '金虹剑派进攻竹山宗。 是否发兵？\n妖兽的骨，可用于炼器。'

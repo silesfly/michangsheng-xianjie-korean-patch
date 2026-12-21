@@ -777,6 +777,19 @@ void Catalog()
     if ((string)Pure("SaveDisplayHooks", "LocalizeJournal", "217年11月   青岚城离开太玄剑宗。", resolve) !=
         "217년 11월   青岚城, 태현검종에서 떠나다.") throw new InvalidDataException("Journal actor overwritten");
     Audit("advance", Tip("锈渍铁剑 ×1 已提升至灵阶。"), "녹슨 철검 ×1 승급 완료: 영품.");
+    foreach (var (word, consonant, vowel, expected) in new[] {
+        ("화진교", "이", "가", "화진교가"), ("능소검종", "이", "가", "능소검종이"),
+        ("금홍검파", "을", "를", "금홍검파를"), ("청련선종", "을", "를", "청련선종을") })
+        if ((string)Pure("KoreanParticles", "With", word, consonant, vowel) != expected)
+            throw new InvalidDataException("Particle helper failed: " + expected);
+    Audit("war attack no-batchim", Finished("金虹剑派进攻竹山宗，攻占山门。"),
+        "금홍검파가 죽산종을 공격, 산문을 점령했습니다.");
+    Audit("war attack batchim", Finished("凌霄剑宗进攻青莲仙宗，遭守军击退。"),
+        "능소검종이 청련선종을 공격, 수비군에 격퇴됐습니다.");
+    Audit("war attack mixed", Finished("化尘教进攻凌霄剑宗，未能迫降。"),
+        "화진교가 능소검종을 공격, 복속에 실패했습니다.");
+    Audit("war attack object-vowel", Finished("青莲仙宗进攻金虹剑派，遭守军击退。"),
+        "청련선종이 금홍검파를 공격, 수비군에 격퇴됐습니다.");
     Audit("page", Panel("2 / 2 页 · 13组"), "2 / 2쪽 · 13묶음");
     Audit("skill", Panel("天刃诀 · 第5层"), "천인결 · 제5층");
     Audit("golden selection", Panel("金源金丹（九品）\n气血上限 +270　修炼速度 +18%\n战斗开始时，额外吸收两点金系灵气。"));
