@@ -1,3 +1,18 @@
+## RCD7E0158 · 2026-12-21 KST · KOPATCH rerun-next 12건 반영·용어/필터 정리·잔여 큐 0 (6853c0c)
+
+로컬 `fix/xj-v021-RCD7E0158`, 코드 `6853c0cd70128800e1cb4b5e36f1a86aa3c71d0d`. 이 기록은 HANDOFF 커밋으로 추가했다. 5090 KOPATCH v3.2.4(Windows exe SHA-256 `f2ab5e9072b4b39e3e39e99a18988f2b8769c1074c9fb341e67dafdde8b7535a`, Linux `32cfe163447b642b1313a0b6e8a18d282e72e930f70a31f2d790245d4dd9b7bb`)만 사용했고 GPT/Claude/DeepSeek 번역은 쓰지 않았다. 푸시·업로드 없음.
+
+| 감사 | 입력 | 완료 | 혼합 | 미번역(불변) | 사용자명 합성 | covered/uncovered |
+|---|---:|---:|---:|---:|---:|---:|
+| rerun-next 전 (41b6e75) | 47561 | 47396 | 6 | 150 | 9 | 323 / 96 |
+| rerun-next 후 (6853c0c) | 47561 | **47397** | 6 | **149** | 9 | 323 / 96 |
+
+- **KOPATCH 실행:** finetuning 세션 종료(10:33 KST) 후 5090 :8080 `/health loaded=false`, controller `state=stopped`, lease 없음 확인. `translate --draft-split=on --polish --limit 40` 2회: 1차 12원문 17세그먼트 → `translated 17/17`, `review selected=17`; 2차 용어 미준수 3행(89f66#0·5c0514·ade715) → 3/3 PASS. exit 5·실패 행 없음. 1차 draft는 M4 `:11438` muse-glimmer-unc 3행 + 5090 `:8080` 14행, 2차는 M4 1행 + 5090 2행, 검수는 모두 5090 `:8080` gemma4-31b-kopatch. draft 회수 확인 `stopped=true free_mib=26966/26788`, 종료 후 reviewer를 controller로 정지하고 `/health loaded=false` 확인.
+- **반영 (`apply_rerun_next.py`):** `rerun-next-result.tsv` 12원문/17세그먼트 PASS를 매핑 `pieces`로 재조립(글리프 `（）`·`；` 누락 0, 원문 앞뒤 공백 보존)하고 `check_pair` 통과. 960cc `功法·鸿始·废丹（已领悟）` → `공법·홍시·폐단（깨달음 완료）`를 `KopatchLabels.Korean`에 추가(해시 259→260). repolish 11행 교체: delivery `领取、交付宗务`→`수령, 종무 보고`, faction 4행 `诸宗共守`→`제종 공수`(2차 glossary 강제), mainline `主线酬谢`→`주선 보상`(뒤 공백 포함), promotion `승진`/`올랐습니다`/`승진`(2차 glossary), local-contract `HeTi.us_116cf...`→`20천영석`·`5천영석` 보존. `localization/glossary.json` terms에 `交付宗务`=보고, `主线酬谢`=주선 보상, `诸宗共守`=제종 공수, `升任`=승진, `提升为`=승진 추가. `assemble.py` repolish 필터를 mainline/faction 목표 누락만 검출하도록 수정하고 메인 체크아웃 비공개 workbatches도 동기화.
+- **검증:** Release net472 빌드(작업트리·감사 아카이브) 경고 0·오류 0. 감사 패키지 DLL SHA-256 `839bf6fc02dd4d0c5f5f720fb58d4c222be4e48d3b5f389407c5b9d070f62658`(작업트리 직접 빌드 `0173d070a6e328f912c2d8b2175c8183be200e41e3a39f68315d76c1415c833a`, 경로 차이), catalog `9bafaa06408024b66e59e8dd7e6fe2c03ea59ee8de0188153cbb38c2b1b16c6b`, templates `357cecfc2aabf47d2c8a2917a7466b0166b676939c3f97af3da9ecbfb02db21e`. HookProbe PASS(19,228 조회·4,136 전개, 12,412 템플릿·33 효과, 맵 3 PNG). `audit.sh 6853c0c` 종료 1은 기존 uncovered 96 때문이고 수치는 위 표/생성 실패 1→0, real2 누수 0·사용자 슬롯 9, 잔여 큐 untranslated 1→0·repolish 10→0. `validate.py PASS CONTENT 6816 12412`(worktree·메인 workbatches), 감사 단위 13/13, Python 31/31.
+- **NOT_RUN:** 5090 실게임, 실제 Harmony 적용, Unity LoadImage, 독립 검토, 푸시·업로드.
+- **코드-문서 충돌:** RESOLVED — README:51,59의 현재 큐 262/71건과 65행 이전 라운드 서술이 실제 큐 0/0 및 수정된 필터와 달라 README·HANDOFF를 이 절로 정정. PENDING 없음.
+
 ## RCD7E0158 · 2026-12-21 KST · KOPATCH rerun4 반영·전투 조사 처리·잔여 큐 분류 (2c345be9)
 
 로컬 `fix/xj-v021-RCD7E0158`, 코드 `2c345be986c0992e66a81a954aef694912baed31`. 이 기록은 HANDOFF 커밋으로 추가했다. 5090·푸시·업로드·번역문 직접 작성 없음.
