@@ -845,11 +845,11 @@ def write_queues(work, version, failures):
             put('terminology: promotion (승급 vs 진급)', key, zh, ko, ctx)
         if '掌门' in zh and '장문인' in ko:
             put('terminology: sect master (장문인 vs 장문)', key, zh, ko, ctx)
-        if '主线酬谢' in zh or '주선 보상' in ko:
+        if '主线酬谢' in zh and '주선 보상' not in ko:
             put('terminology: mainline reward (主线酬谢 → 주선 보상)', key, zh, ko, ctx)
         if '화진교을' in ko:
             put('grammar: particle (화진교을 → 화진교를)', key, zh, ko, ctx)
-        if '诸宗共守' in zh or '제종 공수' in ko:
+        if '诸宗共守' in zh and '제종 공수' not in ko:
             put('terminology: faction ending (诸宗共守 → 제종 공수)', key, zh, ko, ctx)
     with (qdir / 'xianjie-v021-repolish.jsonl').open('w') as f:
         for entry in sorted(repolish.values(), key=lambda x: (x['issue'], x['key'])):
