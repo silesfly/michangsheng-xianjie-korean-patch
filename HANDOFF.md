@@ -7,7 +7,7 @@
 | rerun4 전 (b91ef3a) | 47561 | 47392 | 6 | 154 | 9 | 323 / 96 |
 | rerun4 후 (2c345be) | 47561 | **47396** | 6 | **150** | 9 | 323 / 96 |
 
-- **rerun4 반영 (`apply_rerun4.py`):** `rerun4-result.tsv` 4원문/14세그먼트를 csv 인용·멀티라인 파서로 읽어 PASS 검증. 191(`192` 아님) `c852...`은 `；` 분리 세그먼트 11개를 원문 순서로 재조립해 글리프(`【】`·`；`) 누락 0, 230 `31b6...`·231 `17c6...`는 원문 개행·太乙/混沌道祖 领域 설명을 그대로 복원해 `KopatchLabels.Korean`에 3해시 추가(256→259). 재조립 결과는 `rerun4-applied.jsonl`에 기록.
+- **rerun4 반영 (`apply_rerun4.py`):** `rerun4-result.tsv` 4원문/14세그먼트를 csv 인용·멀티라인 파서로 읽어 PASS 검증. 191 `c852...`은 `；` 분리 세그먼트 11개를 원문 순서로 재조립해 글리프(`【】`·`；`) 누락 0, 230 `31b6...`·231 `17c6...`는 원문 개행·太乙/混沌道祖 领域 설명을 그대로 복원해 `KopatchLabels.Korean`에 3해시 추가(256→259). 재조립 결과는 `rerun4-applied.jsonl`에 기록.
 - **entry 1 war-attack:** `KoreanParticles` 헬퍼 추가(한글 받침 `(AC00)%28`, 숫자 0/1/3/6/7/8 받침)로 `이/가`·`을/를` 선택. `DisplayPatterns` 전투 패턴에 KOPATCH 공통 앞절 `{0}이 {1}을 공격, `을 적용하고 outcome별 기존 검수 번역은 유지(`공격, ` 뒤 기존 결과 문구). `Fallback`의 奉表/收复 공격 경로도 동일 헬퍼 사용. war-attack synthetic repolish 항목은 큐에서 제거. HookProbe에 헬퍼 4케이스+실제명 4케이스(`금홍검파가 죽산종을`, `능소검종이 청련선종을`, `화진교가 능소검종을`, `청련선종이 금홍검파를`) 회귀 추가.
 - **잔여 큐 분류 (`rerun-next.jsonl` 12 = 전부 KOPATCH 재처리, `remaining-actions.json`):**
   - `untranslated` 1: `960cc...` `功法·鸿始·废丹（已领悟）` — stage1 격리 U+FF08/09; `kopatch_input.py` 글리프에 `（）`·`；` 추가로 `功法·鸿始·废丹`+`已领悟` 2세그먼트 입력 준비 완료(코드 처리 완료, 번역 재실행 필요).
