@@ -316,7 +316,9 @@ namespace XianJie.Korean
             string row = ((Component)__instance).gameObject.name;
             if (row.StartsWith("XianTi_Resident_", StringComparison.Ordinal))
                 Npc(__instance);
-            else if (row.StartsWith("XianTi_Visitor_", StringComparison.Ordinal))
+            // Returning from LunDao also rebuilds visitor rows via UINPCLeftList's
+            // native prefab. Match only the mod's fixed title, never the NPC name.
+            else if (row == "NPCLeftSVItem(Clone)" || row.StartsWith("XianTi_Visitor_", StringComparison.Ordinal))
                 UiTreeLocalizer.Label(RegisteredText.Member(__instance, "NPCTitle"),
                     s => s == "游历散修" ? Plugin.Show("dll.literal", s) : s);
         }
