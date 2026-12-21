@@ -833,11 +833,17 @@ def write_queues(work, version, failures):
                            'consumer': consumer_text}
     for r in rows:
         zh, ko, key, ctx = r.get('zh', ''), r.get('ko', ''), r.get('key', ''), r.get('context', '')
-        if ('交付' in zh and ('완료 보고' in ko or '납품' in ko)):
+        # Glossary: 交付 item -> 납품, 宗务/task -> 보고; 进阶 -> 진급, 晋升 -> 승급; 掌门 -> 장문.
+        is_sect = bool(re.search(r'宗务|任务|委托', zh))
+        is_goods = (not is_sect) and bool(re.search(r'丹药|灵石|材料|药资|仙元|药材|物资|核对|条件|交付[:：]|交付 ', zh))
+        if (is_goods and '완료 보고' in ko) or (is_sect and '납품' in ko and '보고' not in ko):
             put('terminology: delivery (납품 vs 완료 보고)', key, zh, ko, ctx)
-        if (('进阶' in zh or '晋升' in zh or '提升' in zh or '升任' in zh) and ('진급' in ko or '승급' in ko)):
+        bad_promotion = (('进阶' in zh and '진급' not in ko and '승급' in ko) or
+                         ('晋升' in zh and '승급' not in ko and '진급' in ko) or
+                         (('提升' in zh or '升任' in zh) and ('진급' in ko or '승급' in ko)))
+        if bad_promotion:
             put('terminology: promotion (승급 vs 진급)', key, zh, ko, ctx)
-        if '掌门' in zh and '장문' in ko and '장문인' not in ko:
+        if '掌门' in zh and '장문인' in ko:
             put('terminology: sect master (장문인 vs 장문)', key, zh, ko, ctx)
         if '主线酬谢' in zh or '주선 보상' in ko:
             put('terminology: mainline reward (主线酬谢 → 주선 보상)', key, zh, ko, ctx)

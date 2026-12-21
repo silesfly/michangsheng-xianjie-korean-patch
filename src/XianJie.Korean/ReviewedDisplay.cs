@@ -85,6 +85,8 @@ internal static class ReviewedDisplay
     internal static string Translate(string source, Func<string, string, string> lookup)
     {
         if (string.IsNullOrEmpty(source) || !DynamicTextTranslator.HasHan(source)) return source;
+        string kopatch = lookup("__kopatch", source);
+        if (kopatch != source && !DynamicTextTranslator.HasHan(kopatch)) return kopatch;
 
         // Auction invitation template (H:7150).
         Match auction = Regex.Match(source,

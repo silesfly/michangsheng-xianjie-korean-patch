@@ -118,7 +118,11 @@ namespace XianJie.Korean
         private static string Compose(string context, string source, Func<string,string,string> lookup)
         {
             if (context == "journal.rank")
-                return Regex.Replace(source, @"\A([^\r\n]+) · 第([0-9]+)名\z", "$1 · $2위");
+            {
+                string ranked = Regex.Replace(source, @"\A([^\r\n]+) · 第([0-9]+)名\z", "$1 · $2위");
+                if (ranked != source) return ranked;
+                return DisplayPatterns.Render(source, lookup);
+            }
             if (context == "journal.reward")
             {
                 string exactReward = lookup(context, source);

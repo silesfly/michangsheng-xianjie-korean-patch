@@ -105,7 +105,8 @@ void Inspect()
     var targetNames = new HashSet<string>();
     // The label-only initializer contains UI captions like "NPC ID(필수)", not hook signatures.
     foreach (var m in output.MainModule.Types.SelectMany(t => t.Methods).Where(m => m.HasBody &&
-                 !(m.IsConstructor && m.DeclaringType.FullName == "XianJie.Korean.PanelLabels")))
+                 !(m.IsConstructor && (m.DeclaringType.FullName == "XianJie.Korean.PanelLabels" ||
+                                       m.DeclaringType.FullName == "XianJie.Korean.KopatchLabels"))))
         foreach (var ins in m.Body.Instructions)
             if (ins.OpCode == OpCodes.Ldstr && ins.Operand is string name && name.EndsWith(')') &&
                 System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[A-Za-z0-9_`\[\]]+ [A-Za-z0-9_]+\(") && !name.Contains('|'))

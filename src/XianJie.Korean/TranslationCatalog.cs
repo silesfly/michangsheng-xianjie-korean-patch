@@ -95,8 +95,20 @@ namespace XianJie.Korean
                         return TemplateFormatter.Expand(source, actor, Translate);
                 return baseLookup(source) ?? source;
             }
+            // Explicit KOPATCH-reviewed display lookup used by composition fallbacks.
+            if (context == "__kopatch")
+            {
+                if (KopatchLabels.Korean.TryGetValue(hash, out var kopatch))
+                    return TemplateFormatter.Expand(source, kopatch, Translate);
+                return source;
+            }
             if (!exact.TryGetValue(context + ":" + hash, out var ko))
                 unique.TryGetValue(hash, out ko);
+            if (ko == null)
+            {
+                if (!KopatchLabels.Contexts.TryGetValue(context + ":" + hash, out ko))
+                    KopatchLabels.Korean.TryGetValue(hash, out ko);
+            }
             if (ko == null) return baseLookup(source) ?? source;
             return TemplateFormatter.Expand(source, ko, Translate);
         }
