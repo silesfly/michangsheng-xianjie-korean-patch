@@ -59,6 +59,50 @@ def synthetic_label_leaks(labels_path=None):
             if sha(source) in labels]
 
 
+# Independently assembled inputs bypass sitegen's expression parser. Pin the producer
+# and the DLL runner route; never infer attribution from shared Han fragments.
+CORE_INPUTS = {
+    ('adv-cost-long', 'panel'): 9969, ('adv-desc-pill', 'registered-display'): 11271,
+    ('adv-desc-gear', 'registered-display'): 11296, ('tech', 'realm'): 20548,
+    ('ability', 'realm'): 20575,
+}
+WORLD_INPUTS = {
+    ('dir-step-future', 'task'): 17837, ('own-sect', 'sect-info'): 20444,
+    ('war-confirm', 'msg'): 30392, ('war-line', 'action-info'): 30461,
+    ('war-revenue', 'story.choice'): 30683, ('dir-stage', 'task'): 35390,
+    ('dir', 'task'): 35396, ('dir-pop', 'msg'): 35410,
+    ('gz-feature', 'journal-body'): 39040, ('war-feature', 'journal-body'): 39045,
+    ('gz-wendao', 'journal-body'): 39050, ('gz-yaowen', 'journal-body'): 39055,
+    ('gz-header-raw', 'journal-body'): 39123, ('gz-header', 'panel'): 39982,
+    ('gz-break-out', 'journal-body'): 40631, ('gz-seen', 'journal-body'): 40638,
+    ('gz-stock', 'journal-body'): 40660,
+}
+
+
+def family_sites(tag, route, text):
+    key = tag, route
+    if key in CORE_INPUTS:
+        return ['XianTi.decompiled.cs:' + str(CORE_INPUTS[key])]
+    lines = []
+    if key in WORLD_INPUTS:
+        lines = [WORLD_INPUTS[key]]
+    elif key == ('card', 'npc.card'):
+        for prefix, targets in {
+            '气血：': [6447], '遁速：': [6454, 19771], '种族：': [6455], '灵根：': [6463, 19790],
+            '境界：': [19767], '年龄：': [19768], '气血上限：': [19769], '资质：': [19770],
+            '好感：': [19773], '身份：': [19774],
+        }.items():
+            if text.startswith(prefix):
+                lines = targets
+                break
+    elif key == ('gz-fixed', 'panel'):
+        if text.startswith('道友的名帖还在册上。'):
+            lines = [39618]
+        elif text.startswith('下期送达  '):
+            lines = [40072]
+    return ['XianTi.HeTi.decompiled.cs:' + str(n) for n in lines]
+
+
 class Corpus:
     def __init__(self):
         self.rows = []
@@ -70,8 +114,13 @@ class Corpus:
         if not text or key in self.seen:
             return
         self.seen.add(key)
-        self.rows.append((family, tag, route, text, ''))
-        self.family_counts[family] += 1
+        sites = family_sites(tag, route, text)
+        if sites:
+            for site in sites:
+                self.add_site(family, site, route, text, tag)
+        else:
+            self.rows.append((family, tag, route, text, ''))
+            self.family_counts[family] += 1
 
     def add_site(self, family, site, route, text, tag):
         key = (site, route, text)
@@ -900,6 +949,71 @@ def write_queues(work, version, failures):
           'kopatch', converted)
 
 
+# real2.py's tags are not uniformly valid (X:15492 also includes 万).
+# Only admit reviewed producer/route pairs; verify the parallel input files.
+REAL_SITES = {
+    ('X:1641', 'msg'), ('X:13905', 'panel'), ('H:544', 'msg'), ('H:591', 'msg'),
+    ('H:605', 'msg'), ('H:610', 'msg'), ('H:9603', 'panel'), ('H:20353', 'action-info'),
+}
+
+
+def real_site(meta, route, text):
+    if (meta['route'], meta['text']) != (route, text):
+        raise ValueError('real2 input/metadata drift')
+    tag = meta['site']
+    if (tag, route) not in REAL_SITES:
+        return ''
+    module, line = tag.split(':')
+    return ('XianTi' if module == 'X' else 'XianTi.HeTi') + '.decompiled.cs:' + line
+
+
+def runtime_cases(c, data):
+    # HookProbe examples, numeric branches and opaque slots; no saved user data.
+    def sample(line, route, text, core=False):
+        site = ('XianTi' if core else 'XianTi.HeTi') + '.decompiled.cs:' + str(line)
+        c.add_site('runtime', site, route, text, site)
+
+    sample(7845, 'msg', '服用青霄蕴元丹：修为 +1亿；需自行突破，不增加丹毒。', True)
+    sample(835, 'panel', '金源金丹（九品）\n气血上限 +270　修炼速度 +18%\n战斗开始时，额外吸收两点金系灵气。')
+    sample(20701, 'action-info', '청운문门人名册（共12人）')
+    sample(20866, 'msg', '청운문十年开山，已有10名炼气、筑基弟子入门（22/50）。')
+    sample(32570, 'msg', '没有找到姓名或称号匹配“도우”的 NPC。')
+    sample(32690, 'msg', '找不到NPC 20001 的存档数据。')
+    sample(21106, 'msg', '将도우任命为掌门？原掌门将卸任为弟子。宗主可随时再次任免。')
+    sample(21030, 'msg', '邀请도우加入“청운문”？入宗后迁居山门，保留原有境界、背包和关系；原有门派身份将解除。')
+    sample(32731, 'msg', '道祖敕命已生效：NPC 20001 的境界、寿元、战斗属性与悟道已更新。')
+    sample(32573, 'msg', '找到多个匹配 NPC，请输入数字 ID：20001 도우；20002 도인')
+    for months in (7, 12, 40):
+        sample(13822, 'insight', f'{months // 12}年{months % 12}月', True)
+    sample(365, 'msg', '消耗1点仙灵力：金木水火土灵气各增加1点。')  # GetAuraPerElement:470
+    sample(4499, 'msg', '法天象地已激活：本回合所有技能伤害×2，受到伤害降低50%！')  # 4516–4532
+    for money in (0, 12000, 120000000):
+        sample(9613, 'panel', f'{money}灵石')
+    for building, level in itertools.product(('议事堂', '传法阁', '灵田'), range(1, 6)):
+        sample(20532, 'story.choice', f'{building}（{level}/5） · {200*(level+1)}千灵石 / {10*(level+1)}万灵石')
+    for title in ('掌门', '长老', '弟子'):
+        sample(21106, 'msg', f'将도우任命为{title}？宗主可随时再次任免。')
+    sample(32731, 'msg', '道祖敕命已生效：NPC 20001 的境界、寿元、战斗属性与悟道已更新。 当前为炼虚初期。')
+    world = (data / 'decompiled/XianTi.HeTi/XianTi.HeTi.decompiled.cs').read_text().splitlines()
+    for line in sitegen.segments(world[38979]):
+        sample(38984, 'msg', '魏无极：' + line)
+
+
+def impossible_reviews(data, house_names):
+    # Source changes invalidate the exclusion, not the reviewer corpus. Each key
+    # is an exact (fixture archive, route, source) tuple, never a substring rule.
+    path = data / 'decompiled/XianTi.HeTi/XianTi.HeTi.decompiled.cs'
+    lines = path.read_text().splitlines()
+    excluded = set()
+    if sha('\n'.join(lines[30384:30392])) == '5ba8ea2a60ee046982afa967d8c373baf3ee71abc89ee80e8abc6b0691f74a75':
+        for house, aim, cost in itertools.product(house_names, ('劫掠灵蕴', '破其山阵'), ('', '、门派声望100点')):
+            excluded.add(('reviewer-2903.jsonl', 'msg', f'{house} · {aim}，耗二十缕灵蕴{cost}。是否发兵？'))
+    if sha('\n'.join(lines[32572:32592])) == 'e93760eb8429635cfe8e18dd6281e2cdbe978cbbad9f3ce6f67768f5430ba8ae':
+        for route in ('msg', 'panel', 'journal.reward'):
+            excluded.add(('reviewer-verified.jsonl', route, '找到多个匹配 NPC，请输入数字 ID：홍길동(20001)、김철수(20002)'))
+    return excluded
+
+
 def build(data, qa):
     global XJ_DATA_FOR_ASSEMBLY
     os.environ['XJ_DATA_FOR_ASSEMBLY'] = str(data)
@@ -939,6 +1053,7 @@ def build(data, qa):
                        read(m / 'config/XianTi.ImmortalLegacy.json'),
                        read(m / 'config/XianTi.ImmortalItems.json'), node, B['beasts'])
     family_other(c, W, LM, NP, items, node, Node, Loc)
+    runtime_cases(c, data)
     # Per-site expression expansion: every display site gets attributed inputs
     # built only from bound real config field pools through cover().
     pools = sitegen.load_pools(data)
@@ -952,11 +1067,28 @@ def build(data, qa):
             for route in routes:
                 c.add_site('site-expansion', key, route, text, key)
     meta_rows = list(c.rows)
+    impossible = impossible_reviews(data, NING + [node[s['node']]['name'] for s in LM['sects']])
+    generated = {row[3] for row in c.rows}
+    # Only these specific reviewer fixtures carry a user-created sect name.
+    # classify_row still requires every other Han character to be translated.
+    user_sect = {
+        '为“青云门”选择驻地。确认后扣除500千灵石和20枚万灵石，并启用当地的宗门山门。',
+        '青云门门人名册（共12人）', '青云门十年开山，已有10名炼气、筑基弟子入门（22/50）。',
+        '홍길동已加入青云门，列为弟子。',
+        *(f'青云门已立宗。山门位于{place}。 ' for place in ('凌霄剑宗', '青莲仙宗', '天衍道宗')),
+    }
     for path in sorted(REG.glob('*.jsonl.gz')):
         with gzip.open(path, 'rt', encoding='utf-8') as src:
             for line in src:
                 route, text = json.loads(line)
-                meta_rows.append(['regression', path.stem, route, text, '', ''])
+                row = ['regression', path.stem, route, text, '', '']
+                if path.stem in ('reviewer-2903.jsonl', 'reviewer-verified.jsonl') and (
+                        text in user_sect or (route == 'action-info' and text.startswith(
+                            '灵界：未加入\n\n仙界：未加入\n\n自建宗门：青云门\n\n'))):
+                    row[5] = '青云门'
+                if (path.stem, route, text) in impossible and text not in generated:
+                    row.append('synthetic')
+                meta_rows.append(row)
     for route, text in SYNTHETIC_REGRESSION:
         meta_rows.append(['regression', 'synthetic-impossible', route, text, '', '', 'synthetic'])
     gen = Path(os.environ.get('XJ_WORK', '.'))
@@ -972,7 +1104,7 @@ def build(data, qa):
         r2m = [json.loads(l) for l in r2meta.open()] if r2meta.exists() else []
         r2i = [json.loads(l) for l in r2inputs.open()] if r2inputs.exists() else []
         for m, (route, text) in zip(r2m, r2i, strict=True):
-            meta_rows.append(['regression', 'real2:' + str(m['site']), route, text, '',
+            meta_rows.append(['regression', 'real2:' + str(m['site']), route, text, real_site(m, route, text),
                               m.get('note', '')])
     with (gen / 'assemble-generated.jsonl').open('w') as f:
         for fam, tag, route, text, site in c.rows:
@@ -1151,6 +1283,9 @@ def check(version, work):
     print('UI bindings', dict(Counter(s.get('ui', 'unknown') for s in display)))
     not_covered = coverage_gate(sites)
     label_leaks = synthetic_label_leaks()
+    labels = parse_labels(ROOT / 'src/XianJie.Korean/KopatchLabels.cs')['Korean']
+    label_leaks.extend((route, source, sha(source)) for tag, route, source in synthetic_regression
+                       if tag != 'synthetic-impossible' and sha(source) in labels)
     for route, source, digest in label_leaks:
         print('SYNTHETIC_LABEL_LEAK', json.dumps([route, source, digest], ensure_ascii=False))
     real2_rows = [(entry, status) for entry, status in

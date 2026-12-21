@@ -349,9 +349,14 @@ void Inspect()
     foreach (var owner in output.MainModule.Types.Where(t => installedTypes.Contains(t.Name) || t.Name == "PanelHooks"))
     {
         var install = owner.Methods.Single(m => m.Name == "Install");
-        if (owner.Name == "PanelHooks" && !output.MainModule.GetType("XianJie.Korean.RegistrationHooks")
-            .Methods.Single(m => m.Name == "Install").Body.Instructions.Any(i => i.Operand is MethodReference call &&
-                call.DeclaringType.Name == owner.Name && call.Name == "Install")) continue;
+        if (owner.Name == "PanelHooks" && (!installedTypes.Contains("RegistrationHooks") ||
+            !output.MainModule.GetType("XianJie.Korean.RegistrationHooks").Methods.Single(m => m.Name == "Install")
+                .Body.Instructions.Any(i => i.Operand is MethodReference call &&
+                    call.DeclaringType.Name == owner.Name && call.Name == "Install") ||
+            !install.Body.Instructions.Any(i => i.Operand is FieldReference f && f.Name == "Fragments") ||
+            !install.Body.Instructions.Any(i => i.OpCode == OpCodes.Ldstr && (string)i.Operand == "DisplayFragments") ||
+            !install.Body.Instructions.Any(i => i.Operand is MethodReference patch && patch.Name == "Patch")))
+            throw new InvalidDataException("Missing panel fragment dispatcher");
         var argsAtCall = new List<string>();
         foreach (var op in install.Body.Instructions)
         {
@@ -446,8 +451,6 @@ void Inspect()
     if (routes.Length < 38 || routes.Single(r => r.Contains("RealmUiNumbers.ValueText")) !=
         "XianTiMod.RealmAttributeLayout|Void Apply(TabShuXingPanel,Avatar,Int32)|PostHuaShenRealmApi.GetDisplayName RealmUiNumbers.ValueText")
         throw new InvalidDataException("Display route inventory incomplete");
-    if (Environment.GetEnvironmentVariable("XJ_UI_BINDINGS") is string report)
-        File.WriteAllText(report, JsonSerializer.Serialize(boundaries.OrderBy(x => x)));
     Console.WriteLine($"UI metadata PASS: {routes.Length} methods; {reads} string reads; comparison excluded.");
 
     if (project == null) return;
@@ -475,8 +478,11 @@ void Inspect()
         }
         if (count != int.Parse(parts[2])) throw new InvalidDataException("Panel drift: " + route + " got " + count);
         replacements += count;
+        boundaries.Add("PanelFragments:" + method.DeclaringType.Name + "." + method.Name);
     }
     if (fragments.Length < 14) throw new InvalidDataException("Panel inventory incomplete");
+    if (Environment.GetEnvironmentVariable("XJ_UI_BINDINGS") is string report)
+        File.WriteAllText(report, JsonSerializer.Serialize(boundaries.OrderBy(x => x)));
     Console.WriteLine($"Panel metadata PASS: {fragments.Length} methods; {replacements} display-only fragments.");
     var loads = new Dictionary<string, Instruction>();
     foreach (var module in new[] { core.MainModule, world.MainModule })

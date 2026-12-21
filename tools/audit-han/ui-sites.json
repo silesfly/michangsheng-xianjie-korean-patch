@@ -9,10 +9,17 @@
     "XianTi.decompiled.cs:1686": "bd02e0505f6f3ce52612058a38c5b86993db6641a97896505be8c280cf1b0631",
     "XianTi.decompiled.cs:1690": "cd410876c86cd87fe1cd0937d7355cf31c86fe4a983043baa14ef222fc05ab5c",
     "XianTi.decompiled.cs:9965": "8076845e981171cc01a932c5223696ede961873aa8b22ba341f31cc4d7adf5b9",
-    "XianTi.decompiled.cs:9969": "d02f5cffa9d0ef4198bf00f1d66281337f09ffa3f79cd13db60fa2db429c1e58"
+    "XianTi.decompiled.cs:9969": "d02f5cffa9d0ef4198bf00f1d66281337f09ffa3f79cd13db60fa2db429c1e58",
+    "XianTi.decompiled.cs:1227": "4108d64df5993b6f912c09ea20e40f3fded284316d031a7329e952fd8fe87942",
+    "XianTi.decompiled.cs:1297": "f0443507833ad4bc6ff53f897be5ebf8c03e60e6074a4c29f4ce14ca57bd22f4",
+    "XianTi.decompiled.cs:9954": "4178aab3598cdb60f4f6d8f18037f1e22749e593a50cedaff1ce4a354dddea3d",
+    "XianTi.decompiled.cs:9967": "321177a1a78d50f20fa56da383e41a0b0f9095b0028adb00684aed44b20bb577",
+    "XianTi.decompiled.cs:9970": "0b6d04546f9284aafcdd80f186f3457b527d952745d68621412910f01c08351f",
+    "XianTi.decompiled.cs:9695": "39a2bd1455f8cf9ac177ef9fda46fad88535610e672eaf9bd0cc528b8c4713cd"
   },
   "CoreSites:06000212": {
-    "XianTi.decompiled.cs:1641": "d88eda7bb8e21cc426fff8afa810cbbf72c788e9c16755494c15e2287d96f91c"
+    "XianTi.decompiled.cs:1641": "d88eda7bb8e21cc426fff8afa810cbbf72c788e9c16755494c15e2287d96f91c",
+    "XianTi.HeTi.decompiled.cs:33723": "32873ad346bb0a4f961812211f0f72f24a0eb2816a73632d8eb729ebe8e9e643"
   },
   "CoreSites:060005a9 WorldUiHooks.ArtLabel:Label": {
     "XianTi.decompiled.cs:1996": "b3ffcb2903430d55f64022497461f36648caf6671c055782d67bc2e84792b577"
@@ -52,29 +59,56 @@
     "XianTi.HeTi.decompiled.cs:32690": "182ffb9acaab3e76fa8bcf41b6d2808d9dd612e93bc3ab19d4a165e153e1f326",
     "XianTi.HeTi.decompiled.cs:32697": "d5d30e3dc938b86890bcaf5e7465992bf3343e258578dce7fa7b6badf7906f59",
     "XianTi.HeTi.decompiled.cs:32727": "e7905cce36a326063c5f10b52cbe2a27ae14de8808d38addd9cb9f5c2957e1ba",
-    "XianTi.HeTi.decompiled.cs:32731": "bc5280c329bf402e56b612ecf97451d307326c1660557363663228e59f7bef7a"
+    "XianTi.HeTi.decompiled.cs:32731": "bc5280c329bf402e56b612ecf97451d307326c1660557363663228e59f7bef7a",
+    "XianTi.HeTi.decompiled.cs:2610": "9de8a839f9b5970975ccb2a5ef34bba219e00b0d0138ec45600c9336a6201743",
+    "XianTi.HeTi.decompiled.cs:2642": "7c8412bca56c4db291a8c9163fb24f640e74c9799ff77a42ed4424e49267b68f",
+    "XianTi.HeTi.decompiled.cs:2659": "2eda25fba07e21ac6e1fab39dc0a082a2aca65f1400043f0f4cbb857bfad104b",
+    "XianTi.HeTi.decompiled.cs:2678": "221a8522017adbacb9032c56692517207e2a08f30ac7820da13a91b23201f32c",
+    "XianTi.HeTi.decompiled.cs:2679": "cc831635f879e3940cfd19d0899576877fb2fdc15f7e2fd691fe3e71bbd7665d",
+    "XianTi.HeTi.decompiled.cs:2707": "f760cf0043623d9264f5680248106fc71c3df0b7d5249f1fea795f9748ce8d27",
+    "XianTi.HeTi.decompiled.cs:3559": "4aa6d13b4d3b960bdd8f2f70734aaed62e29583be4d6f62ece38337e79939604",
+    "XianTi.HeTi.decompiled.cs:31272": "74223aba9e4af067cd90695030e785f18e905b2ec4c5c6c1622c6925751c1a9e",
+    "XianTi.HeTi.decompiled.cs:31328": "6e75568fdcf814ced9c55d3bdb01497bce9943aa6ab07e64458a4446d460826d"
   },
   "CoreSites:06000172": {
     "XianTi.decompiled.cs:7845": "61bef7841a6ae593f18cab7109cc9569e3dae5304a0fd92a1c6d67bace43f6bb"
   },
   "ToolTipsMag:BaseItem.GetQualityName": {
-    "XianTi.decompiled.cs:8161": "726f551e4d7b2617688187def697d5ebbe40d1f00ca5a289b024eaaf6b76f261"
+    "XianTi.decompiled.cs:8161": "726f551e4d7b2617688187def697d5ebbe40d1f00ca5a289b024eaaf6b76f261",
+    "XianTi.decompiled.cs:7951": "d0086cd81a102f14279d8727d712cd87dea360fcedb0d80de11ba845508c9847",
+    "XianTi.decompiled.cs:8576": "6d4cb0e206fabff5cd4ebb9531ea2d1b51e1f5e5205ba4e73af68988f4b44aa2"
   },
   "ToolTipsMag:BaseSkill.GetQualityName": {
-    "XianTi.decompiled.cs:8175": "bcb6db150227aebc3788fb1010fbb4891fd2841705869b2f3b4694af9b4037c0"
+    "XianTi.decompiled.cs:8175": "bcb6db150227aebc3788fb1010fbb4891fd2841705869b2f3b4694af9b4037c0",
+    "XianTi.decompiled.cs:19670": "0ff230359b561547d8bc62c9778443db481c3aab58e17671995b89e8fc80f4ad"
   },
   "CoreSites:060001cc": {
-    "XianTi.decompiled.cs:9920": "9220f68c3f025d1c806de06db16bd87eba699b5ef97b7befd958a3f0de279069"
+    "XianTi.decompiled.cs:9920": "9220f68c3f025d1c806de06db16bd87eba699b5ef97b7befd958a3f0de279069",
+    "XianTi.decompiled.cs:9919": "a02c3091ccfd0c8a928e630d655c34963e661a59edf3a3631134c75ad58c8d9f",
+    "XianTi.decompiled.cs:10107": "e8d5dd53303d1bcf4422f5c9f6e8b0fb441eb4b35e9026d25790ebbed280a998"
   },
   "ToolTipsMag:BaseItem.GetDesc1 ToolTipsMag:BaseItem.GetDesc2": {
     "XianTi.decompiled.cs:11271": "96ceea0c6fe3de5d370cc99f3496354fff084f9d329b18ebd0011c0c83395447",
-    "XianTi.decompiled.cs:11296": "e965fab82c67a86f6951dfef01a154d71212330bf6d76c19fcb38217b9403ae4"
+    "XianTi.decompiled.cs:11296": "e965fab82c67a86f6951dfef01a154d71212330bf6d76c19fcb38217b9403ae4",
+    "XianTi.decompiled.cs:2072": "43b29c7c2ec91bb4856895a9da70edea3543b8bea318051372a9176e961d7961",
+    "XianTi.decompiled.cs:2127": "9743afbdd997658b662cb0910c947d36fdbf28e3f97e79a9e1dcde8cfcbe9baf",
+    "XianTi.decompiled.cs:2545": "4f26fc4f4cf66616bc981d66c8046e51b1234cbc0a09f9e17576167c1fc6713c",
+    "XianTi.decompiled.cs:2612": "e7d619e7648013fd8a5a5fec6cfba23202e922b721b3b15636d14f60bebc0f35",
+    "XianTi.decompiled.cs:7565": "091b113d12f87669516ba85e70d506480f556762d9c1910eea49e42b04cefb90",
+    "XianTi.decompiled.cs:7635": "6e66b6b6818289b2d6c6746034d86fb9c85595af07d8f9e20ce37c7654015b26",
+    "XianTi.decompiled.cs:11107": "cb3b2288d17d8c9995d681dc5a62dae078a47077660f55ac133de6e8e69bbc6e",
+    "XianTi.decompiled.cs:11113": "e9a3ac9d453aad30ad0045a01542c8b17cfd2568116b8aaf3c56f0affdedb9e4",
+    "XianTi.decompiled.cs:11117": "618b6222f480f068a05b9538521c6f9b43029386bf30362d6d7f61414f8910fb",
+    "XianTi.decompiled.cs:11160": "f50eee06184747da21f64b5c8c4a8b9ca0e3ac043df858da2310aba62d9f9fed",
+    "XianTi.decompiled.cs:21976": "f3e6005b4d0a5441353159ef3f65447b7bc83a82ece300422ec36f77642beb84",
+    "XianTi.decompiled.cs:24123": "1ff66185005c25ff6f01b0c68c27df6778409a4a710821de9877e6f3a7ccb08b"
   },
   "WorldUiHooks.RetreatTime:SetTuPo": {
     "XianTi.decompiled.cs:13822": "44c2e5a5f83cff5e87b37d6eb8b6d0b8bb09d9ddcada12beb557cc41b829dd21"
   },
   "CoreSites:0600027f": {
-    "XianTi.decompiled.cs:13905": "5c2188d56215aeb10a56b436154b9eeb4c0e33aa30ee14255db7e465aab779ec"
+    "XianTi.decompiled.cs:13905": "5c2188d56215aeb10a56b436154b9eeb4c0e33aa30ee14255db7e465aab779ec",
+    "XianTi.decompiled.cs:13946": "d1e70def87994c0862df2863508aa7395a7a67a267e8c7c9b7ad6947e59715ec"
   },
   "GUIPackage.Skill_UI:Skill.skill_Desc GUIPackage.Skill_UIST:Skill.skill_Desc": {
     "XianTi.decompiled.cs:20534": "2071815bcbdad7367fb928e9897eeea32b30487be13d28c6b6a129e35c7017df",
@@ -93,13 +127,15 @@
     "XianTi.decompiled.cs:23169": "dc730258b58c893a4973545080b4d394223b6e26a44a9e333097079130573b34"
   },
   "WorldSites:0600001f": {
-    "XianTi.HeTi.decompiled.cs:365": "8bbc48097905c073b4a4906243f01e643a0cabe66f4ccf3708195ff88a4a7cbf"
+    "XianTi.HeTi.decompiled.cs:365": "8bbc48097905c073b4a4906243f01e643a0cabe66f4ccf3708195ff88a4a7cbf",
+    "XianTi.HeTi.decompiled.cs:247": "a24f28c16dc51157a25596ef72f8902f62129c2e33eddb5654e3dfa03932d0c3"
   },
   "WorldSites:060006e8 WorldSites:060006e9": {
     "XianTi.HeTi.decompiled.cs:544": "6df9c04c518043b6d066a5b114bdd682d444f93abbce6450f3897cf0306dfe0e",
     "XianTi.HeTi.decompiled.cs:591": "2384c28ced7d5787e5ea95300352304b385187d201459d83e31897748b519ca0",
     "XianTi.HeTi.decompiled.cs:605": "f14cc83fec7b84d65c5714fd75cf8705f3487cc46235ce972c35661f931d020d",
-    "XianTi.HeTi.decompiled.cs:610": "ec94220b3704e83e9a172f6cbdfabe0d3886decd549807fc629da956fbfc906c"
+    "XianTi.HeTi.decompiled.cs:610": "ec94220b3704e83e9a172f6cbdfabe0d3886decd549807fc629da956fbfc906c",
+    "XianTi.HeTi.decompiled.cs:531": "fa68382c3ed5def129b731ccea4e0dfe1a36adac8ed4032b631ed8b9d982f07d"
   },
   "WorldSites:06000043": {
     "XianTi.HeTi.decompiled.cs:835": "a1afc8a99dce4fb6b416ed28ce1a88f4bf11305551a9bd6b0a93f8efb8dcc8f2"
@@ -138,7 +174,8 @@
   "WorldSites:0600023d": {
     "XianTi.HeTi.decompiled.cs:9603": "529fa8edb72c7bd355c4cb8da295fb3bdfce6c81b5b289307e8e92a0df79109f",
     "XianTi.HeTi.decompiled.cs:9613": "f71c9d4839a6bbfdc2f7909f54e2245864ecf30fe01eb7fc904019b60a94c5ce",
-    "XianTi.HeTi.decompiled.cs:10309": "bdde6694dad4510573088784e5b8d3b94ad34fc6c4ce52c306bcb2648fd025b4"
+    "XianTi.HeTi.decompiled.cs:10309": "bdde6694dad4510573088784e5b8d3b94ad34fc6c4ce52c306bcb2648fd025b4",
+    "XianTi.HeTi.decompiled.cs:9629": "253a75549414bf2a60a2b62e6836f8bb24148b1ee8526b238997782151cf3282"
   },
   "StoryHooks.Speech:Speech": {
     "XianTi.HeTi.decompiled.cs:12789": "4b6fa01eba2a4124705e3728c65e216e6524fb1d5c8890b23aed2ea02b2c8291"
@@ -154,12 +191,59 @@
     "XianTi.HeTi.decompiled.cs:17870": "8f91101dd1f18e99ffac841d683facee7c22b2535df00291a041a7733a8863dd",
     "XianTi.HeTi.decompiled.cs:17872": "9de518dcb7ca495f2bb621627931bf7212ca46b4d2adea495778612b4bbacf64",
     "XianTi.HeTi.decompiled.cs:17873": "b83a202c9f636669e3ad9aebe062bf5efc7d464baaf6839e08d5cd473b7ad0a2",
-    "XianTi.HeTi.decompiled.cs:17884": "bc391facabf9439f9c8d45af27bc57f268a5ab5a5b10e8391d9118cd4d1e188c"
+    "XianTi.HeTi.decompiled.cs:17884": "bc391facabf9439f9c8d45af27bc57f268a5ab5a5b10e8391d9118cd4d1e188c",
+    "XianTi.HeTi.decompiled.cs:27993": "91dc19419a754abc2734419d0c9715ff16fa264dd6160e1c6c562f86673ed1c5",
+    "XianTi.HeTi.decompiled.cs:28009": "8552814090c57a91a58efa99a498e640a2a85d09a26d9ee2fe492cacdde2a153",
+    "XianTi.HeTi.decompiled.cs:28018": "1550c3a81e645b1b6c9948467dc0a30932155827a7f9d7f817ae892ca87e985e",
+    "XianTi.HeTi.decompiled.cs:29877": "6e4077bcad9c421773d80f6c618083ebf568d3666083b0988e4794b019f0e7d1",
+    "XianTi.HeTi.decompiled.cs:35370": "420682e489ce8690ae91beb7801421c041d3ac7f05403d8588ffc858b0da455d",
+    "XianTi.HeTi.decompiled.cs:35382": "c8fcb9dc5ed03b9a778288f013debc9244c25f853a42f5a899a45d7a8d82a918",
+    "XianTi.HeTi.decompiled.cs:35394": "01285db43e0784937c6262199cd44b401ccdef34b438101f40728a54d8ecda0a",
+    "XianTi.HeTi.decompiled.cs:35390": "db5973b8b6ff116d6f3f99eea37cedc19e74654d434cde2be6907e9b87621beb",
+    "XianTi.HeTi.decompiled.cs:35396": "d7b5659b2fd2aa7c09ea62c2cbe4085d4d7fb71f55c40cdec60967ea63bdc466"
   },
   "StoryHooks.BeforePages:ShowInformation": {
     "XianTi.HeTi.decompiled.cs:20353": "ebcd79e0c154ae7d181cdb243ff25f07a3a2d2471f3bf0075804b089b8ef9fc3",
     "XianTi.HeTi.decompiled.cs:20444": "95ed9935397ed2ea2e5bc73d26a8d03ce03c6c1df46cd10eea77473b0336df0d",
-    "XianTi.HeTi.decompiled.cs:20701": "f642dd5c9d2b7604090057f20893832fb3cac570be2d5ce1d5ec777e69a9083f"
+    "XianTi.HeTi.decompiled.cs:20701": "f642dd5c9d2b7604090057f20893832fb3cac570be2d5ce1d5ec777e69a9083f",
+    "XianTi.HeTi.decompiled.cs:7627": "ea63e5f95950a2ac5890355c3fcee2cd551240549b2bebab303a8773ec5ed8ac",
+    "XianTi.HeTi.decompiled.cs:30544": "2fbee45b70d39feb730a1154f8f97f139cac870965df433a582a22f9f1243c86",
+    "XianTi.HeTi.decompiled.cs:8015": "7a96193274096551709099ee897ccd0d72045a57f95242f33eadab2d9b537441",
+    "XianTi.HeTi.decompiled.cs:9121": "0f474157c70b4b8b33b07193aa16a3b8816b6ee8864044bae4c9366966f14f8a",
+    "XianTi.HeTi.decompiled.cs:9200": "32af503ba726a12ddbd873987bcdcf69bfedd0704412ecb79400c538467d9fb1",
+    "XianTi.HeTi.decompiled.cs:12717": "6f0fe1829c0ba3777f682e43efa769e3bfbb33b48d38e31c0e8e497368f6caa9",
+    "XianTi.HeTi.decompiled.cs:13799": "6323c2ba1d696e31baeae3378a7b43945a0736812d8582a7a03818b3ef8376e0",
+    "XianTi.HeTi.decompiled.cs:14002": "0b2373ef8a14fe5d3f6a7658ebcad44314ccbb431ab82a7ef35d22dd2128b8b4",
+    "XianTi.HeTi.decompiled.cs:14182": "d470e93339d8312b1cb601a7a4d29edf4f1bea443274771278be0d08b709f5d9",
+    "XianTi.HeTi.decompiled.cs:14265": "46b9bcbe9c9ae21bf002086f1a6252ea39386be072cf855ed91aca6dc9d74f6a",
+    "XianTi.HeTi.decompiled.cs:20462": "7f179ef7025bc2ceda8a6e470d58fb5fdd82b043d7c3f6f4192eb507f069ed0b",
+    "XianTi.HeTi.decompiled.cs:20595": "8bf2522496b96b3d2e6b562739bd25e3164d07f6e1f1fb2bfdd7b420d927e897",
+    "XianTi.HeTi.decompiled.cs:20697": "9668d66570f250e9326abdf6b90daf49cbb9017f794771678550a92fae76ca9d",
+    "XianTi.HeTi.decompiled.cs:20760": "f462b06a6d4145e11424b11cdfa8c4c3d8c6413c2e45a01e6454cb8ea86c4b04",
+    "XianTi.HeTi.decompiled.cs:21087": "bacd76b141cb40a8b0d766d77786f50c7585b0384430a8db7213ad28a7bd759c",
+    "XianTi.HeTi.decompiled.cs:22461": "7a39c72c169d0142fbbac58efec6029c085acbdb3c2c6d6f514c40b2499be1dd",
+    "XianTi.HeTi.decompiled.cs:24579": "90cd33c953649f95d936b496da3ab978160fd7f7b4a00a4534426b3092d99e8f",
+    "XianTi.HeTi.decompiled.cs:24581": "0c81172cb59a590372e17c4d0bb97921ff195e0b8fb37dadd6df859998c42dc1",
+    "XianTi.HeTi.decompiled.cs:24652": "32aefd13e6626a5b354c4f47b024925617194df7383b19b75178715d8771e697",
+    "XianTi.HeTi.decompiled.cs:24722": "dbc46bab4fd8a2fbd2e82967c8f77f5f92d8decf26164f8ed32514c39e8bd2e0",
+    "XianTi.HeTi.decompiled.cs:24841": "18ea8cefd8922aa81fe915e7793900029c092631015049353e38ee57657f6dea",
+    "XianTi.HeTi.decompiled.cs:24904": "a376359f010853ede20299e6dfd61bf07aadf4fca8f7d07d5856d50baf03aba0",
+    "XianTi.HeTi.decompiled.cs:24908": "22bd2f6e1a5f705f8bd5003a1ce825e198661e837a15737974416d3fd38e8469",
+    "XianTi.HeTi.decompiled.cs:24912": "c0c8647052d75043f788494f9c029b139566a8cfb9c1a3fbd28f2aaf64b513a5",
+    "XianTi.HeTi.decompiled.cs:25808": "91adc0c9e8e0c0408af3c4d899b5521dd80e7a98f9afa4b9bbcd8e55b3d5a157",
+    "XianTi.HeTi.decompiled.cs:25972": "9c1f5b8e216c7133c29c0c0a2a9aa907a38834dd7dfca5c4ce144a1e1b6850ec",
+    "XianTi.HeTi.decompiled.cs:30346": "27c3d29fbc9bb00d1d63bc2439a6222e694c0561b9dedc39e52a547bc38fa1a7",
+    "XianTi.HeTi.decompiled.cs:30359": "af97221b643e73c05177884c9c47ff0ca50b989370e826271c5b0d6496aac42e",
+    "XianTi.HeTi.decompiled.cs:30379": "c51cf0f1fee6bc94c73490562ee064da8c7435e12b31e200976daf994944b13a",
+    "XianTi.HeTi.decompiled.cs:30413": "4783b5587e7567e87ab1752b5190193dd364b3531f5d72d66db4639011d911ed",
+    "XianTi.HeTi.decompiled.cs:30695": "dc6326110722fc24ee3efcc34fc385023dafa92d5d78e1da6b92e229154857f2",
+    "XianTi.HeTi.decompiled.cs:30733": "9523de2e9b592743e7deddd8c0f446b34a12b304c49bded2d2dfcd27320467c1",
+    "XianTi.HeTi.decompiled.cs:30769": "23e795330fc957775a9041b43eb4078d77848c4b7be025d59f7563c00f9ce96f",
+    "XianTi.HeTi.decompiled.cs:30843": "c4e48e99a05722aae778c0a7da73aefb9d4b559459a55b17b61062c64d9aaf97",
+    "XianTi.HeTi.decompiled.cs:31860": "87501e8541397e061e65e3ab44a46cc48a5a8d7869afb6fb12d2529d49070d5f",
+    "XianTi.HeTi.decompiled.cs:31863": "9a910e886af68abbed871c57c23edb91ad74069faaa11827756d6fdd3a014df3",
+    "XianTi.HeTi.decompiled.cs:31867": "89e6fc2f7e6e85e30c08f1e547f8725ad5900884d45a18c55982300cfcf721f9",
+    "XianTi.HeTi.decompiled.cs:31869": "f6a6cb64a3a1303ce67b68150d4ec3f5574b52e11c28939edbc9d5aacbf1cf53"
   },
   "StoryHooks.Choice:Add": {
     "XianTi.HeTi.decompiled.cs:20532": "b191a3567235f84cd7ae9938b25b4b83eb2e272171e4a94da2279fdca04c8121",
@@ -189,11 +273,10 @@
   },
   "PanelHooks.AbilityButton:CreateButton": {
     "XianTi.HeTi.decompiled.cs:32089": "28fcc8d89464a9d551cf610600d957bfefaba560ffd677e787fe3d21755fcffc",
-    "XianTi.HeTi.decompiled.cs:32411": "e392854e591be11fbdf179c6e788f490b323dad95c464d3a92e44d7bd8063d53"
+    "XianTi.HeTi.decompiled.cs:32411": "e392854e591be11fbdf179c6e788f490b323dad95c464d3a92e44d7bd8063d53",
+    "XianTi.HeTi.decompiled.cs:34019": "b25899cf63c466c39d11b4a12d32a0f68cb4202c1f1aba3aa3750089704b318c"
   },
   "WorldSites:06000627": {
-    "XianTi.HeTi.decompiled.cs:35390": "db5973b8b6ff116d6f3f99eea37cedc19e74654d434cde2be6907e9b87621beb",
-    "XianTi.HeTi.decompiled.cs:35396": "d7b5659b2fd2aa7c09ea62c2cbe4085d4d7fb71f55c40cdec60967ea63bdc466",
     "XianTi.HeTi.decompiled.cs:35410": "1b06b6fb4232ac4e7e32c8032e11fa67e0d35163de8a5522b7713fdee5880af3"
   },
   "WorldSites:06000bf3": {
@@ -218,7 +301,26 @@
     "XianTi.HeTi.decompiled.cs:39153": "04dc9d6dc189f072fe4a533a11a72537e12935aedb1a82861be93ca70926a230",
     "XianTi.HeTi.decompiled.cs:40631": "12669692a6334d7ae531efd3e080ff3363fd45d51fb6879bedacc6ca29eb5414",
     "XianTi.HeTi.decompiled.cs:40638": "b4fe4b9edbce4a8c37359c3681591f467942c444597744164c15e4ab19c6a25a",
-    "XianTi.HeTi.decompiled.cs:40660": "927e343215908593c08a597755fb017309455d4227607eed18b9988842307aa6"
+    "XianTi.HeTi.decompiled.cs:40660": "927e343215908593c08a597755fb017309455d4227607eed18b9988842307aa6",
+    "XianTi.HeTi.decompiled.cs:20470": "22ad3cdfce7285930eeb4207ccd0bfc012597595e813c07832fe361789f650c5",
+    "XianTi.HeTi.decompiled.cs:24636": "d1033655f4c986ed61f2f6619a4b78e2a6f72a59704d1f4643b58369067ff074",
+    "XianTi.HeTi.decompiled.cs:24711": "4b04ea9cd9500a8cb408638f2245f7b94b41a85636d5ea084970ae6997f8b82d",
+    "XianTi.HeTi.decompiled.cs:24836": "0b9011952d78d6e4a075c423a20312f28d393d83c567f342a885a6f74c56e331",
+    "XianTi.HeTi.decompiled.cs:25198": "47e0704e22bb05bb8a91659e8a137cf8ffff351e3d406607ef83b970a27d79d6",
+    "XianTi.HeTi.decompiled.cs:30420": "eb4ed5206f188e26802c163831b2aaf031f188fa8305c1149a84b0a21d8172b1",
+    "XianTi.HeTi.decompiled.cs:30465": "225a3a7e4ff013539bb4dd612bd393f8d9a901d89861b9ee4c363852610a5806",
+    "XianTi.HeTi.decompiled.cs:30477": "a0763caed5b8ca87818cb5c4e2148a480d1e80e06e5344823594d6b910d6101a",
+    "XianTi.HeTi.decompiled.cs:30491": "a3dab4350aebc8860dfb3570d121b6e3a36389e1dfd5a12883c18838a7a70be2",
+    "XianTi.HeTi.decompiled.cs:30495": "0040738d07ef0289a63ac65f37e4076f0928200672d53fec32c5b69a08dfc197",
+    "XianTi.HeTi.decompiled.cs:30508": "e39aca5bb8048b901acba462b1d76c676ea2a4d46997cc17eab8de1bd817ee7b",
+    "XianTi.HeTi.decompiled.cs:30515": "8ac793ccb02aa8d13b9eaecc5541c2aa4c20db2bb7ad574c0c722a05376bb95f",
+    "XianTi.HeTi.decompiled.cs:30519": "439d48d2dddd5280d257c2192b922852d513c75dded21e58f498a263151737f4",
+    "XianTi.HeTi.decompiled.cs:30532": "3f29a8c629fddb10169e377b6e2a30736660305a8620358f0b4a8848e8cb1cf1",
+    "XianTi.HeTi.decompiled.cs:39342": "5ff3b5dfef970542166f9e55f0742ff4fe3ee571984fd9545bb59864a0ecbf50",
+    "XianTi.HeTi.decompiled.cs:39345": "7aec679f18d83e17c635c18bdb8e4c4c1094540ff3ffb1920ff9480b7dad0c18",
+    "XianTi.HeTi.decompiled.cs:39366": "3328610e76677e1bb51e1a673612031de16c7b8535ca456741c73a573d9b6ca5",
+    "XianTi.HeTi.decompiled.cs:40347": "2f962e3f094647c799a920b8a296eafb3f614a721246f04eeea57b26ed42ec67",
+    "XianTi.HeTi.decompiled.cs:38104": "a5bb417df00d5e71bab17cdd3675fd61a6c14e281160b43f5270c443c64d76f0"
   },
   "WorldSites:060006b6": {
     "XianTi.HeTi.decompiled.cs:39618": "a5c5cac1e1fc8fe0dbfd9d68a316b6b0d2dacd0cb730ae282f1f19fa2d089738"
@@ -228,5 +330,307 @@
     "XianTi.HeTi.decompiled.cs:40005": "8f640ea222de5b349b977f20a69489b30021589bd2c2a88c28954bb82dd661ea",
     "XianTi.HeTi.decompiled.cs:40024": "58580dd1b6cd0f929c80edacd358eb66b325f81ec779b2281d6896be026df201",
     "XianTi.HeTi.decompiled.cs:40072": "6de66957f5aa049bfe5e44799817613e2104b2f303bca757b250fbd7fbfd3b93"
+  },
+  "CoreSites:06000136": {
+    "XianTi.decompiled.cs:6682": "874b03c92e73e8b20337c022ea628e147d9b4c19610ce9a2233f45b86c8420d4"
+  },
+  "CoreSites:06000172 ToolTipsMag:BaseItem.GetDesc1": {
+    "XianTi.decompiled.cs:7751": "72cacc1d55a5172c1aea0677fde9fb2d8f592c4df9bd22950bf8b7706b0742f0",
+    "XianTi.decompiled.cs:7752": "fd1cf0e6e837c447afbc0a9c8953c6ed0dfbf435e3dbc2a9e4a5a573f81571ff",
+    "XianTi.decompiled.cs:7753": "9e060aeb9fad92a875428a80bb7693da0b7a9068087497407e2da12c5ee7429a",
+    "XianTi.decompiled.cs:7754": "81d2d5af5efaa68195f60c4efd81dcbedeb2619f7c4218be850e5d2e3868d756",
+    "XianTi.decompiled.cs:7755": "05eba2c132b5e1e410a18ad0b5c55ace81153374fb6b75a9c979e75920aa57aa",
+    "XianTi.decompiled.cs:7759": "9d68881fb82bf8f25a589e1d9574ea9d337a6d28a280a718d12b1e2f100d13ca"
+  },
+  "CoreSites:06000171": {
+    "XianTi.decompiled.cs:7793": "07ca31ccd32b14e5eb45a743293033c71e0e1d140dca3f117169409a9bc0aa90"
+  },
+  "CoreSites:060001a0": {
+    "XianTi.decompiled.cs:8849": "4e118d4999c19b01acfcf07b128c83ec4cc7a7c457a69c7ba063322278cf7c08"
+  },
+  "CoreSites:060001a4": {
+    "XianTi.decompiled.cs:8990": "7028b37772fd38afb0d20c2bc5f5d0a815b28cf44914cefaebd48e7eee71ee31"
+  },
+  "CoreSites:06000694 CoreSites:06000695": {
+    "XianTi.decompiled.cs:9497": "29c689699a82d8f26e0974173c818736d639eddb8a518de100442d8e8b6dc3ee",
+    "XianTi.decompiled.cs:9528": "d43d71f496af93bf384ca38ec1cba58c87428dff50c00449a7963e8c18d06037",
+    "XianTi.decompiled.cs:10000": "efbc2ff6d594ec6ce48300afe6fdcf4b9652062dfb777898b30c5c32b12a58af"
+  },
+  "CoreSites:060001cf": {
+    "XianTi.decompiled.cs:10133": "8715c32ca9c3a5a35db71bb3b80bc06ea07a9207f78d54d14736ac9faebe8385"
+  },
+  "CoreSites:060001f6": {
+    "XianTi.decompiled.cs:10861": "b87ff2a0e321e9dfb7d95d8d76f9faff811802d6568a3762f88e3247b9ac72b2",
+    "XianTi.HeTi.decompiled.cs:31842": "eb28d7d6a34b2f06db5c14175151f0a4e20a4347275cc7909129c0f90be497c5"
+  },
+  "XianTiMod.XianTiUi:PostHuaShenRealmApi.GetProgressText": {
+    "XianTi.decompiled.cs:15261": "b952d9c79ab4bc42ee9b7a24a4a37f113a579221bdb9d4b64537ad33e3c80396",
+    "XianTi.decompiled.cs:15492": "ed97a5147e99f39a2070ac03788c9db895ee22dbcb8754b5151d2af9eb0fad23",
+    "XianTi.decompiled.cs:15496": "959ba400ba6b01770c5cfa6af38afb2a91ba999e1f5c9baad8d0d146aa455b32"
+  },
+  "CoreSites:060002dd": {
+    "XianTi.decompiled.cs:15512": "c220289bbebd6ec3dfd44c469143449213998d2bd02461f42fe1b1eab38e322d"
+  },
+  "CoreSites:06000365": {
+    "XianTi.decompiled.cs:17460": "e44f5c8f7927e0b3e3319d74883701ac20d71316c5432781d2045bd78e8c6a82",
+    "XianTi.decompiled.cs:17464": "d725888f7ff15dd45ad49939184d5812592eff0ed4da4ceb08dc04d35ce562d1",
+    "XianTi.decompiled.cs:17468": "d4809201d1ee99979151c5b793b0000f4e29ed42362549b0af162369acb5db68",
+    "XianTi.decompiled.cs:17472": "86923c4b10519aa7800476996193113975c3ca369aa856c0c54c6bc664b3580d",
+    "XianTi.decompiled.cs:17476": "d177bdbacf75b25afa8269bd3399cb8fc16af8d905bfe57eb2e5f0231a253078",
+    "XianTi.decompiled.cs:17480": "bc36e8585c700be8f4212d3baa7f262743425ba56bb8dba73fefce9b7c29d1ee",
+    "XianTi.decompiled.cs:17482": "74023573f3514c8bd59f51fd946372d09bfecf53fae3fdad4c84c7120a32b69c",
+    "XianTi.decompiled.cs:17944": "6bba592760af3a2d6ca5f14cf0690b86f7f957ffa0f77df05ac138d896a6fc67"
+  },
+  "PresentationHooks.PuzzleLabel:Label": {
+    "XianTi.decompiled.cs:17850": "c01443c78cbfe127a6a5b6efb9051eb6edd2de82ad545f32e9dff9813df3fae6"
+  },
+  "CoreSites:0600036f": {
+    "XianTi.decompiled.cs:18125": "29a9371a198f5059836c0e3e26f9102547c6151698fad8c890645bfc5e9c2ef9"
+  },
+  "WorldSites:060002ec": {
+    "XianTi.decompiled.cs:19334": "8a191c915d8708f3169aba57986b097333e196d706c6f8a03bda9b1ab509ebc1",
+    "XianTi.decompiled.cs:19362": "b97beb0794c10f79e58d7b037579d73f2a6917c5f589ce03ea18af6d2538e369",
+    "XianTi.HeTi.decompiled.cs:13536": "65a41ab402d81b2e02488bce03c6b9547723c0387744c79edf7e53374e859170",
+    "XianTi.HeTi.decompiled.cs:13615": "4c0b62c2627f3388682b41bcfa878d8d673c2b6befe246f0127cacc75c807d16",
+    "XianTi.HeTi.decompiled.cs:13886": "8823df711794eeb0ceef6041f10dfc743b4a702efe035861bae85c44e41599be",
+    "XianTi.HeTi.decompiled.cs:13947": "ad8182b601f5f07c96c00d8953c0b254352e5723bba543ffa77e2bcfade15a70"
+  },
+  "ToolTipsMag:BaseSkill.GetDesc2": {
+    "XianTi.decompiled.cs:19568": "e8027833b27365568c85e09b87f7fbaa6c0eacf5de35ffb2a20107b301f399ad"
+  },
+  "CoreSites:060003d7": {
+    "XianTi.decompiled.cs:19598": "9ebd1e7e0ffade44fde91e195c9d3ddfae2b872944038a54cca05c989fe23666"
+  },
+  "PanelFragments:XianTiUi.BuildAttributeLines": {
+    "XianTi.decompiled.cs:23240": "1538df8166389a90d71899888cae5de6b78a8f3b6fdfd0124162d1e4f2da568b"
+  },
+  "RegistrationHooks.Condition:Show": {
+    "XianTi.decompiled.cs:26096": "fec656524ad43dbc2dbc05982e380ef2ebcee100510d3b4ca2b2ed7feab73933"
+  },
+  "PanelHooks.Label:CreateText": {
+    "XianTi.HeTi.decompiled.cs:179": "6a38a95a158487d9aafb39c8be46c2353b442201899878b536ebeeee4d6914d1",
+    "XianTi.HeTi.decompiled.cs:184": "01febba2cc5cc9c5a34b8b1f0009f1d8e8da71537ba64bf36398d547ef9c5a42",
+    "XianTi.HeTi.decompiled.cs:189": "729127d46889bfcc1a1db1467eed6a94afbced2de711a78af46ce1af8bea484d",
+    "XianTi.HeTi.decompiled.cs:4149": "ef7e345dfd69cc6acc67dcbefe34c12e1328d271e22eece7d2835aeb5749ef96"
+  },
+  "WorldSites:0600006b": {
+    "XianTi.HeTi.decompiled.cs:1546": "8ca93736c49e16a9a6c51df1ee5d5451dd8775d812c87d91b409b114b5ed2c37"
+  },
+  "WorldSites:0600006c PanelHooks.RealmTree:Refresh": {
+    "XianTi.HeTi.decompiled.cs:1556": "4a9aadd892cf8cbac4092634de0a2232e6303da7e61bb0b23cbbbdced687f704",
+    "XianTi.HeTi.decompiled.cs:1557": "83e7b82c537fa0362f83f5cad1daf2ab6526a7e51a3500303424c9ab6c9588aa"
+  },
+  "WorldSites:06000179": {
+    "XianTi.HeTi.decompiled.cs:5374": "bc35c70ff85214877512c6dfffe24754b04ef2a1d35aedab2ff37b85543617b6",
+    "XianTi.HeTi.decompiled.cs:5902": "da4647fbde87884075aea0b8d1c425483216bd05d26fe5d3fb88998bb9775b75",
+    "XianTi.HeTi.decompiled.cs:5908": "1a5a612c426274dcc11e02f2edc2671859db0ebcae0fa4a50e48cc4c69cf48d4",
+    "XianTi.HeTi.decompiled.cs:5933": "bb3a76fddca486587d052c5ed1476deb13a2df83c4f9d30a57070075034020a6"
+  },
+  "WorldSites:0600016e PanelHooks.DungeonTree:Refresh": {
+    "XianTi.HeTi.decompiled.cs:5654": "531513de0a6e6fc4f695e9523321237cf440c2730d2e1fd2200619cbee814877"
+  },
+  "WorldSites:06000173": {
+    "XianTi.HeTi.decompiled.cs:5850": "6d41fb7578e3432811114058b24796a0af3bc91357886a89f0ebebd68820b550"
+  },
+  "PanelHooks.BeastLabel:CreateText": {
+    "XianTi.HeTi.decompiled.cs:5885": "32a776fe4895bfabf8b3b4a6098d600ce4a3b141914b42434867bbad5d9029ec"
+  },
+  "PanelFragments:HighRealmBeastDungeonController.CreateShopCard": {
+    "XianTi.HeTi.decompiled.cs:5886": "03d02b745c98bdc14545571c612d20db1e8d4ded310c4147cf3ef5ef3fd7f02f"
+  },
+  "WorldSites:060001a3": {
+    "XianTi.HeTi.decompiled.cs:6747": "e7fc738d5e010c82d84d02e689cc7952082b06e108c605d5b07987c0ada6641a"
+  },
+  "StoryHooks.Choice:Add StoryHooks.Choice:ShowInformation": {
+    "XianTi.HeTi.decompiled.cs:7978": "75911c141e6e2b3415ac6a0e6cca8fcd53b8ec76c6350fd4f421be2572e37c7c",
+    "XianTi.HeTi.decompiled.cs:9094": "403ee089e29374e018aecb2567766df0df1d1f836201bf86314ebbfdf321d452",
+    "XianTi.HeTi.decompiled.cs:9116": "260589c8f788311092063150717ddfd9dbbfe0ee4aa02eb4fc8abe00f0d4da6c",
+    "XianTi.HeTi.decompiled.cs:11910": "4644462a57812b4a4f29d39b6897300fae9227253032c614e1e7dd323fa8e069",
+    "XianTi.HeTi.decompiled.cs:11950": "3f18b4e9df13a185af10474b7fe4efeb21891b3a0d5664ea4b960715b58b63d1",
+    "XianTi.HeTi.decompiled.cs:11956": "d970068ce06140864bf43d15c33f3aeb3b571b21e5b605d488bfe5f059edaace",
+    "XianTi.HeTi.decompiled.cs:11961": "802034029d3f076898067f6e09ef7f303d03fbd650af70b9c59161696c5dfd80",
+    "XianTi.HeTi.decompiled.cs:11966": "d2fdf42490e8cf135133247229bf5fc711268589644d58bb11477dc50397d216",
+    "XianTi.HeTi.decompiled.cs:11972": "5d3b8a42ffd042a543f17b4da5415e986f3cc35625374987fc971f532d4b847e",
+    "XianTi.HeTi.decompiled.cs:12401": "60dea006d50e1de597997bf70fe1fd74b643184b54c1c2e725a0bc607d391367",
+    "XianTi.HeTi.decompiled.cs:13142": "c1d0b57a28b11804695c2724f1119a4dc0e6b60861371da3787ab0f62fb62c8e",
+    "XianTi.HeTi.decompiled.cs:13163": "fe585f223a3a04c61f1014521acc9eaf1c76b7e1e44b2ccd298f878c65030c68",
+    "XianTi.HeTi.decompiled.cs:13174": "3492630515e8b798a66b90683bb4252a34bb135d144941deb9012c8f6ea37bc3",
+    "XianTi.HeTi.decompiled.cs:13200": "ef847958977bd3ac30cbd93f70fdcb68c22308d42f0203e26646431d7eaf8d4b",
+    "XianTi.HeTi.decompiled.cs:13463": "dcbcf865e0a185992c31a0b9d105d745b924f7a3182eebbf7f1aab5bf67a90b7",
+    "XianTi.HeTi.decompiled.cs:13523": "610e5b3fa1d7e2c03af40141e9395994218ac832dae7aa202845b87d9eef40cc",
+    "XianTi.HeTi.decompiled.cs:13802": "6792fbf0a52075ea3659ebc2a8d94ad6d94e5f4d4b238eca4172154c3f6a8e11",
+    "XianTi.HeTi.decompiled.cs:14021": "205e53eaf260e283bc4d8d1934f1eb876a46627c600cbc65fde98876c7603b4d",
+    "XianTi.HeTi.decompiled.cs:14142": "913d156bffde1b1bba234073ae6557e4bb68e33947d933a1482e6d73fc1e2f11",
+    "XianTi.HeTi.decompiled.cs:14298": "e320092dcc92d7249d8e80133168cc5b3bee501f7af6645482f0eaf923d014f9",
+    "XianTi.HeTi.decompiled.cs:14331": "f6787aad290dd1a3ffc07a13dcbaff2749f3a5a86aefadaf6bc12888ae13722e",
+    "XianTi.HeTi.decompiled.cs:14717": "9d14734d774a63a51e7e5252b00e3f1d3e696ad1e95e10afe7acbce759c75f59",
+    "XianTi.HeTi.decompiled.cs:14881": "61fe092f4ed050ff5ab66ca321495cc0b7d05599d45fd19cc13ed948a25c7c07",
+    "XianTi.HeTi.decompiled.cs:20621": "acf964879b0bb25b376fa3b8d028b481543e3f14179c04da41db7cf7785c9da8",
+    "XianTi.HeTi.decompiled.cs:21081": "53460eb3a47ead64782754ca89ecfcaf7a4efc1bce9061a4b2c6379a83a48edc",
+    "XianTi.HeTi.decompiled.cs:22397": "dcb5fee237b4d0dc71db498ad18a08c0482ae60765037c187ac0f5dd89913ebf",
+    "XianTi.HeTi.decompiled.cs:22423": "9c2eac54a9cf971927cada1cd2b18e83f5f9d20aa64c4383dd00df4bc916d83f",
+    "XianTi.HeTi.decompiled.cs:22439": "8facac934be7f436a3a80a971b3bb69d03ff11d6355ee6d6d53ca66beeba2ea2",
+    "XianTi.HeTi.decompiled.cs:22526": "85a8c099c57060c49d4914a6ebec83ef263196fe368780ac2516583c3011eb2a",
+    "XianTi.HeTi.decompiled.cs:22584": "f84e7925f2b55c2fac7c940a48648bc3eb0bb790c03b874e0370b957a84f5322",
+    "XianTi.HeTi.decompiled.cs:24618": "2aba9d70da55258d2602216b87f4ed11894bd1cd77f5de3ea5be1d89ce1e4e82",
+    "XianTi.HeTi.decompiled.cs:24659": "4f3e5031ba27d9965fd7563e9ec6e3edc8b799a382eeaabd4efdfb40894d759d",
+    "XianTi.HeTi.decompiled.cs:24676": "cef7d8f50b5824f3b3173980a5beb14fdb5bcffd43b90f83a9dc0f8cd5bcb2ed",
+    "XianTi.HeTi.decompiled.cs:24801": "1e0edcd992a075abb10d507901fa76d965e580d61836791f5283ebf880d59d74",
+    "XianTi.HeTi.decompiled.cs:24823": "909ce8eb6068dff29cb5f7d5e229504db19e288c82198c5e8dd5a2a309d2c51c",
+    "XianTi.HeTi.decompiled.cs:25741": "52d6182b72b654d5b20b2373a5bce8ed4c9d7ea2468d96fceb93a4d1226b69bd",
+    "XianTi.HeTi.decompiled.cs:25752": "a537eea05b4184cd2859fefa5f21022aaa216389c30230bc1e2d8d9dcd4d28ab",
+    "XianTi.HeTi.decompiled.cs:25791": "ec8e680db50c7190227b9511170849aff7dce2a0f42fdda618d5e893cbbe75e6",
+    "XianTi.HeTi.decompiled.cs:25937": "a5a822b9b0a597fb8b129ae4c77d01e6f53eac7151dae6cd7a77f10b68609095",
+    "XianTi.HeTi.decompiled.cs:25945": "bb2ffb2498baa651269e579aed231ed473fc67500c11e2a7d6f8ecc07fd7cc6f",
+    "XianTi.HeTi.decompiled.cs:25966": "303d8c9566e9ecb30ce767aeb46459465e892cce01877184221e7269478acbe7",
+    "XianTi.HeTi.decompiled.cs:30353": "4d61d0207e364bf3fbf5191af74a184c238a04af4274eb0f89d88f16f0138531"
+  },
+  "WorldSites:0600021a": {
+    "XianTi.HeTi.decompiled.cs:9221": "c0b2a2dc0687da264b4c1162fd1fcfdb58e72ff3ba75e2c8172d75efd6e4f342"
+  },
+  "WorldSites:0600021b": {
+    "XianTi.HeTi.decompiled.cs:9240": "9919afca83224d049ac60baed9a175922a3faef2e7a3c2f1532a890f7963c1f3",
+    "XianTi.HeTi.decompiled.cs:9251": "8602decc93418850d1d672b3f780f88aa6cc56e7d9aa11f8fc1784a9d96f450f"
+  },
+  "WorldSites:06000283": {
+    "XianTi.HeTi.decompiled.cs:11174": "aad7b95d2728e31e85a434a558ac2bdbe7c0c0500201b576a21e6f6cc754267a"
+  },
+  "WorldSites:060002a9": {
+    "XianTi.HeTi.decompiled.cs:12093": "730b427283b99d49691e45c1ef85a3a4e03871fad14461553477d2800d0529de",
+    "XianTi.HeTi.decompiled.cs:12119": "f4bd76f75fbf7724bff876d33ae5591ccb1961aef734975c72f1f2f74d760ad3"
+  },
+  "WorldSites:060002c6": {
+    "XianTi.HeTi.decompiled.cs:12514": "eac791cb5a56598b57d79a1cbec45833d236b3a2e779dd7f4e583c520dead9a9",
+    "XianTi.HeTi.decompiled.cs:12518": "5f5883503a3b8f8bd66b4a278a61dc0db3653b6d13e080ca0ea234a69cf8cdc0"
+  },
+  "WorldSites:060002c8": {
+    "XianTi.HeTi.decompiled.cs:12582": "2ed021e2d5b4a0a8cd5d11fe127848aef7e471c36e313121c4b2e4e1c88ec143",
+    "XianTi.HeTi.decompiled.cs:12605": "4f0fde6f9c6e8780d194d23588d04f9904e3201388292d9e19c46079a9e8b1ce"
+  },
+  "WorldSites:060002d1": {
+    "XianTi.HeTi.decompiled.cs:12759": "4b8d119b5078cae6ade06ad401ca57783c58d41389ede3dd9fec6f90197c485c"
+  },
+  "WorldSites:0600088e": {
+    "XianTi.HeTi.decompiled.cs:14031": "e0e17404f48be68258262541386c98d484700727f3ed90f971a5b656a2bd8a39",
+    "XianTi.HeTi.decompiled.cs:31851": "f0fbd2c44e2590e613a4cee3b3283e04128e89e4d1a448573ae5e9682ceef1a3",
+    "XianTi.HeTi.decompiled.cs:31853": "f6e4ce55f6b0eb2cd0f5565a6b5e354d3162a427af72bd5e81b713764cbe643f"
+  },
+  "WorldSites:06000892": {
+    "XianTi.HeTi.decompiled.cs:14148": "feed03234b3a56f1f619a01330fabb8b6e295cfb1d83048e0d0d6aa3d32a4dc8"
+  },
+  "WorldSites:06000315": {
+    "XianTi.HeTi.decompiled.cs:14687": "bb5f2bac99eb85625a5f8e4aad1f260d33708fe4d607fdb2d754bfa705708d0f",
+    "XianTi.HeTi.decompiled.cs:14694": "df8e0fe9309e7519c182a1fa38b6ee2b9ebae29d44a8ec29e6151806b34c7c55",
+    "XianTi.HeTi.decompiled.cs:14755": "bd17e1c22550bf8b234e406c1e6ac311128f31e228c9582f4b7f54a9b20f7a99"
+  },
+  "WorldSites:06000311": {
+    "XianTi.HeTi.decompiled.cs:14814": "ac2014756acbd3a0da0bb05f65de1589dc3379cb42d834c81a21e8edc7537730"
+  },
+  "WorldSites:06000321": {
+    "XianTi.HeTi.decompiled.cs:15077": "b18625cc25352f5083084e2ab4a818bb0b7aad65f7bd4746817a462446edfd21"
+  },
+  "WorldSites:06000323": {
+    "XianTi.HeTi.decompiled.cs:15255": "5d81f32cacb21017ac0b7292bb1a91cadd3848a2391bebbbe71ddd7621236be9"
+  },
+  "WorldSites:0600036e": {
+    "XianTi.HeTi.decompiled.cs:16834": "c92bf664c13671752a2a3d4682057cf9c424bdb58a7b076c5f00770ccf44bc62"
+  },
+  "WorldSites:060003b7": {
+    "XianTi.HeTi.decompiled.cs:18801": "b534d622f6263665da8e97a0f9defb4c06d3b15b32cbaa3d63a29a4041192179"
+  },
+  "WorldSites:060003b8": {
+    "XianTi.HeTi.decompiled.cs:18841": "5bbdabaef8caa70e72d9d5cc38f866f8c5877995440409b84d776789d026137a",
+    "XianTi.HeTi.decompiled.cs:18845": "1d04bfe1da45ea362aaa172af0d3254b342778b29b55f037e63902ba446e9fa4"
+  },
+  "WorldSites:060003ba": {
+    "XianTi.HeTi.decompiled.cs:18890": "ea1b3ec59b3b263dad6e6d9973d1dcf7493bb20eebce2228f339591ba0b014e5",
+    "XianTi.HeTi.decompiled.cs:18893": "163eb549fcb88627efe23bc39af3712477ceb93e8184059fd8cb9c0c81b40ca3"
+  },
+  "WorldSites:060003bb": {
+    "XianTi.HeTi.decompiled.cs:18921": "08dbf9430c8048ef04f5ce8396c19837b666721d2c2923854ec2bdd2c9433755"
+  },
+  "WorldSites:060003cd": {
+    "XianTi.HeTi.decompiled.cs:19211": "e5263ab54f8462155efb8b0f581fe7947d30ea4d93ff9867dfa0ce7cb1766389"
+  },
+  "WorldSites:06000990": {
+    "XianTi.HeTi.decompiled.cs:20472": "a8481cc1f3ca1f2bdb92eee81d1ce2b3eb9adfa9ab7c42d93cf93089d6797ae4"
+  },
+  "WorldSites:0600041a": {
+    "XianTi.HeTi.decompiled.cs:21010": "cd25d53e4baee04cdfc32491fac1f692766b57e1b096533202a839e067910488"
+  },
+  "WorldSites:060009a1": {
+    "XianTi.HeTi.decompiled.cs:21116": "114dd4e4592bc2904f2bb923b691928e0dafdd9357981bdebf0946409684d51a"
+  },
+  "WorldSites:060009e4": {
+    "XianTi.HeTi.decompiled.cs:22445": "075760da76d35b7902e718831d96ae750e980bd7ffe1907274de2e4ef0deb90e"
+  },
+  "WorldSites:06000443": {
+    "XianTi.HeTi.decompiled.cs:22481": "6f43aa2367d456c53a359d49acbb356b5ec4be42e0ea8a9ef6c2e2cb1888a082",
+    "XianTi.HeTi.decompiled.cs:22502": "bda5f79ff23fef7e8086e430bcb0edda24277a2d687d450dc7461a5dc75428b0",
+    "XianTi.HeTi.decompiled.cs:22640": "ce77f334bba4972987b817ee61e6f960fb10fc013f51a87165b508717cdabd0a",
+    "XianTi.HeTi.decompiled.cs:22694": "f025cb1fe41f4683d8d6e790c59c3a793201bf2922b479c4038984ab62c5f508"
+  },
+  "WorldSites:060009ec WorldSites:060009ef": {
+    "XianTi.HeTi.decompiled.cs:22532": "354a1040988f40311e8e08502eb5aa7258bd11d15e558b0ffb10233ac2a54b65",
+    "XianTi.HeTi.decompiled.cs:22590": "4a358466dfd2c68cc9d8d3397c18b575f5fcc821aaf00206d20ddcddd9fc8919"
+  },
+  "WorldSites:06000a27": {
+    "XianTi.HeTi.decompiled.cs:24624": "51f6a9159bbcc4ae310825626c3b68681bc2fb9512e7f8aa388e9eefab13f80f"
+  },
+  "WorldSites:0600048c": {
+    "XianTi.HeTi.decompiled.cs:24637": "823018cb39d531c2385feaa1e4e56443770fcf947894b98fa696d74c53060721",
+    "XianTi.HeTi.decompiled.cs:24753": "87306cc82fb843cbfe35944c4619297d393827afb3b84d47bab9a4a571ea8aa8",
+    "XianTi.HeTi.decompiled.cs:24831": "f52ed65cefbfc1ebb679d28189b79083083cc5173327aeced5197836bbe40f8d",
+    "XianTi.HeTi.decompiled.cs:25001": "d1bc304a8366e6f8c05acd0a18567453c46861ea084fb678b205150727aa00b6",
+    "XianTi.HeTi.decompiled.cs:25199": "2e87e1aa2da7be6c22148d6a9f49888e16b7a05e8723c6d8f0134678382b938b"
+  },
+  "WorldSites:0600049c": {
+    "XianTi.HeTi.decompiled.cs:25216": "25ddaeae4a4958acbfc0442da773fca48ba9926ff595023f1af907f93ce2f230"
+  },
+  "WorldSites:0600049f": {
+    "XianTi.HeTi.decompiled.cs:25313": "2f0fc14c78e7fa46f210da9bab76afdd2dfd81dc792ea371fbe81245f42f60cb"
+  },
+  "WorldSites:060004a1": {
+    "XianTi.HeTi.decompiled.cs:25347": "3aefae493268d70ef633f81cabbb4b89d030c6c6e69bbad576b5bfcd72872b57"
+  },
+  "WorldSites:06000a55 WorldSites:06000a56": {
+    "XianTi.HeTi.decompiled.cs:25371": "8bd15c9d8f06657d3c78248e20abe77f41f90bac31b3ce49c0ce444c9f464fbe"
+  },
+  "WorldSites:060004a5": {
+    "XianTi.HeTi.decompiled.cs:25468": "7188d24f4e9b08cd4697d769ce43154b261ed0637260dc37abf1c6be8460b83e"
+  },
+  "WorldSites:060004bf": {
+    "XianTi.HeTi.decompiled.cs:25907": "97387910ed19582443ccae0850d024f477da2ea87448f54180fc37f7c36a3549",
+    "XianTi.HeTi.decompiled.cs:26071": "8053afe54d368b1511d595e5361b233b89289764eb04b81a78e6ff106db115d2"
+  },
+  "WorldSites:060004ca": {
+    "XianTi.HeTi.decompiled.cs:26017": "9f903bae2088147456c66091b4f044becde9b0c7c73b3c6d6a375b75d372aadb"
+  },
+  "WorldSites:06000568": {
+    "XianTi.HeTi.decompiled.cs:30021": "f803f617db8baf79ccf8d52d15cc740e46c383b1373cd8030873e2136507745b"
+  },
+  "WorldSites:06000b57": {
+    "XianTi.HeTi.decompiled.cs:30802": "0ecbbc0ebf0b2493691c2def603f91086172bf0f1954d2305edccd05e992856e"
+  },
+  "PanelHooks.EntryState:SetState": {
+    "XianTi.HeTi.decompiled.cs:32833": "11e604eb0ec4b10a701ede009eb677e12c58d3b0b6a3ad040d73f6ecdafa0ff9"
+  },
+  "PanelHooks.AbilityLabel:CreateText": {
+    "XianTi.HeTi.decompiled.cs:33908": "7e033d510bae28f41b281050a12fcc0fae0f02834cd4b11f02eef1f728aeea46",
+    "XianTi.HeTi.decompiled.cs:34012": "1001182f917877223d0d097ee98050e4fcce15da19e9a2c1ae9d0413af4eab19"
+  },
+  "WorldUiHooks.Site:SiteName": {
+    "XianTi.HeTi.decompiled.cs:25110": "2b411b2f89e4dc6914eb7b4cb936c92ca7dbfc674af66b0983cb8994423929f9",
+    "XianTi.HeTi.decompiled.cs:25111": "c0599a6421f06993204aed67bec6c98878c6d791c49c8ba939325d188f535d44",
+    "XianTi.HeTi.decompiled.cs:25112": "6a6f168fe63b09081bb89a20a758c1c8edd9d6ae2e0c5835e5c4b28a07a6794e"
+  },
+  "PanelFragments:RealmWorldAbilityController.RefreshTimeFields": {
+    "XianTi.HeTi.decompiled.cs:34111": "419ad051c91c58dc357f9846a72ece44be9249223092a0d5ff0ccc0b8a1fd927"
+  },
+  "WorldSites:0600063a": {
+    "XianTi.HeTi.decompiled.cs:36613": "63914deb1f0b88ee7b2ed24fd8286c271221aaa571263eb4bca1087ec754fb94"
+  },
+  "WorldSites:060006d4": {
+    "XianTi.HeTi.decompiled.cs:40462": "9726f23832b05e9da7c9aa14063b1158b587d6f87a7e3ba43429f131e2c4e6e5"
   }
 }

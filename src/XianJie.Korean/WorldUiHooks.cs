@@ -234,7 +234,8 @@ namespace XianJie.Korean
             if (__2.StartsWith("功法 · ", StringComparison.Ordinal) || __2.StartsWith("神通 · ", StringComparison.Ordinal))
                 __2 = Caption(__2.Substring(0, 2)) + __2.Substring(2);
             else if (__1 == "Preview" && __2.StartsWith("初成\n", StringComparison.Ordinal)) __2 = Message(__2);
-            else if (__1 != "Preview" && __1 != "Status") __2 = Caption(__2);
+            else if (__1 == "Status") __2 = Message(__2);
+            else if (__1 != "Preview") __2 = Caption(__2);
         }
 
         private static void PressLabel(ref string __0, float __1, float __2, bool __8)

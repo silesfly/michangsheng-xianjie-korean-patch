@@ -3,6 +3,7 @@ import unittest
 
 import sitegen
 from assemble import (SYNTHETIC_REGRESSION, classify_row, cover, coverage_for, coverage_gate,
+                      family_sites, impossible_reviews, real_site,
                       fragments_of, synthetic_label_leaks, unknown_runs, verdict)
 from unittest.mock import patch
 import json
@@ -48,6 +49,29 @@ class AssemblyChecks(unittest.TestCase):
         for state in ('unbound', 'drift', 'unreviewed', None):
             self.assertTrue(coverage_gate([dict(row, ui=state)]))
         self.assertFalse(coverage_gate([dict(row, ui='bound')]))
+
+    def test_family_binding_requires_matching_producer_and_route(self):
+        self.assertEqual(['XianTi.HeTi.decompiled.cs:30392'], family_sites('war-confirm', 'msg', ''))
+        self.assertEqual([], family_sites('war-confirm', 'task', ''))
+        self.assertEqual([], family_sites('card', 'npc.card', '未知：1'))
+        meta = {'site': 'X:1641', 'route': 'msg', 'text': 'input'}
+        self.assertEqual('XianTi.decompiled.cs:1641', real_site(meta, 'msg', 'input'))
+        self.assertEqual('', real_site(dict(meta, site='X:15492'), 'msg', 'input'))
+        with self.assertRaises(ValueError):
+            real_site(meta, 'msg', 'different')
+
+    def test_drift_revokes_impossible_review_exclusions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'decompiled/XianTi.HeTi/XianTi.HeTi.decompiled.cs'
+            path.parent.mkdir(parents=True)
+            path.write_text('changed')
+            self.assertFalse(impossible_reviews(Path(tmp), ['金虹剑派']))
+
+    def test_sect_slot_never_hides_untranslated_suffix(self):
+        row = ['regression', 'fixture', 'msg', '青云门门人名册', '', '青云门']
+        self.assertEqual('synthetic-input', classify_row(row, '青云门 문인 명부')[0])
+        self.assertEqual('mixed', classify_row(row, '青云门 문인 名册')[0])
+        self.assertEqual('unchanged', classify_row(row, row[3])[0])
 
     def test_all_discussion_topics_and_rendered_dates(self):
         names = [e + '之道' for e in '金木水火土神'] + [e + '道' for e in '体剑气阵丹器']

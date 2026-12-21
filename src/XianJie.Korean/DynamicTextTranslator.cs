@@ -103,6 +103,11 @@ namespace XianJie.Korean
             if (!HasHan(source)) return source;
             string result = Compose(context, source, lookup);
             if (!HasHan(result)) return result;
+            // The mod's own ProcessMonth / ChooseHome / TryInvite messages can also
+            // reach UIPopTip after the mod caller has already localized the suffix.
+            if (context == "journal.reward" && result != source &&
+                (source.Contains("十年开山，已有") || source.Contains("已立宗。山门位于") ||
+                 source.EndsWith("，列为弟子。", StringComparison.Ordinal))) return result;
             if (context == "npc.card")
             {
                 string cardRendered = DisplayPatterns.Render(source, lookup);

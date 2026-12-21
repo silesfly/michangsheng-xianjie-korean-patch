@@ -263,7 +263,9 @@ namespace XianJie.Korean
             Add("行动：@    状态：@", "행동: {0}    상태: {1}");
             Add("身份：@    标签：@", "신분: {0}    분류: {1}");
             Add("闭关三十日，依当前主修功法与传法阁，预计获得修为 #。", "30일 폐관합니다. 현재 주수 공법과 전법각에 따른 예상 획득 수위: {0}.");
-            Add("将~任命为@？@宗主可随时再次任免。", "{0}에게 {1} 직위를 맡기시겠습니까? {2} 종주는 언제든 다시 임면할 수 있습니다.");
+            const string appoint = "{0}에게 {1} 직위를 맡기시겠습니까? {2} 종주는 언제든 다시 임면할 수 있습니다.";
+            Add("将~任命为@？@宗主可随时再次任免。", appoint);
+            Add("将~任命为@？宗主可随时再次任免。", appoint.Replace("{2} ", ""));
             Add("养护@ · 耐久#", "{0} 정비 · 내구도 {1}");
             Add("上界场景·@", "상계 장면·{0}");
             Add("自建宗门：未建立", "직접 세운 종문: 없음");
@@ -553,13 +555,19 @@ namespace XianJie.Korean
             if (string.IsNullOrEmpty(source) || source.Length > 4096) return source;
             // Roster / ProcessMonth prepend the player-chosen sect name without a separator.
             // Match only these complete suffixes; never resolve the name as a dictionary key.
-            if (nested && (source.Contains("门人名册（共") || source.Contains("十年开山，已有")))
+            if (nested && (source.Contains("门人名册（共") || source.Contains("十年开山，已有") ||
+                source.Contains("已立宗。山门位于") || source.EndsWith("，列为弟子。", StringComparison.Ordinal)))
             {
-                var roster = Regex.Match(source, @"\A([^\r\n]+)(门人名册（共[0-9]+人）|十年开山，已有[0-9]+名炼气、筑基弟子入门（[0-9]+/50）。)\z");
+                var roster = Regex.Match(source, @"\A([^\r\n<>]+)(门人名册（共[0-9]+人）|十年开山，已有[0-9]+名炼气、筑基弟子入门（[0-9]+/50）。|已立宗。山门位于[^\r\n<>]+。 |已加入[^\r\n<>]+，列为弟子。)\z");
                 if (roster.Success)
                 {
                     string suffix = MatchDisplay(roster.Groups[2].Value, lookup, false);
-                    if (Clean(suffix)) return roster.Groups[1].Value + " " + suffix;
+                    string prefix = roster.Groups[1].Value;
+                    if (roster.Groups[2].Value.StartsWith("已加入", StringComparison.Ordinal))
+                    {
+                        if (suffix != roster.Groups[2].Value) return ResolveName(prefix, lookup) + " " + suffix;
+                    }
+                    else if (Clean(suffix)) return prefix + " " + suffix;
                 }
             }
             if (source.Contains("年") && source.Contains("月 ") && source.Contains("进攻"))
@@ -957,8 +965,10 @@ namespace XianJie.Korean
                 if (!DynamicTextTranslator.HasHan(result)) return result;
                 // The user-chosen recipe name is an opaque user-name slot; keep the
                 // reviewed template even when that single slot still contains Han.
-                if (source.StartsWith("创制《", StringComparison.Ordinal) &&
-                    rule.Slots.IndexOf('~') >= 0) return result;
+                if (rule.Slots.IndexOf('~') >= 0 && (source.StartsWith("创制《", StringComparison.Ordinal) ||
+                    source.StartsWith("已创制并领悟《", StringComparison.Ordinal) ||
+                    source.StartsWith("为“", StringComparison.Ordinal) ||
+                    source.StartsWith("已加入", StringComparison.Ordinal))) return result;
                 return source;
             }
             return source;

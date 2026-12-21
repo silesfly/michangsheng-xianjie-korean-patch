@@ -318,13 +318,29 @@ namespace XianJie.Korean
 
         private static void AbilityLabel(string __1, ref string __2)
         {
-            if (__1 != "Placeholder" && __1 != "Label" && __1 != "Text" && __1 != "Empty") Label(ref __2);
+            // CreateListLabel uses Empty for both no-results and the dynamic truncation notice.
+            if (__1 == "Empty" && __2 != null && __2.StartsWith("共找到 ", StringComparison.Ordinal)) Label(ref __2);
+            else if (__1 != "Placeholder" && __1 != "Label" && __1 != "Text" && __1 != "Empty") Label(ref __2);
         }
 
         private static void AbilityButton(string __1, ref string __2)
         {
             if (__1 != "Row") Label(ref __2);
             // The prefix may include a custom NPC name. Do not look it up.
+            else if (__2 != null && (__2.EndsWith("　[完整快照]", StringComparison.Ordinal) ||
+                                     __2.EndsWith("　[旧记录]", StringComparison.Ordinal)))
+            {
+                int suffix = __2.LastIndexOf("　[", StringComparison.Ordinal);
+                int binding = __2.LastIndexOf("　绑定 ", StringComparison.Ordinal);
+                string marker = Plugin.Show("panel", __2.Substring(suffix));
+                if (binding > 0 && binding + 4 < suffix &&
+                    int.TryParse(__2.Substring(binding + 4, suffix - binding - 4), out int id) && id > 0)
+                {
+                    marker = DynamicTextTranslator.Show("panel", __2.Substring(binding, suffix - binding)) + marker;
+                    suffix = binding;
+                }
+                if (!DynamicTextTranslator.HasHan(marker)) __2 = __2.Substring(0, suffix) + marker;
+            }
             else if (__2 != null && __2.Contains("　[副本] "))
             {
                 int pos = __2.LastIndexOf("　[副本] ", StringComparison.Ordinal);
