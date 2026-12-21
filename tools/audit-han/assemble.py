@@ -19,6 +19,7 @@ import sys
 
 import sitegen
 from sitegen import cover
+from apply_rerun4 import parse_labels
 
 HAN = re.compile('[㐀-鿿豈-﫿\U00020000-\U000323af]')
 TITLE = '{玩家称呼}'
@@ -46,6 +47,16 @@ def read(path):
 
 def sha(value):
     return hashlib.sha256(value.encode()).hexdigest()
+
+
+def synthetic_label_leaks(labels_path=None):
+    """Report synthetic-regression inputs that leaked into KopatchLabels.cs."""
+    path = Path(labels_path) if labels_path is not None else ROOT / 'src/XianJie.Korean/KopatchLabels.cs'
+    if not path.exists():
+        return []
+    labels = parse_labels(path)['Korean']
+    return [(route, source, sha(source)) for route, source in SYNTHETIC_REGRESSION
+            if sha(source) in labels]
 
 
 class Corpus:
@@ -1113,6 +1124,9 @@ def check(version, work):
     display = [s for s in sites if s['status'] == 'display']
     cov = Counter(s.get('coverage', 'uncovered') for s in display)
     not_covered = coverage_gate(sites)
+    label_leaks = synthetic_label_leaks()
+    for route, source, digest in label_leaks:
+        print('SYNTHETIC_LABEL_LEAK', json.dumps([route, source, digest], ensure_ascii=False))
     real2_rows = [(entry, status) for entry, status in
                   zip(meta, [r[0] for r in rows], strict=True) if str(entry[1]).startswith('real2:')]
     real2_raw = sum(1 for entry, _ in real2_rows for rendered in [results[meta.index(entry)]]
@@ -1127,7 +1141,7 @@ def check(version, work):
     for site in not_covered[:60]:
         print('NOT_COVERED', json.dumps(site, ensure_ascii=False))
     write_queues(root, version, failures)
-    if failures or not_covered:
+    if failures or not_covered or label_leaks:
         return 1
     return 0
 

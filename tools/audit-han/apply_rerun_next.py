@@ -18,6 +18,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 from apply_kopatch import reconstruct_from_mapping  # noqa: E402
 from apply_rerun4 import parse_labels, write_labels, sha  # noqa: E402
+from assemble import SYNTHETIC_REGRESSION  # noqa: E402
 from kopatch_input import convert_entry  # noqa: E402
 from validate import check_pair  # noqa: E402
 
@@ -29,10 +30,43 @@ GLOSSARY_ADDITIONS = {
     "提升为": "상승",
 }
 
+# Explicit synthetic-input quarantine: sitegen-invented craft item bound to
+# RealmArtInfo.Name is not a display obligation and must never reach labels.
+SYNTHETIC_QUARANTINE = {
+    sha(source + "|" + route)[:16]: source
+    for route, source in SYNTHETIC_REGRESSION
+}
+
 
 def read_queue(path):
     return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines()
             if line.strip()]
+
+
+def quarantine_synthetic(item):
+    """Mark synthetic-input rows in place and fail closed on mismatches."""
+    raw_id = item.get("raw_id")
+    if raw_id in SYNTHETIC_QUARANTINE:
+        if item.get("source") != SYNTHETIC_QUARANTINE[raw_id]:
+            raise ValueError(f"synthetic quarantine source mismatch: {raw_id}")
+        item["quarantined"] = True
+        item["quarantine_reason"] = "synthetic-input"
+        return True
+    if item.get("quarantined"):
+        raise ValueError(f"unknown quarantined queue row: {raw_id}")
+    return False
+
+
+def mark_queue_quarantine(path):
+    path = Path(path)
+    items = read_queue(path)
+    changed = False
+    for item in items:
+        if quarantine_synthetic(item):
+            changed = True
+    if changed:
+        path.write_text("\n".join(json.dumps(item, ensure_ascii=False) for item in items) + "\n",
+                        encoding="utf-8")
 
 
 def keep_outer_space(raw, rebuilt):
@@ -59,6 +93,7 @@ def build_entries(qdir, wb_rows):
         if raw_id in seen_ids:
             raise ValueError(f"duplicate queue raw_id: {raw_id}")
         seen_ids.add(raw_id)
+        quarantined = quarantine_synthetic(item)
         if item.get("group") == "repolish_local_contract":
             row = wb_rows[item["key"]]
             entry = {
@@ -69,6 +104,7 @@ def build_entries(qdir, wb_rows):
                 "consumer": row.get("consumer", "display string"),
                 "family": row.get("family", ""),
                 "_group": "repolish_local_contract",
+                "_quarantined": quarantined,
             }
         else:
             entry = dict(item)
@@ -80,6 +116,7 @@ def build_entries(qdir, wb_rows):
             entry["consumer"] = item.get("consumer", "display string")
             entry["family"] = item.get("family", "")
             entry["_group"] = item.get("group", "")
+            entry["_quarantined"] = quarantined
         entries.append(entry)
     return entries
 
@@ -106,8 +143,14 @@ def main():
 
     entries = build_entries(qdir, wb_rows)
     mappings = {}
+    quarantined = []
     seen_expected = set()
     for entry in entries:
+        if entry.get("_quarantined"):
+            quarantined.append({"raw_id": entry["id"], "group": entry["_group"],
+                                "key": entry["key"], "source": entry["source"],
+                                "reason": "synthetic-input"})
+            continue
         if entry["id"] in mappings:
             raise ValueError(f"duplicate entry id: {entry['id']}")
         rows, mapping = convert_entry(entry)
@@ -118,18 +161,23 @@ def main():
             seen_expected.add(expected_id)
         mappings[entry["id"]] = (entry, mapping, expected_ids)
 
+    quarantined_ids = {item["raw_id"] for item in quarantined}
     with result_path.open(newline="", encoding="utf-8") as stream:
         results = list(csv.DictReader(stream, delimiter="\t", quotechar='"'))
     segrows = {}
     seen = set()
     seen_rows = set()
+    ignored_quarantined_rows = 0
     for result in results:
-        if result["qa_status"] != "PASS":
-            raise ValueError(f"rerun-next row not PASS: {result['row_id']}")
         if result["row_id"] in seen_rows:
             raise ValueError(f"duplicate result row_id: {result['row_id']}")
         seen_rows.add(result["row_id"])
         rid, idx = result["raw_id"], int(result["segment_index"])
+        if rid in quarantined_ids:
+            ignored_quarantined_rows += 1
+            continue
+        if result["qa_status"] != "PASS":
+            raise ValueError(f"rerun-next row not PASS: {result['row_id']}")
         key = (rid, idx)
         if key in seen:
             raise ValueError(f"duplicate result row: {rid}#{idx}")
@@ -155,6 +203,10 @@ def main():
 
     labels_path = root / "src/XianJie.Korean/KopatchLabels.cs"
     blocks = parse_labels(labels_path)
+    for source in SYNTHETIC_QUARANTINE.values():
+        h = sha(source)
+        if h in blocks["Korean"]:
+            raise ValueError(f"synthetic input already in KopatchLabels: {source} ({h})")
     applied = []
     untranslated_added = 0
     repolish_updated = 0
@@ -209,10 +261,18 @@ def main():
                             encoding="utf-8")
 
     (qdir / "rerun-next-applied.jsonl").write_text(
-        "\n".join(json.dumps(r, ensure_ascii=False) for r in applied) + "\n", encoding="utf-8")
+        "\n".join(json.dumps(r, ensure_ascii=False) for r in applied) + ("\n" if applied else ""),
+        encoding="utf-8")
+    if quarantined:
+        (qdir / "rerun-next-quarantined.jsonl").write_text(
+            "\n".join(json.dumps(r, ensure_ascii=False) for r in quarantined) + "\n",
+            encoding="utf-8")
+    mark_queue_quarantine(qdir / "rerun-next.jsonl")
     print(json.dumps({"untranslated_added": untranslated_added,
                       "korean_hashes": len(blocks["Korean"]),
                       "repolish_updated": repolish_updated,
+                      "quarantined": len(quarantined),
+                      "ignored_quarantined_rows": ignored_quarantined_rows,
                       "total_applied": len(applied),
                       "glossary_added": len(GLOSSARY_ADDITIONS)}, ensure_ascii=False))
 

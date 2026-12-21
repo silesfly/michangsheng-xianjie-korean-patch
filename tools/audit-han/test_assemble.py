@@ -2,8 +2,8 @@
 import unittest
 
 import sitegen
-from assemble import (classify_row, cover, coverage_for, coverage_gate, fragments_of,
-                      unknown_runs, verdict)
+from assemble import (SYNTHETIC_REGRESSION, classify_row, cover, coverage_for, coverage_gate,
+                      fragments_of, synthetic_label_leaks, unknown_runs, verdict)
 from unittest.mock import patch
 import json
 import os
@@ -12,7 +12,7 @@ import sys
 import tempfile
 import kopatch_input
 import apply_rerun_next
-from apply_rerun4 import write_labels
+from apply_rerun4 import parse_labels, sha, write_labels
 
 
 class AssemblyChecks(unittest.TestCase):
@@ -140,6 +140,62 @@ class AssemblyChecks(unittest.TestCase):
             self.assertIsNone(slot)
         self.assertEqual('complete', classify_row(['war', 'war-line', 'msg', '五行：金', ''], '오행: 금')[0])
         self.assertEqual('unchanged', classify_row(['war', 'war-line', 'msg', '五行：金', ''], '五行：金')[0])
+
+    def test_assemble_rejects_synthetic_input_in_labels_dictionary(self):
+        route, source = SYNTHETIC_REGRESSION[0]
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / 'KopatchLabels.cs'
+            write_labels(path, {'Korean': {}, 'Contexts': {}})
+            self.assertEqual([], synthetic_label_leaks(path))
+            write_labels(path, {'Korean': {sha(source): '공법·홍시·폐단（깨달음 완료）'},
+                                 'Contexts': {}})
+            self.assertEqual([(route, source, sha(source))], synthetic_label_leaks(path))
+
+    def test_apply_rerun_next_quarantines_synthetic_saved_results(self):
+        synthetic_id, synthetic_source = next(iter(apply_rerun_next.SYNTHETIC_QUARANTINE.items()))
+        with tempfile.TemporaryDirectory() as td:
+            qdir = Path(td) / 'q'
+            root = Path(td) / 'root'
+            qdir.mkdir()
+            (root / 'localization/workbatches').mkdir(parents=True)
+            (root / 'src/XianJie.Korean').mkdir(parents=True)
+            (root / 'localization/workbatches/00_test.json').write_text('[]', encoding='utf-8')
+            (root / 'localization/glossary.json').write_text('{"terms": {}}', encoding='utf-8')
+            labels_path = root / 'src/XianJie.Korean/KopatchLabels.cs'
+            write_labels(labels_path, {'Korean': {sha('既有条目'): '기존 항목'}, 'Contexts': {}})
+            queue_rows = [
+                {'action': 'KOPATCH_RERUN', 'raw_id': synthetic_id, 'key': 'k-syn',
+                 'group': 'untranslated', 'source': synthetic_source},
+                {'action': 'KOPATCH_RERUN', 'raw_id': 'real1', 'key': 'k-real',
+                 'group': 'untranslated', 'source': '测试'},
+            ]
+            (qdir / 'rerun-next.jsonl').write_text(
+                '\n'.join(json.dumps(row, ensure_ascii=False) for row in queue_rows) + '\n',
+                encoding='utf-8')
+            (qdir / 'rerun-next-result.tsv').write_text(
+                'row_id\traw_id\tsegment_index\tsource\ttranslation\tqa_status\n'
+                f'{synthetic_id}#0\t{synthetic_id}\t0\t功法·鸿始·废丹\t공법·홍시·폐단\tPASS\n'
+                f'{synthetic_id}#1\t{synthetic_id}\t1\t已领悟\t깨달음 완료\tPASS\n'
+                'real1\treal1\t0\t测试\t시험\tPASS\n', encoding='utf-8')
+            argv = [sys.argv[0], str(qdir), str(root), str(qdir / 'rerun-next-result.tsv')]
+            for _ in range(2):
+                with patch.object(sys, 'argv', argv):
+                    apply_rerun_next.main()
+                blocks = parse_labels(labels_path)
+                self.assertNotIn(sha(synthetic_source), blocks['Korean'])
+                self.assertEqual('기존 항목', blocks['Korean'][sha('既有条目')])
+                self.assertEqual('시험', blocks['Korean'][sha('测试')])
+            marked = json.loads((qdir / 'rerun-next.jsonl').read_text(encoding='utf-8').splitlines()[0])
+            self.assertTrue(marked.get('quarantined'))
+            self.assertEqual('synthetic-input', marked.get('quarantine_reason'))
+            applied = [json.loads(line) for line in
+                       (qdir / 'rerun-next-applied.jsonl').read_text(encoding='utf-8').splitlines()
+                       if line.strip()]
+            self.assertEqual(['real1'], [row['raw_id'] for row in applied])
+            quarantined = [json.loads(line) for line in
+                           (qdir / 'rerun-next-quarantined.jsonl').read_text(encoding='utf-8').splitlines()
+                           if line.strip()]
+            self.assertEqual([synthetic_id], [row['raw_id'] for row in quarantined])
 
     def test_apply_rerun_next_rejects_duplicate_ids_and_checks_glossary_first(self):
         self.assertEqual('확인했다. 서로', apply_rerun_next.clean_punctuation('확인했다.；서로'))
