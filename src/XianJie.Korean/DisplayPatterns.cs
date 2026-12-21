@@ -500,10 +500,19 @@ namespace XianJie.Korean
             string Dao(string name) => lookup("panel", "体剑气阵丹器".IndexOf(name[0]) >= 0 ? name[0] + "道" : name);
             string ko = raw;
             var effect = Regex.Match(raw, @"\A对([金木水火土神体剑气阵丹器]之道)的感悟提升(<color=#[a-fA-F0-9]{6}>[0-9]+(?:[.,][0-9]+)?</color>)点\z");
+            var turns = Regex.Match(raw, @"\A\(剩余([零〇一二三四0-4])(?:回合|회합)\)\z");
             var grade = Regex.Match(raw, @"\A([一二三四五六1-6])品\z");
             var level = Regex.Match(raw, @"\A([^<>:\r\n]{1,64}) 悟道经验：([0-9]+/[0-9]+)\z");
             if (effect.Success)
                 ko = Dao(effect.Groups[1].Value) + " " + lookup("panel", "感悟") + " +" + effect.Groups[2].Value;
+            else if (turns.Success)
+            {
+                string digit = turns.Groups[1].Value.Replace("〇", "零");
+                int number = "零一二三四".IndexOf(digit, StringComparison.Ordinal);
+                string template = lookup("panel", "剩余N回合");
+                if (template != null && template.Contains("N"))
+                    ko = "(" + template.Replace("N", number < 0 ? digit : number.ToString()) + ")";
+            }
             else if (grade.Success)
             {
                 int i = "一二三四五六".IndexOf(raw[0]);

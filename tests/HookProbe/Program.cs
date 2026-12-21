@@ -131,6 +131,7 @@ void Inspect()
         ("UIBiGuanGanWuPanel", "Void SetGanWu(SiXuData)", "ThoughtDetail"),
         ("UIBiGuanTuPoPanel", "Void SetTuPo(UIIconShow,String)", "RetreatTime"),
         ("LunDaoSuccess", "Void Init()", "Discussion"),
+        ("LunDaoHuiHe", "Void upDateHuiHeText()", "Rounds"),
         ("LunDaoSuccess+<>c__DisplayClass10_0", "Void <MoreSlider>b__8()", "DiscussionEnd"),
         ("RealmWorldAbilityController", "Void SetStatus(String)", "LawStatus"),
         ("UILingTianPanel", "Void RefreshUI()", "Farm"),
@@ -848,6 +849,8 @@ void Catalog()
     if (cases != 84) throw new InvalidDataException("Discussion table drift");
     Audit("base patch mixed date", Thought("在0001년 1월 1일你与울지만균论道时，对검도产生了感悟"),
         "0001년 1월 1일, 울지만균 도우와 논도하다가 검도에 대한 깨달음을 얻었다.");
+    Audit("mixed remaining rounds", Thought("(剩余四회합)"), "(4회합 남음)");
+    Audit("zero remaining rounds", Thought("(剩余零回合)"), "(0회합 남음)");
     Audit("points", Thought("悟道点+2(12/30)"), "오도점+2(12/30)");
     Audit("limit", Thought("(325/极限)"), "(325/최대)");
     Audit("duration", Thought("1年2月3日"), "1년 2개월 3일");

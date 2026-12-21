@@ -209,6 +209,7 @@ namespace XianJie.Korean
             hooks.Patch(hooks.Runtime.Game.GetType("UISiXuItem", true), "Void SetData(SiXuData)", self, postfix: nameof(ThoughtRow));
             hooks.Patch(hooks.Runtime.Game.GetType("UIBiGuanGanWuPanel", true), "Void SetGanWu(SiXuData)", self, postfix: nameof(ThoughtDetail));
             hooks.Patch(hooks.Runtime.Game.GetType("LunDaoSuccess", true), "Void Init()", self, postfix: nameof(Discussion));
+            hooks.Patch(hooks.Runtime.Game.GetType("LunDaoHuiHe", true), "Void upDateHuiHeText()", self, postfix: nameof(Rounds));
             // DOTween rewrites the limit after Init. The game MVID is pinned.
             hooks.Patch(hooks.Runtime.Game.GetType("LunDaoSuccess+<>c__DisplayClass10_0", true), "Void <MoreSlider>b__8()", self, postfix: nameof(DiscussionEnd));
             var insight = hooks.Runtime.Game.GetType("LingGuangMag", true);
@@ -313,6 +314,7 @@ namespace XianJie.Korean
         private static void ThoughtDetail(object __instance) => InsightFields(__instance, "RightTitle",
             "RightWuDaoDengJiTitle", "XiaoGuoText", "TimeText", "XiaoHaoText", "ShuoMingText");
         private static void Discussion(object __instance) => InsightFields(__instance, "addWuDaoDian", "jinDu");
+        private static void Rounds(object __instance) => InsightFields(__instance, "shengYuHuiHeText");
         private static void DiscussionEnd(object __instance) =>
             InsightFields(RegisteredText.Member(__instance, "<>4__this"), "jinDu");
 
