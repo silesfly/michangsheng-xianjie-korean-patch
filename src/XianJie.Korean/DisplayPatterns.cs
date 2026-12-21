@@ -227,7 +227,8 @@ namespace XianJie.Korean
             Add("创制《~》并领悟一层？\n消耗灵石#，以及@。\n方案创制后固定，仍需自行装备、闭关修炼。", "《{0}》을 창제하고 1층을 깨닫겠습니까?\n영석 {1}개와 {2} 소모.\n창제 후 변경할 수 없으며 직접 장착하고 폐관 수련해야 합니다.");
             Add("初成\n@\n\n圆满\n@", "초성\n{0}\n\n원만\n{1}");
             Add("修为+1亿（仅化神后期修为圆满后可服用）", "수위 +1억(화신 후기 수위 원만 이후에만 복용 가능)");
-            Add("在#年#月#日你与@论道时，对@产生了感悟", "{0}년 {1}월 {2}일, {3} 도우와 논도하다가 {4}에 대한 깨달음을 얻었다.");
+            Add("在#年#月#日你与@论道时，对@产生了感悟", "{0}년 {1}월 {2}일, {3} " +
+                KoreanParticles.With("도우", "과", "와") + " 논도하다가 {4}에 대한 깨달음을 얻었다.");
             Add("受到的伤害降低 #%；另保留重元甲的护身法诀。", "받는 피해 {0}% 감소. 중원갑의 호신 법결은 유지됩니다.");
             Add("服用@：@", "{0} 복용: {1}");
             Add("背包中没有可进阶的原版丹药。", "소지품에 승급 가능한 본편 단약이 없습니다.");
@@ -487,6 +488,49 @@ namespace XianJie.Korean
                 lines[i] = exact != row ? exact : Render(row, lookup);
             }
             return string.Join("\n", lines);
+        }
+
+        // SiXuManager wraps the saved title in colour; SiXuData constructs a
+        // separate type + 之道 label, even for 剑道/丹道 etc. Never edit either DTO.
+        internal static string Insight(string source, Func<string,string,string> lookup)
+        {
+            if (string.IsNullOrEmpty(source) || !DynamicTextTranslator.HasHan(source)) return source;
+            var color = Regex.Match(source, @"\A(<color=#[a-fA-F0-9]{6}>)([^<>]+)</color>\z");
+            string raw = color.Success ? color.Groups[2].Value : source;
+            string Dao(string name) => lookup("panel", "体剑气阵丹器".IndexOf(name[0]) >= 0 ? name[0] + "道" : name);
+            string ko = raw;
+            var effect = Regex.Match(raw, @"\A对([金木水火土神体剑气阵丹器]之道)的感悟提升(<color=#[a-fA-F0-9]{6}>[0-9]+(?:[.,][0-9]+)?</color>)点\z");
+            var grade = Regex.Match(raw, @"\A([一二三四五六1-6])品\z");
+            var level = Regex.Match(raw, @"\A([^<>:\r\n]{1,64}) 悟道经验：([0-9]+/[0-9]+)\z");
+            if (effect.Success)
+                ko = Dao(effect.Groups[1].Value) + " " + lookup("panel", "感悟") + " +" + effect.Groups[2].Value;
+            else if (grade.Success)
+            {
+                int i = "一二三四五六".IndexOf(raw[0]);
+                ko = (i < 0 ? raw[0].ToString() : (i + 1).ToString()) + lookup("panel", "品");
+            }
+            else if (level.Success)
+                ko = lookup("panel", level.Groups[1].Value) + " " + lookup("panel", "悟道经验") + ": " + level.Groups[2].Value;
+            else if (Regex.IsMatch(raw, @"\A[金木水火土神体剑气阵丹器]之道\z")) ko = Dao(raw);
+            else if (Regex.IsMatch(raw, @"\A悟道点\+[0-9]+\([0-9]+/[0-9]+\)\z")) ko = "오도점" + raw.Substring(3);
+            else if (Regex.IsMatch(raw, @"\A\([0-9]+/极限\)\z")) ko = raw.Replace("极限", "최대");
+            else if (Regex.IsMatch(raw, @"\A[0-9]+日后\z")) ko = raw.Replace("日后", "일 후");
+            else if (Regex.IsMatch(raw, @"\A剩[0-9]+[年月日]\z"))
+                ko = raw.Substring(1).Replace("年", "년").Replace("月", "개월").Replace("日", "일") + " 남음";
+            else if (Regex.IsMatch(raw, @"\A[0-9]+年[0-9]+月(?:[0-9]+日)?\z"))
+                ko = raw.Replace("年", "년 ").Replace("月", "개월 ").Replace("日", "일").TrimEnd();
+            else if (raw.Contains("论道时，对"))
+            {
+                // The base UI translator can rewrite the date and both slots
+                // synchronously in Text.set_text, before the panel postfix runs.
+                string canonical = Regex.Replace(raw, @"\A在([0-9]+)년 *([0-9]+)월 *([0-9]+)일你与", "在$1年$2月$3日你与");
+                ko = Render(canonical, lookup);
+            }
+            else if (raw.StartsWith("对", StringComparison.Ordinal) && raw.EndsWith("的感悟", StringComparison.Ordinal))
+                ko = Render(raw, lookup);
+            else if (raw.Length <= 16) ko = lookup("panel", raw);
+            if (string.IsNullOrEmpty(ko) || DynamicTextTranslator.HasHan(ko)) return source;
+            return color.Success ? color.Groups[1].Value + ko + "</color>" : ko;
         }
 
         internal static string Render(string source, Func<string,string,string> lookup)

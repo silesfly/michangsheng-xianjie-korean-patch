@@ -3,7 +3,7 @@
     <TargetFramework>net472</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Deterministic>true</Deterministic>
-    <Version>0.2.1</Version>
+    <Version>0.2.2</Version>
     <DebugType>none</DebugType>
     <XjData Condition="'$(XjData)' == ''">$(MSBuildThisFileDirectory)../../../무협위키/.local/graph/michangsheng-xianjie-data</XjData>
     <Bep>$(XjData)/raw_bepinex/BepInEx</Bep>

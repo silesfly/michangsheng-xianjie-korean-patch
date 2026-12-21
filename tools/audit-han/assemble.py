@@ -725,6 +725,17 @@ def family_other(c, W, LM, NP, items, node, Node, Loc):
             c.add('other', 'misc-panel', 'panel', s)
 
 
+def ui_requirements():
+    groups = json.loads(Path(__file__).with_name('ui-sites.json').read_text())
+    sites = {}
+    for hooks, entries in groups.items():
+        for site, digest in entries.items():
+            if site in sites:
+                raise ValueError('Duplicate UI review: ' + site)
+            sites[site] = (digest, hooks)
+    return sites
+
+
 def discover_sites(data):
     """Every Han string-assembly line in the decompiled DLC sources.
 
@@ -735,6 +746,7 @@ def discover_sites(data):
     review = json.loads(Path(__file__).with_name('review.json').read_text())['synthetic']
     rev_internal = {s for v in review.values() if v.get('consumer') == 'config/identifier/predicate'
                     for s in v['lines']}
+    reviewed = ui_requirements()
     out = []
     for p in sorted(dec.glob('XianTi*/*.cs')):
         for i, line in enumerate(p.read_text().splitlines(), 1):
@@ -743,7 +755,9 @@ def discover_sites(data):
             if re.search(r'Log(Error|Info|Warning|Debug)|throw new |modLog|\.LogWarning|\.LogError', line):
                 continue
             key = p.name + ':' + str(i)
-            out.append((key, line.strip(), 'internal' if key in rev_internal else 'display'))
+            digest, hooks = reviewed.get(key, (None, ''))
+            internal = key in rev_internal or (hooks.startswith('internal:') and sha(line.strip()) == digest)
+            out.append((key, line.strip(), 'internal' if internal else 'display'))
     return out
 
 
@@ -760,7 +774,8 @@ def coverage_for(line, status, texts):
 
 
 def coverage_gate(sites):
-    return [s for s in sites if s.get('status') == 'display' and s.get('coverage') != 'covered']
+    return [s for s in sites if s.get('status') == 'display' and
+            (s.get('coverage') != 'covered' or s.get('ui') != 'bound')]
 
 
 def extract_sites(data, meta_rows):
@@ -771,10 +786,18 @@ def extract_sites(data, meta_rows):
         if len(row) >= 5 and row[4]:
             by_site[row[4]].append(row[3])
     sites = []
+    requirements = ui_requirements()
+    path = os.getenv('XJ_UI_BINDINGS')
+    bindings = set(json.loads(Path(path).read_text())) if path else set()
     for key, line, status in discover_sites(data):
         texts = by_site.get(key, [])
         segs, missing, coverage = coverage_for(line, status, texts)
+        digest, hooks = requirements.get(key, (None, ''))
+        required = hooks.split()
+        ui = ('internal' if status == 'internal' else 'unreviewed' if not required else
+              'drift' if digest != sha(line) else 'unbound' if set(required) - bindings else 'bound')
         sites.append({'site': key, 'status': status, 'digest': sha(line),
+                      'ui': ui, 'required_hooks': required,
                       'segments': segs, 'generated_inputs': len(texts),
                       'missing_literals': missing, 'coverage': coverage})
     return sites
@@ -1123,6 +1146,9 @@ def check(version, work):
     sites = site_report(root)
     display = [s for s in sites if s['status'] == 'display']
     cov = Counter(s.get('coverage', 'uncovered') for s in display)
+    if not display:
+        raise ValueError('Missing assembly site report')
+    print('UI bindings', dict(Counter(s.get('ui', 'unknown') for s in display)))
     not_covered = coverage_gate(sites)
     label_leaks = synthetic_label_leaks()
     for route, source, digest in label_leaks:

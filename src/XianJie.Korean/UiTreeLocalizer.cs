@@ -17,13 +17,14 @@ namespace XianJie.Korean
             catch (Exception) { Plugin.Log.LogWarning("Owned panel unavailable: " + expected); }
         }
 
-        internal static void Label(object label, Func<string,string> translate)
+        internal static void Label(object label, Func<string,string> translate, bool allowLegacy = false)
         {
             try
             {
                 if (!(label is Component component) || !component) return;
                 var type = component.GetType();
-                if (type.FullName != "UnityEngine.UI.Text" && type.FullName != "TMPro.TextMeshProUGUI") return;
+                if (type.FullName != "UnityEngine.UI.Text" && type.FullName != "TMPro.TextMeshProUGUI" &&
+                    !(allowLegacy && type.FullName == "UILabel")) return;
                 for (Transform parent = component.transform; parent; parent = parent.parent)
                     if (parent.GetComponent("InputField") || parent.GetComponent("TMP_InputField")) return;
                 var text = type.GetProperty("text");

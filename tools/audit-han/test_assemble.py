@@ -43,6 +43,23 @@ class AssemblyChecks(unittest.TestCase):
         self.assertEqual(['原阶效果：生命值上限+3'], fragments_of(source, rendered))
         self.assertEqual([source], fragments_of(source, source))
 
+    def test_missing_ui_link_blocks_even_translated_fixture(self):
+        row = {'status': 'display', 'coverage': 'covered'}
+        for state in ('unbound', 'drift', 'unreviewed', None):
+            self.assertTrue(coverage_gate([dict(row, ui=state)]))
+        self.assertFalse(coverage_gate([dict(row, ui='bound')]))
+
+    def test_all_discussion_topics_and_rendered_dates(self):
+        names = [e + '之道' for e in '金木水火土神'] + [e + '道' for e in '体剑气阵丹器']
+        pools = {'wudao': names, 'npc': ['林沐心'], 'date': ['0001年1月1日']}
+        title = 'string text2 = "对" + text + "的感悟";'
+        body = ('string text3 = "在" + time.ToString("yyyy年M月d日") + '
+                '"你与" + npcName + "论道时，对" + text + "产生了感悟";')
+        for source, pattern in [(title, '对{}的感悟'), (body, '在0001年1月1日你与林沐心论道时，对{}产生了感悟')]:
+            values = [v for v, _, _ in sitegen.expand_site(source, pools)]
+            self.assertEqual({pattern.format(n) for n in names}, set(values))
+            self.assertEqual('covered', coverage_for(source, 'display', values)[2])
+
     def test_display_site_without_generated_input_fails(self):
         line = 'Label("五行：" + "金木水火土"[_draft.Element], 1);'
         segs, missing, coverage = coverage_for(line, 'display', [])

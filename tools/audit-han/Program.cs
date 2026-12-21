@@ -71,6 +71,7 @@ var flags=BindingFlags.Static|BindingFlags.NonPublic;
 var fmt=T("DynamicTextTranslator").GetMethod("Format",flags);
 var display=a.GetType("XianJie.Korean.DisplayPatterns");
 var finished=display?.GetMethod("Render",flags);
+var insight=display?.GetMethod("Insight",flags);
 var itemDisplay=display?.GetMethod("ItemDisplay",flags);
 var itemError=display?.GetMethod("ItemError",flags);
 var info=T("TemplateFormatter").GetMethod("Information",flags);
@@ -82,6 +83,7 @@ foreach(var line in File.ReadLines(args[4])){
  var q=JsonSerializer.Deserialize<string[]>(line);var c=q[0];var s=q[1];
  try{
  string ko=c=="item-error"?(itemError==null?s:(string)itemError.Invoke(null,new object[]{s,lookup})):
+ c=="insight"?(insight==null?s:(string)insight.Invoke(null,new object[]{s,lookup})):
  c=="finished"?(finished==null?s:(string)finished.Invoke(null,new object[]{s,lookup})):
  c=="realm"?(realm==null?s:(string)realm.Invoke(null,new object[]{s,lookup})):
  c=="task"?(task==null?s:(string)task.Invoke(null,new object[]{s,true,lookup})):

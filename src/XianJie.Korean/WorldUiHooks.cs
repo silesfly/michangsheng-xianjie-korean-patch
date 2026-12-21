@@ -15,6 +15,7 @@ namespace XianJie.Korean
         internal static readonly int[] CoreSites =
         {
             0x06000053, // CreatedArtPanel.Open
+            0x060005a9, // CreatedArtPanel.<Library>b__2: keep the user title opaque
             0x0600008f, // CultivationPillApi.TryPop
             0x060000d4, // XianTiHeadRightExtensionKeeper.LabelExtra
             0x060000d5, // XianTiHeadRightExtensionKeeper.ApplyStaticLabel
@@ -199,6 +200,17 @@ namespace XianJie.Korean
             hooks.Patch(hooks.Runtime.Game.GetType("QiYu.QiYuOption", true), "Void Init(String,UnityAction)", self, prefix: nameof(LeaveOption));
             hooks.Patch(hooks.Runtime.Game.GetType("DongFuScene", true), "Void BuyArea(Int32,String,Int32)", self, transpiler: nameof(Sinks));
             hooks.Patch(hooks.Runtime.Game.GetType("AvatarInfoFile", true), "String getSaveFirstText(GameObject,Int32,Int32)", self, postfix: nameof(SaveCaption));
+            // Only consume final Text values. In particular SetStatus also retains the
+            // raw message, and the epoch coroutine tests its Chinese failure tokens.
+            hooks.Patch(hooks.Runtime.Game.GetType("UIBiGuanTuPoPanel", true), "Void SetTuPo(UIIconShow,String)", self, postfix: nameof(RetreatTime));
+            hooks.Patch(hooks.World("RealmWorldAbilityController"), "Void SetStatus(String)", self, postfix: nameof(LawStatus));
+            hooks.Patch(hooks.Runtime.Game.GetType("SiXuTypeCell", true), "Void SetContent(String,Int32,String)", self, postfix: nameof(Thought));
+            hooks.Patch(hooks.Runtime.Game.GetType("SiXuTypeCell", true), "Void setContent(String,String)", self, postfix: nameof(Thought));
+            hooks.Patch(hooks.Runtime.Game.GetType("UISiXuItem", true), "Void SetData(SiXuData)", self, postfix: nameof(ThoughtRow));
+            hooks.Patch(hooks.Runtime.Game.GetType("UIBiGuanGanWuPanel", true), "Void SetGanWu(SiXuData)", self, postfix: nameof(ThoughtDetail));
+            hooks.Patch(hooks.Runtime.Game.GetType("LunDaoSuccess", true), "Void Init()", self, postfix: nameof(Discussion));
+            // DOTween rewrites the limit after Init. The game MVID is pinned.
+            hooks.Patch(hooks.Runtime.Game.GetType("LunDaoSuccess+<>c__DisplayClass10_0", true), "Void <MoreSlider>b__8()", self, postfix: nameof(DiscussionEnd));
             var insight = hooks.Runtime.Game.GetType("LingGuangMag", true);
             hooks.Patch(insight, "String getDesc(JSONObject)", self, postfix: nameof(Insight));
             hooks.Patch(insight, "Void ClickLingGuangCell(JSONObject)", self, postfix: nameof(InsightDetail));
@@ -220,6 +232,7 @@ namespace XianJie.Korean
             // The library includes personal titles; only its fixed prefix belongs to the mod.
             if (__2.StartsWith("功法 · ", StringComparison.Ordinal) || __2.StartsWith("神通 · ", StringComparison.Ordinal))
                 __2 = Caption(__2.Substring(0, 2)) + __2.Substring(2);
+            else if (__1 == "Preview" && __2.StartsWith("初成\n", StringComparison.Ordinal)) __2 = Message(__2);
             else if (__1 != "Preview" && __1 != "Status") __2 = Caption(__2);
         }
 
@@ -285,13 +298,32 @@ namespace XianJie.Korean
                 UiTreeLocalizer.Label(RegisteredText.Member(panel, field), s => DisplayPatterns.Render(s, Plugin.Show));
         }
 
+        private static void LawStatus(object __instance) =>
+            UiTreeLocalizer.Label(RegisteredText.Member(__instance, "_statusText"), Message);
+
+        private static void InsightFields(object panel, params string[] names)
+        {
+            foreach (var field in names)
+                UiTreeLocalizer.Label(RegisteredText.Member(panel, field), s => DisplayPatterns.Insight(s, Plugin.Show));
+        }
+
+        private static void RetreatTime(object __instance) => InsightFields(__instance, "TuPoXiaoHaoText");
+        private static void Thought(object __instance) => InsightFields(__instance, "SiXuContent", "PingJie", "OutTime");
+        private static void ThoughtRow(object __instance) => InsightFields(__instance, "PinJieText", "TypeText", "TimeText");
+        private static void ThoughtDetail(object __instance) => InsightFields(__instance, "RightTitle",
+            "RightWuDaoDengJiTitle", "XiaoGuoText", "TimeText", "XiaoHaoText", "ShuoMingText");
+        private static void Discussion(object __instance) => InsightFields(__instance, "addWuDaoDian", "jinDu");
+        private static void DiscussionEnd(object __instance) =>
+            InsightFields(RegisteredText.Member(__instance, "<>4__this"), "jinDu");
+
         private static void Insight(ref string __result)
         {
-            if (__result != null && __result.Contains("论道时，对")) SaveCaption(ref __result);
+            if (__result != null && __result.Contains("论道时，对")) __result = DisplayPatterns.Insight(__result, Plugin.Show);
         }
 
         private static void InsightDetail(object __instance)
         {
+            UiTreeLocalizer.Label(RegisteredText.Member(__instance, "Name"), s => DisplayPatterns.Insight(s, Plugin.Show), true);
             UiTreeLocalizer.Label(RegisteredText.Member(__instance, "desc"), text => {
                 const string prefix = "<color=#DE5900>思绪：</color>";
                 if (!text.StartsWith(prefix, StringComparison.Ordinal)) return text;
@@ -361,6 +393,14 @@ namespace XianJie.Korean
         }
 
         private static string Caption(string source) => DynamicTextTranslator.Show("panel", source);
+        private static string LibraryPreview(string source)
+        {
+            const string separator = "》\n\n";
+            int index = source?.LastIndexOf(separator, StringComparison.Ordinal) ?? -1;
+            if (index < 0) return source;
+            int start = index + separator.Length;
+            return source.Substring(0, start) + Message(source.Substring(start));
+        }
         private static string Message(string source) => TranslateMessage(source, Plugin.Show);
 
         internal static string TranslateMessage(string source, Func<string,string,string> lookup)
@@ -409,7 +449,10 @@ namespace XianJie.Korean
                         // User-derived sentences are eligible only as whole messages; do not
                         // look up a character, sect or item name embedded inside them.
                         bool structured = label || press || original.Name.StartsWith("<Arts>", StringComparison.Ordinal);
-                        added.Add(CodeInstruction.Call(typeof(WorldUiHooks), structured ? nameof(Caption) : nameof(Message)));
+                        bool library = label && original.Name == "<Library>b__2" &&
+                            original.DeclaringType.DeclaringType?.FullName == "XianTiMod.CreatedArtPanel";
+                        added.Add(CodeInstruction.Call(typeof(WorldUiHooks),
+                            library ? nameof(LibraryPreview) : structured ? nameof(Caption) : nameof(Message)));
                         for (int i = 1; i < args.Length; ++i) added.Add(new CodeInstruction(OpCodes.Ldloc, locals[i]));
                         added[0].labels.AddRange(code.labels);
                         code.labels.Clear();

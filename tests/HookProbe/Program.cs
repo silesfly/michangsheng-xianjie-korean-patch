@@ -125,6 +125,14 @@ void Inspect()
             throw new InvalidDataException(type + "." + method + ": " + member);
     }
     foreach (var (typeName, target, handler) in new[] {
+        ("SiXuTypeCell", "Void SetContent(String,Int32,String)", "Thought"),
+        ("SiXuTypeCell", "Void setContent(String,String)", "Thought"),
+        ("UISiXuItem", "Void SetData(SiXuData)", "ThoughtRow"),
+        ("UIBiGuanGanWuPanel", "Void SetGanWu(SiXuData)", "ThoughtDetail"),
+        ("UIBiGuanTuPoPanel", "Void SetTuPo(UIIconShow,String)", "RetreatTime"),
+        ("LunDaoSuccess", "Void Init()", "Discussion"),
+        ("LunDaoSuccess+<>c__DisplayClass10_0", "Void <MoreSlider>b__8()", "DiscussionEnd"),
+        ("RealmWorldAbilityController", "Void SetStatus(String)", "LawStatus"),
         ("UILingTianPanel", "Void RefreshUI()", "Farm"),
         ("UIJuLingZhenPanel", "Void RefreshUI()", "ArrayCost"),
         ("UIMapSeaName", "Void SetTanSuoDuShow(Boolean)", "Sea"),
@@ -144,10 +152,20 @@ void Inspect()
                 i.Operand is not MethodReference call || call.Name != "Patch").Select(i => i.Operand as string).ToList();
             return argsAtSite.Contains(target) && argsAtSite.Contains(handler);
         });
-        if (!game.MainModule.GetType(typeName).Methods.Any(m => Signature(m) == target) ||
+        var owner = typeName == "RealmWorldAbilityController" ? world.MainModule.GetType("XianTiHeTiMod." + typeName)
+            : game.MainModule.GetType(typeName.Replace('+', '/'));
+        if (!owner.Methods.Any(m => Signature(m) == target) ||
             !binder.Methods.Any(m => m.Name == handler) || !bound)
             throw new InvalidDataException("Display binding: " + typeName + " " + target);
     }
+    var callback = game.MainModule.GetType("LunDaoSuccess/<>c__DisplayClass10_0");
+    if (!callback.Fields.Any(f => f.Name == "<>4__this" && f.FieldType.Name == "LunDaoSuccess") ||
+        !callback.Methods.Single(m => m.Name == "<MoreSlider>b__8").Body.Instructions.Any(i => i.Operand as string == "({0}/极限)"))
+        throw new InvalidDataException("LunDao slider callback drift");
+    Sites("SiXuTypeCell", "SetContent", "SiXuTypeCell.SiXuContent", 1);
+    Sites("UIBiGuanGanWuPanel", "SetGanWu", "UIBiGuanGanWuPanel.ShuoMingText", 1);
+    Sites("UISiXuItem", "SetData", "UISiXuItem.PinJieText", 1);
+    Sites("RealmWorldAbilityController", "SetStatus", "Text.set_text", 1);
     Sites("UILingTianPanel", "RefreshUI", "UILingTianPanel.LingLiSpeedText", 2);
     Sites("UILingTianPanel", "RefreshUI", "UILingTianPanel.LvPingShengYuTime", 2);
     Sites("jsonData", "InitAvatarBackpack", "UIPopTip.Pop", 1);
@@ -321,13 +339,43 @@ void Inspect()
             Signature(m) == parts[1]) != 1) throw new InvalidDataException(route);
     }
     Console.WriteLine($"Metadata PASS: {targetNames.Count} direct signatures; {siteCount} callsite checks; {registrations.Length} registrations.");
+    // Inventory the compiled installation calls, not method declarations or
+    // translated sample strings. A registration must be reachable from Awake.
+    var boundaries = new HashSet<string>();
+    var installedTypes = output.MainModule.GetType("XianJie.Korean.Plugin").Methods.Single(m => m.Name == "Awake")
+        .Body.Instructions.Select(i => i.Operand).OfType<MethodReference>().Where(m => m.Name == "Install")
+        .Select(m => m.DeclaringType.Name).ToHashSet();
+    foreach (var owner in output.MainModule.Types.Where(t => installedTypes.Contains(t.Name) || t.Name == "PanelHooks"))
+    {
+        var install = owner.Methods.Single(m => m.Name == "Install");
+        if (owner.Name == "PanelHooks" && !output.MainModule.GetType("XianJie.Korean.RegistrationHooks")
+            .Methods.Single(m => m.Name == "Install").Body.Instructions.Any(i => i.Operand is MethodReference call &&
+                call.DeclaringType.Name == owner.Name && call.Name == "Install")) continue;
+        var argsAtCall = new List<string>();
+        foreach (var op in install.Body.Instructions)
+        {
+            if (op.OpCode == OpCodes.Ldstr) argsAtCall.Add((string)op.Operand);
+            if (op.Operand is not MethodReference call || call.Name != "Patch" ||
+                call.DeclaringType.Name != "PresentationHooks") continue;
+            foreach (var arg in argsAtCall.Where(a => a.Contains('(')).TakeLast(1))
+                foreach (var handler in owner.Methods.Where(m => argsAtCall.Contains(m.Name) && m.HasBody &&
+                    m.Body.Instructions.Any(i => i.OpCode.Code is Code.Call or Code.Callvirt or Code.Newobj)))
+                    boundaries.Add(owner.Name + "." + handler.Name + ":" + arg.Split('(')[0].Split(' ').Last());
+            argsAtCall.Clear();
+        }
+    }
     var hooks = plugin.GetType("XianJie.Korean.WorldUiHooks", true);
     foreach (var (module, field) in new[] { (core.MainModule, "CoreSites"), (world.MainModule, "WorldSites") })
     {
         var tokens = (int[])hooks.GetField(field, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
         int[] requiredSinks = field == "CoreSites"
-            ? new[] { 0x06000172, 0x060001a4, 0x060001cc, 0x06000695, 0x0600027f }
+            ? new[] { 0x060005a9, 0x06000172, 0x060001a4, 0x060001cc, 0x06000695, 0x0600027f }
             : new[] { 0x060006e8, 0x060006e9, 0x06000043, 0x060002c6, 0x060002ec, 0x0600088e, 0x06000315 };
+        var dispatcher = output.MainModule.GetType("XianJie.Korean.WorldUiHooks").Methods.Single(m => m.Name == "Install").Body.Instructions;
+        if (!installedTypes.Contains("WorldUiHooks") ||
+            !dispatcher.Any(i => i.Operand is FieldReference f && f.Name == field) ||
+            dispatcher.Count(i => i.Operand is MethodReference call && call.Name == "PatchDisplay") != 2)
+            throw new InvalidDataException("Missing sink dispatcher: " + field);
         if (requiredSinks.Except(tokens).Any()) throw new InvalidDataException("Missing assembled UI consumer " + field);
         var owners = new HashSet<string>();
         int calls = 0;
@@ -351,6 +399,7 @@ void Inspect()
                 calls++;
             }
             if (before == calls) throw new InvalidDataException("No approved sink: " + method.FullName);
+            boundaries.Add(field + ":" + token.ToString("x8"));
         }
         Console.WriteLine($"{field} PASS: {owners.Count} classes, {tokens.Length} callers, {calls} display operands.");
     }
@@ -387,12 +436,17 @@ void Inspect()
         if (!observed.SequenceEqual(expected.Select(k => k.TrimStart('!'))))
             throw new InvalidDataException("Display read drift " + route + ": " + string.Join(" ", observed));
         reads += expected.Count(k => !k.StartsWith('!'));
+        if (installedTypes.Contains("RegistrationHooks"))
+            foreach (var read in expected.Where(k => !k.StartsWith('!')))
+                boundaries.Add(parts[0] + ":" + read);
     }
     if (!routes.Contains("GUIPackage.Skill|Void ShowScroll(Entity,Entity,Int32)|Skill.skill_Name Skill.skill_Name"))
         throw new InvalidDataException("Combat name read coverage");
     if (routes.Length < 38 || routes.Single(r => r.Contains("RealmUiNumbers.ValueText")) !=
         "XianTiMod.RealmAttributeLayout|Void Apply(TabShuXingPanel,Avatar,Int32)|PostHuaShenRealmApi.GetDisplayName RealmUiNumbers.ValueText")
         throw new InvalidDataException("Display route inventory incomplete");
+    if (Environment.GetEnvironmentVariable("XJ_UI_BINDINGS") is string report)
+        File.WriteAllText(report, JsonSerializer.Serialize(boundaries.OrderBy(x => x)));
     Console.WriteLine($"UI metadata PASS: {routes.Length} methods; {reads} string reads; comparison excluded.");
 
     if (project == null) return;
@@ -767,6 +821,37 @@ void Catalog()
         Audit(questReport, (string)Pure("TemplateFormatter", "Information", "仙路长明", "story.info", questReport, resolve));
     Audit("接下「仙路长明」的差事？", (string)Pure("WorldUiHooks", "TranslateMessage", "接下「仙路长明」的差事？", resolve));
     Audit("만象图鉴", Panel("만象图鉴"), "만상도감");
+    string Thought(string s) => (string)Pure("DisplayPatterns", "Insight", s, resolve);
+    string gameTables = Path.Combine(data, "../michangsheng-data/Res/Effect/json");
+    using var topics = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(gameTables, "d_WuDao.py.wudaoType.json")));
+    using var rates = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(gameTables, "d_LunDao.py.LunDaoLingGuangXiaoLv.json")));
+    int cases = 0;
+    foreach (var topic in topics.RootElement.EnumerateObject())
+    {
+        string name = topic.Value.GetProperty("name1").GetString();
+        string title = $"<color=#cfcea8>对{name}的感悟</color>";
+        Audit(title, Thought(title), $"<color=#cfcea8>{map[name]}에 관한 깨달음</color>");
+        string desc = $"在217年11月12日你与林沐心论道时，对{name}产生了感悟";
+        Audit(desc, Thought(desc));
+        if (!Thought(desc).Contains(map[name])) throw new InvalidDataException(desc);
+        foreach (var rate in rates.RootElement.EnumerateObject())
+        {
+            int grade = rate.Value.GetProperty("PinJie").GetInt32();
+            int days = 360 / rate.Value.GetProperty("SiXvXiaoLv").GetInt32();
+            string shortName = topic.Value.GetProperty("name").GetString();
+            string effect = $"对{shortName}之道的感悟提升<color=#79796E>{days}</color>点";
+            Audit(effect, Thought(effect), $"{map[name]} 감오 +<color=#79796E>{days}</color>");
+            Audit("quality", Thought($"{grade}品"), $"{grade}품");
+            cases++;
+        }
+    }
+    if (cases != 84) throw new InvalidDataException("Discussion table drift");
+    Audit("base patch mixed date", Thought("在0001년 1월 1일你与울지만균论道时，对검도产生了感悟"),
+        "0001년 1월 1일, 울지만균 도우와 논도하다가 검도에 대한 깨달음을 얻었다.");
+    Audit("points", Thought("悟道点+2(12/30)"), "오도점+2(12/30)");
+    Audit("limit", Thought("(325/极限)"), "(325/최대)");
+    Audit("duration", Thought("1年2月3日"), "1년 2개월 3일");
+    Console.WriteLine($"Discussion PASS: {cases} name × quality/efficiency fixtures.");
     string Finished(string s) => (string)Pure("DisplayPatterns", "Render", s, resolve);
     string Popup(string s) => (string)Pure("DynamicTextTranslator", "Format", "journal.reward", s, resolve);
     string Tip(string s) => (string)Pure("WorldUiHooks", "TranslateMessage", s, resolve);

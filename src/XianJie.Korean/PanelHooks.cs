@@ -68,6 +68,11 @@ namespace XianJie.Korean
             hooks.Patch(abilities, "Button CreateButton(Transform,String,String,Vector2,Vector2,Int32,UnityAction,Color)",
                 self, prefix: nameof(AbilityButton));
 
+            var press = hooks.World("QunXianLu.Press");
+            hooks.Patch(press, "Void AddSeller(UINPCLeftList)", self, postfix: nameof(Seller));
+            hooks.Patch(press, "Void Talk()", self, postfix: nameof(PressTalk));
+            hooks.Patch(press, "Void EndTalk()", self, prefix: nameof(PressEnd));
+
             panelRoot = PresentationHooks.Target(hooks.Runtime.Game.GetType("UIBase", true), "Transform GetTransform()");
             buttonType = hooks.Runtime.Game.GetType("FpBtn", true);
             hooks.Patch(hooks.Runtime.Game.GetType("Tab.TabSystemPanel", true), "Void Show()", self,
@@ -171,6 +176,69 @@ namespace XianJie.Korean
         private static MethodBase panelRoot;
         private static Type buttonType;
 
+        // These three one-line labels exceed their actual rectangles even after
+        // EnModSpeed. Preserve the shared SayDialog's settings outside Press.Talk.
+        private static readonly Dictionary<object, Action> RestoreLabels = new Dictionary<object, Action>();
+
+        private static void Seller(object __instance)
+        {
+            var vendor = RegisteredText.Member(__instance, "vendor");
+            var favor = RegisteredText.Member(vendor, "NPCFavor");
+            if (RegisteredText.Member(favor, "FavorText") is MonoBehaviour label && label && label.isActiveAndEnabled)
+                label.StartCoroutine(FitLine(label, false));
+        }
+
+        private static void PressTalk(object __instance)
+        {
+            if (!(RegisteredText.Member(__instance, "talking") is true) ||
+                !(RegisteredText.Member(__instance, "say") is MonoBehaviour say) || !say || !say.isActiveAndEnabled) return;
+            foreach (string path in new[] { "Panel/TiaoGuo", "Panel/NameText" })
+            {
+                var node = say.transform.Find(path);
+                var label = node ? node.GetComponent("Text") : null;
+                if (label) say.StartCoroutine(FitLine(label, true));
+            }
+        }
+
+        private static void PressEnd()
+        {
+            foreach (var restore in RestoreLabels.Values)
+                try { restore(); } catch (Exception) { Plugin.Log.LogWarning("Press label restoration unavailable."); }
+            RestoreLabels.Clear();
+        }
+
+        private static IEnumerator FitLine(Component label, bool shared)
+        {
+            yield return null;
+            if (!label || !label.gameObject.activeInHierarchy || !(label.transform is RectTransform rect)) yield break;
+            try
+            {
+                var type = label.GetType();
+                if (type.FullName != "UnityEngine.UI.Text") yield break;
+                object Read(string key) => type.GetProperty(key).GetValue(label);
+                void Set(string key, object value) => type.GetProperty(key).SetValue(label, value);
+                if ((bool)Read("resizeTextForBestFit") || (float)Read("preferredWidth") <= rect.rect.width &&
+                    (float)Read("preferredHeight") <= rect.rect.height) yield break;
+                int size = (int)Read("fontSize");
+                if (size < 12) yield break;
+                if (shared)
+                {
+                    var min = Read("resizeTextMinSize");
+                    var max = Read("resizeTextMaxSize");
+                    RestoreLabels[label] = () => {
+                        if (!label) return;
+                        Set("resizeTextForBestFit", false);
+                        Set("resizeTextMinSize", min);
+                        Set("resizeTextMaxSize", max);
+                    };
+                }
+                Set("resizeTextMinSize", 10);
+                Set("resizeTextMaxSize", size);
+                Set("resizeTextForBestFit", true);
+            }
+            catch (Exception) { Plugin.Log.LogWarning("Press label sizing unavailable."); }
+        }
+
         private static void ReturnTitle(object __instance)
         {
             try
@@ -255,7 +323,20 @@ namespace XianJie.Korean
 
         private static void AbilityButton(string __1, ref string __2)
         {
-            if (__1 != "Row") Label(ref __2); // Row may include a custom NPC name.
+            if (__1 != "Row") Label(ref __2);
+            // The prefix may include a custom NPC name. Do not look it up.
+            else if (__2 != null && __2.Contains("　[副本] "))
+            {
+                int pos = __2.LastIndexOf("　[副本] ", StringComparison.Ordinal);
+                string location = __2.Substring(pos + "　[副本] ".Length);
+                int node = location.LastIndexOf(" · 节点", StringComparison.Ordinal);
+                if (node <= 0 || !int.TryParse(location.Substring(node + " · 节点".Length), out _)) return;
+                string place = Plugin.Show("panel", location.Substring(0, node));
+                string kind = Plugin.Show("panel", "副本");
+                if (!DynamicTextTranslator.HasHan(place + kind))
+                    __2 = __2.Substring(0, pos) + "　[" + kind + "] " + place + " · 지점 " +
+                        location.Substring(node + " · 节点".Length);
+            }
         }
 
         private static IEnumerable<CodeInstruction> DisplayFragments(IEnumerable<CodeInstruction> instructions,

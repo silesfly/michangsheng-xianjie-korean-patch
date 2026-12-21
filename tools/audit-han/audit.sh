@@ -23,6 +23,11 @@ grep -q "'files': 731" "$W/unity.log"
 if grep -Eq "'error':|unresolved:" "$W/unity.log";then exit 2;fi
 python3 "$A/inventory.py" "$W" "$D" "$T"
 r=$W/$v/pkg/plugins
+# Probe the archived candidate against the same game and base map as the scorer.
+dotnet build "$W/$v/tests/HookProbe" --artifacts-path "$W/probe" -p:XjData="$D" -p:RestoreSources="$HOME/.nuget/packages" -v:q
+export XJ_UI_BINDINGS="$W/ui-bindings.json" XJ_GAME="$T/Managed/Assembly-CSharp.dll"
+dotnet "$W/probe/bin/HookProbe/debug/HookProbe.dll" "$D" "$r/XianJie.Korean.dll" "$W/probe-fixture" "$W/$v" < "$T/base.json"
+test -s "$XJ_UI_BINDINGS"
 dotnet "$runner" "$D" "$r/XianJie.Korean.dll" "$r/XianJie.Korean" "$T/base.json" "$W/inputs.jsonl" >"$W/out"
 dotnet "$runner" "$D" "$r/XianJie.Korean.dll" "$r/XianJie.Korean" "$T/base.json" "$W/indirect-input.jsonl" >"$W/indirect-result"
 dotnet "$runner" "$D" "$r/XianJie.Korean.dll" "$r/XianJie.Korean" "$T/base.json" "$W/contract-input.jsonl" >"$W/contract-result"

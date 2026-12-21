@@ -53,6 +53,12 @@ def segments(line):
     out = []
     for m in STR.finditer(line):
         lit = unescape(m.group(1))
+        if lit == 'yyyy年M月d日' and line[:m.start()].endswith('.ToString('):
+            out.extend('年月日')
+            continue
+        if lit == '金木水火土' and line[m.end():].startswith('[_draft.Element]'):
+            out.extend(lit)
+            continue
         for part in re.split(r'\{[^{}]*\}', lit):
             for sub in part.split('\n'):
                 sub = sub.strip('\u3000 \t')
@@ -263,6 +269,10 @@ def regions(line):
     return out
 
 def classify_sink(line, body='', class_name=''):
+    if '论道时，对' in line or '"对" + text + "的感悟"' in line:
+        return ['insight']
+    if re.search(r'ex\d*\.Message\b', line):
+        return ['msg']
     if re.search(r'USelectBox\.Show|NativeConfirmation\.Show', line):
         return ['msg']
     if re.search(r'UIPopTip|\.Pop\(|\bPop\(|\bTip\(|ShowTip\(', line):
@@ -712,8 +722,10 @@ def load_pools(data):
                 for value in node:
                     walk_endings(value)
         walk_endings(obj)
-    npc_topics = [t.get('label') for n in NP['npcs'] for t in n.get('topics', [])
-                  if isinstance(t.get('label'), str) and t['label']]
+    names = rd(game / 'd_WuDao.py.wudaoType.json')
+    wudao = [names[str(i)]['name1'] for i in (*range(1, 11), 21, 22)]
+    if len(set(wudao)) != 12 or any(not name for name in wudao):
+        raise ValueError('Invalid WuDaoAllTypeJson.name1')
     dungeon_desc = (B.get('dungeon') or {}).get('description')
     intro_values = [ML.get('introduction')] if isinstance(ML.get('introduction'), str) else []
     epilogue_values = [ML.get('epilogue')] if isinstance(ML.get('epilogue'), str) else []
@@ -857,7 +869,7 @@ def load_pools(data):
         'small_num': spread([str(v) for v in sorted(v for v in nums if 1 <= v <= 999)], 12) or ['1'],
         'war_log2': ['\n'.join((war_lines * 2)[:2])],
         'war_log4': ['\n'.join((war_lines * 2)[:4])],
-        'npc_topic': spread(npc_topics, 12) or ['请教此地风物'],
+        'wudao': wudao,
         'dungeon_desc': [dungeon_desc] if isinstance(dungeon_desc, str) else ['无'],
         'introduction': spread(intro_values, 4) or ['无'],
         'epilogue': spread(epilogue_values, 4) or ['无'],
@@ -1002,7 +1014,7 @@ RULES = [
 def pool_for(code, pools, line='', literals=''):
     # Contextual roles resolved from the source line before the general rules.
     if re.search(r'\.Message\b|\berror\b|ex\d*\.', code):
-        return 'error', ['']
+        return 'error', ['InvalidOperationException']
     if re.search(r'\bxianTiPair\b', code):
         return 'pair', pools['pair']
     if re.search(r'\b(?:hp|hpMaximum)\b', code):
@@ -1079,8 +1091,10 @@ def pool_for(code, pools, line='', literals=''):
         return 'sect', pools['sect']
     if code.strip() == 'text' and '目标：' in line and 'step.Title' in line:
         return 'step_targets', pools['step_targets']
-    if re.search(r'\bnpcName\b', code) or (code.strip() == 'text' and ('的感悟' in line or '论道时' in line)):
-        return ('npc' if re.search(r'\bnpcName\b', code) else 'npc_topic'), pools['npc' if re.search(r'\bnpcName\b', code) else 'npc_topic']
+    if re.search(r'\bnpcName\b', code):
+        return 'npc', pools['npc']
+    if code.strip() == 'text' and ('的感悟' in line or '论道时' in line):
+        return 'wudao', pools['wudao']
     if re.search(r'\btarget\.Name\b', code) or re.search(r'\bnode\.Name\b', code):
         return 'node', pools['node']
     if 'sect.Role(' in code:
@@ -1295,6 +1309,11 @@ def expand_site(line, pools, limit=8):
     """Return list of (text, expr, alt) generated from this site expression."""
     rows = []
     regs = regions(line)
+    if '"金木水火土"[_draft.Element]' in line and '五行：' in line:
+        return [('五行：' + element, line, 0) for element in '金木水火土']
+    if '"你与" + npcName + "论道时，对" + text' in line:
+        return [('在' + date + '你与' + npc + '论道时，对' + dao + '产生了感悟', line, 0)
+                for date, npc, dao in itertools.product(pools['date'], pools['npc'], pools['wudao'])]
     if '奉表臣服，每季纳贡。' in line and regs:
         for text in pools.get('war_surrender_lines', []):
             rows.append((text, regs[0], 0))
