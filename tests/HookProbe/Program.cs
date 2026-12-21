@@ -89,6 +89,13 @@ void Inspect()
     string gameFile = Environment.GetEnvironmentVariable("XJ_GAME") ??
         Path.GetFullPath(Path.Combine(data, "../michangsheng-data/raw/Managed/Assembly-CSharp.dll"));
     using var game = AssemblyDefinition.ReadAssembly(gameFile);
+    var publisher = output.MainModule.GetType("XianJie.Korean.RegistrationHooks");
+    var observer = publisher.Methods.Single(m => m.Name == "ObserveRealm");
+    if (!observer.Body.Instructions.Any(i => i.OpCode == OpCodes.Ldstr && (string)i.Operand == "Personal") ||
+        !publisher.NestedTypes.SelectMany(t => t.Methods).Where(m => m.HasBody && m.Name.Contains("ObserveRealm"))
+            .SelectMany(m => m.Body.Instructions).Any(i => i.Operand is MethodReference call &&
+                call.DeclaringType.Name == "RegisteredText" && call.Name == "PersonalRows"))
+        throw new InvalidDataException("Personal registration observer missing");
     var dll = File.ReadAllBytes(gameFile);
     if (project != null)
     {

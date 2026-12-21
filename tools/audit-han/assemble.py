@@ -1154,6 +1154,18 @@ def runtime_cases(c, data):
     # CreatedArtRecipe.Build (X:1905–1967): tier 0, one attack effect,
     # 25,000,000 maximum, 4 aura, once per turn (unlike the JSON abilities).
     # X:1914,1941 tier zero, recovery only, level five (absent from stock technique JSON).
+    items = read(data / 'raw_mod/config/XianTi.ImmortalItems.json')
+    for item in items['items']:
+        desc = item['description'] + '\n需要境界：' + STAGES[item['minimumStage']] + '。'
+        sample(7565, 'registered-display', desc, True)
+        if item['kind'] == 'cultivation':
+            sample(21976, 'registered-display', desc, True)
+    arts = read(data / 'raw_mod/config/XianTi.RealmTechniques.json')
+    for group in arts['realms'] + arts['additional']:
+        for art in (group['technique'], group['ability']):
+            if art['enabled']:
+                desc = art['description'] + '\n需要境界：' + STAGES[group['requiredStage']]
+                sample(19568, 'registered-display', desc, True)
     recovery = '第5层。主修修炼速度：10800/月。装备后高阶神通气血与仙体回复提高20%。同类功法加成取最高值。'
     c.realm_rows[recovery] = ['personal-tech', '8500005', '青岚城']
     sample(20542, 'realm', recovery, True)
@@ -1262,7 +1274,7 @@ def build(data, qa):
         fname, ln = key.rsplit(':', 1)
         folder = 'XianTi.HeTi' if 'HeTi' in fname else 'XianTi'
         # Complete consumer rows above replace isolated operands, never both.
-        if (folder == 'XianTi' and int(ln) in (7951, 8161, 8175, 8576, 19670, 20534, 20538,
+        if (folder == 'XianTi' and int(ln) in (7565, 7951, 8161, 8175, 8576, 19568, 19670, 21976, 20534, 20538,
                                                20542, 20548, 20561, 20565, 20569, 20573, 20575, 20605, 20606) or
                 folder == 'XianTi.HeTi' and int(ln) in (
                     6172, 6446, 6455, 6462, 17836, 19782, 19789, 30465, 30491, 30519,

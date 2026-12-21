@@ -20,6 +20,7 @@ namespace XianJie.Korean
         private readonly Dictionary<string, string> renderedRealm = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly HashSet<int> skills = new HashSet<int>();
         private readonly Dictionary<int, string> combatNames = new Dictionary<int, string>();
+        private readonly HashSet<string> immortalDescriptions = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> effects = new HashSet<string>(StringComparer.Ordinal);
 
         private readonly Dictionary<string, string> daoTypes = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -120,6 +121,8 @@ namespace XianJie.Korean
                 {
                     if (string.IsNullOrEmpty(source) || long.TryParse(source, out _)) continue;
                     string ko = catalog.Registered(source);
+                    if (ko == source && item && source == codex && source.Contains("\n需要境界："))
+                        ko = Requirement(source, "RealmTechniques.description");
                     if (ko == source) ko = DynamicTextTranslator.Realm(source, catalog.Translate);
                     if (ko != source) renderedRealm[source] = ko;
                 }
@@ -214,7 +217,9 @@ namespace XianJie.Korean
                         case "Items":
                             names[int.Parse(Read("Id"))] = Read("Name");
                             Add(Read("Name"));
-                            Add(Read("Description"));
+                            string description = Read("Description");
+                            Add(description);
+                            if (!string.IsNullOrEmpty(description)) immortalDescriptions.Add(description);
                             break;
                         case "skill": case "static": case "rows":
                             int skillId = int.Parse(Read("id"));
@@ -257,6 +262,22 @@ namespace XianJie.Korean
                 }
         }
 
+        // X:7565/21976 append a period; X:19568 books do not. Only a
+        // registered item description is eligible, never a user-defined name.
+        private string Requirement(string source, string context)
+        {
+            const string marker = "\n需要境界：";
+            int split = source.LastIndexOf(marker, StringComparison.Ordinal);
+            string body = source.Substring(0, split);
+            string stage = source.Substring(split + marker.Length);
+            bool stop = stage.EndsWith("。", StringComparison.Ordinal);
+            if (stop) stage = stage.Substring(0, stage.Length - 1);
+            string description = catalog.Translate(context, body);
+            string realmName = catalog.Translate("HighRealmBeasts.realmName", stage);
+            if (description == body || realmName == stage) return source;
+            return description + "\n필요 경지: " + realmName + (stop ? "." : "");
+        }
+
         internal string View(string source)
         {
             if (string.IsNullOrEmpty(source)) return source;
@@ -265,8 +286,8 @@ namespace XianJie.Korean
                 if (renderedRealm.TryGetValue(source, out var localized)) return localized;
                 int end = source.LastIndexOf("\n需要境界：", StringComparison.Ordinal);
                 if (end > 0 && source.EndsWith("。", StringComparison.Ordinal) &&
-                    sources.Contains(source.Substring(0, end)))
-                    return DisplayPatterns.ItemDisplay(source, catalog.Translate);
+                    immortalDescriptions.Contains(source.Substring(0, end)))
+                    return Requirement(source, "ImmortalItems.description");
                 string ko = sources.Contains(source) ? catalog.Registered(source) : source;
                 if (!attacks.TryGetValue(source, out string rendered)) return ko;
                 return rendered != null && (ko == source || ko == rendered) ? rendered : source;

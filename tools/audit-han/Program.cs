@@ -119,7 +119,7 @@ string Registered(string[] q){
   foreach(var pair in stock){
    int id=pair.Key;
    string name=pair.Value.GetProperty("name").GetString(),desc=pair.Value.GetProperty("description").GetString();
-   if(site==19568 && !s.StartsWith(desc+"\\n需要境界：",StringComparison.Ordinal))continue;
+   if(site==19568 && !s.StartsWith(desc+"\n需要境界：",StringComparison.Ordinal))continue;
    Call("RealmRow","item",20000000+id,name,id.ToString(),site==19568?s:null);
    Call("RealmRow",id<998000?"StaticSkillJsonData":"_skillJsonData",id,name,null,null);
    Call("RealmCodex",id,desc);
