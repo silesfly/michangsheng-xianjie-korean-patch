@@ -1,3 +1,9 @@
+## RCD7E0158 · 2026-12-21 KST · v0.2.1 실게임 검증
+
+- 코드 c19ed7e, 7파일 9,788,830 B. DLL SHA-256 `bf2aad0d0e4e95f3c50568409aa0a9c1fc27adf21632a184f7d39ab9024b96b4`, Workshop.sha256 지문 `6050076875dc4ea33d77da3cce00e6dfe8b12b29bcaf2add34a2eb06e8fae085`.
+- 5090 로컬 모드 폴더 백업 후 설치, 임시 QA와 청람성 세이브 사본으로 실행. BepInEx 0.2.1 및 Verified display hooks installed, Harmony 오류 0. 시작 씬의 조기 로드 요청은 QA가 거부했고 MainMenu에서 재시도 성공. 1280×720 메뉴·월드·청람성·객잔·일지 캡처에서 깨짐 없음. 표본 라벨 한자 0, 로그 Han residue 1, 타이틀 원본 이미지 한자 유지. 증거 .local/rc-evidence/live-5090/v021/c19ed7e-U8cjWIlt/rc19-*.png 및 live.log.
+- 잔여 uncovered 96·혼합 6·불변 149 승인된 비차단. NOT_RUN: 신규 구독 및 전 구간·다해상도. GitHub와 Workshop은 아래 검증 당시 아직 제출 전.
+
 ## RCD7E0158 · 2026-12-21 KST · synthetic 입력 apply 격리·라벨 누출 감사 실패·감사 사유 정정 (5e7e417)
 
 로컬 `fix/xj-v021-RCD7E0158`, 코드 `5e7e4172677f8afd114537ee67f3595170a8a699`. 이 기록은 HANDOFF 커밋으로 추가했다. 5090 실행·푸시·업로드·새 번역 없음.
