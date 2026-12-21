@@ -125,7 +125,8 @@ class AssemblyChecks(unittest.TestCase):
                     gate('msg', label, shown)
 
     def test_reviewed_edge_swap_even_between_installed_handlers_fails(self):
-        groups = json.loads(Path(__file__).with_name('ui-sites.json').read_text())
+        with Path(__file__).with_name('ui-sites.json').open() as source:
+            groups = json.load(source)
         key = 'XianTi.decompiled.cs:20915'
         groups['WorldUiHooks.Auction:GetContent'][key] = groups['WorldUiHooks.BodyLoss:BodyText'].pop(key)
         with patch.object(Path, 'read_text', return_value=json.dumps(groups)):

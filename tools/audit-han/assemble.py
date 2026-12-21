@@ -73,7 +73,7 @@ WORLD_INPUTS = {
     ('dir', 'task'): 35396, ('dir-pop', 'msg'): 35410,
     ('gz-feature', 'journal-body'): 39040, ('war-feature', 'journal-body'): 39045,
     ('gz-wendao', 'journal-body'): 39050, ('gz-yaowen', 'journal-body'): 39055,
-    ('gz-header-raw', 'journal-body'): 39123, ('gz-header', 'panel'): 39982,
+    ('gz-shengping', 'journal-body'): 39366, ('gz-header', 'panel'): 39982,
     ('gz-break-out', 'journal-body'): 40631, ('gz-seen', 'journal-body'): 40638,
     ('gz-stock', 'journal-body'): 40660,
 }
@@ -94,10 +94,12 @@ def family_sites(tag, route, text):
     lines = []
     if key in WORLD_INPUTS:
         lines = [WORLD_INPUTS[key]]
+        if tag == 'dir-step-future' and '地点：所择宗门' in text:
+            lines.append(17836)
     elif key == ('card', 'npc.card'):
         for prefix, targets in {
-            '气血：': [6447], '遁速：': [6454, 19771], '种族：': [6455], '灵根：': [6463, 19790],
-            '境界：': [19767], '年龄：': [19768], '气血上限：': [19769], '资质：': [19770],
+            '气血：': [6447], '遁速：': [6454, 19771], '种族：': [6455, 6462, 19782, 19789], '灵根：': [6463, 19790],
+            '境界：': [6446, 19767], '年龄：': [19768], '气血上限：': [19769], '资质：': [19770],
             '好感：': [19773], '身份：': [19774],
         }.items():
             if text.startswith(prefix):
@@ -155,6 +157,10 @@ def family_war(c, W, LM, node, Node, beast_names):
             news = f'{years[(i + j) % len(years)]}年{months[(i + 2 * j) % 12]}月 {war}'
             c.add('war', 'war-line', 'action-info', war)
             c.add('war', 'war-news', 'action-info', news)
+            if a not in NING and j == len(NING) * (len(NING) - 1):
+                for line in ((30465, 30491, 30519, 30477, 30495, 30508, 30515)[i], 30532):
+                    c.add_site('war', f'XianTi.HeTi.decompiled.cs:{line}', 'journal-body',
+                               news.replace('月 ', '月   '), 'war-outcome')
             c.add('war', 'war-gazette-line', 'journal-body',
                   f'{years[(i + j) % len(years)]}年{months[(i + 3 * j) % 12]}月   {war}')
             c.add('war', 'war-feature', 'journal-body',
@@ -793,9 +799,13 @@ def ui_requirements():
     # Seal the reviewed producer -> consumer edges independently of line SHA.
     # Changing even one site to another *installed* hook requires a new review.
     edges = '\n'.join(sorted(f'{k} {h}' for k, (_, h) in sites.items()))
-    if sha(edges) != 'b08636c62b831d24c6ba87a78d6ecf26a82f1ae8fd218086971b34f4ce10ea3b':
+    if sha(edges) != 'b49f793b3205f2fd861a8bfad8e06d80358a3a35a7bd515858b54003c065adbb':
         raise ValueError('UI producer/consumer mapping drift')
     return sites
+
+
+def ui_contract():
+    return ui_requirements(), set(read(Path(os.environ['XJ_UI_BINDINGS'])))
 
 
 def display_route(site, hooks, route, bindings):
@@ -816,7 +826,7 @@ def display_route(site, hooks, route, bindings):
     if hook.startswith('WorldUiHooks.PressLabel:'):
         return 'journal.rank' if line == 40024 else 'panel'
     if hook.startswith('SaveDisplayHooks.Draw:'):
-        return 'panel' if line in (39077, 39082, 39153) and 'panel' == route else 'journal-body'
+        return 'panel' if 'WorldUiHooks.PressLabel:Label' in hooks and route == 'panel' else 'journal-body'
     if hook.startswith('StoryHooks.BeforePages:'):
         return route if route in ('sect-info', 'campaign') else 'action-info'
     if hook.startswith('StoryHooks.Choice:'):
@@ -936,8 +946,7 @@ def extract_sites(data, meta_rows, results):
     """A display site is covered only by generated inputs attributed to that site
     whose texts contain every literal branch of the source expression."""
     by_site = defaultdict(list)
-    requirements = ui_requirements()
-    bindings = set(read(Path(os.environ['XJ_UI_BINDINGS'])))
+    requirements, bindings = ui_contract()
     routes = defaultdict(set)
     for row, rendered in zip(meta_rows, results, strict=True):
         if len(row) < 5 or not row[4]:
@@ -966,6 +975,8 @@ def extract_sites(data, meta_rows, results):
         required = hooks.split()
         ui = ('internal' if status == 'internal' else 'unreviewed' if not required else
               'drift' if digest != sha(line) else 'unbound' if set(required) - bindings or not texts else 'bound')
+        if 'SaveDisplayHooks.Draw:Draw WorldUiHooks.PressLabel:Label' == hooks and routes[key] != {'panel', 'journal-body'}:
+            ui = 'unbound'
         sites.append({'site': key, 'status': status, 'digest': sha(line),
                       'ui': ui, 'required_hooks': required, 'replayed': sorted(routes[key]),
                       'segments': segs, 'generated_inputs': len(texts),
@@ -1112,6 +1123,9 @@ def runtime_cases(c, data):
     for marker in ('完整快照', '旧记录'):
         sample(34019, 'ability-row', f'1024　홍길동　도우　绑定 12　[{marker}]')
     sample(39153, 'panel', '217年3月刊    ·    两界纪事')
+    sample(30420, 'journal-body', '217年3月   홍길동拜入青莲仙宗，列为外门弟子。')
+    for race, sex in (('妖族', '公'), ('妖族', '母')):
+        sample(6462, 'npc.card', f'种族：{race}    性别：{sex}')
     sample(39153, 'journal-body', '217年3月   홍길동拜入青莲仙宗。')
     # X:8161 calls Bag/MiJiItem.cs:227–235 for the three valid PinJie values.
     tiers = read(data / 'raw_mod/config/XianTi.ImmortalItems.json')['tiers']
@@ -1231,8 +1245,7 @@ def build(data, qa):
     # Per-site expression expansion: every display site gets attributed inputs
     # built only from bound real config field pools through cover().
     pools = sitegen.load_pools(data)
-    requirements = ui_requirements()
-    bindings = set(read(Path(os.environ['XJ_UI_BINDINGS'])))
+    requirements, bindings = ui_contract()
     for key, line, status in discover_sites(data):
         if status != 'display':
             continue
@@ -1241,11 +1254,18 @@ def build(data, qa):
         # Complete consumer rows above replace isolated operands, never both.
         if (folder == 'XianTi' and int(ln) in (7951, 8161, 8175, 8576, 19670, 20534, 20538,
                                                20542, 20561, 20565, 20569, 20573) or
-                folder == 'XianTi.HeTi' and int(ln) in (6172, 32089, 32486, 32589, 33915, 34019, 39153)):
+                folder == 'XianTi.HeTi' and int(ln) in (
+                    6172, 6446, 6455, 6462, 17836, 19782, 19789, 30465, 30491, 30519,
+                    32089, 32486, 32589, 33915, 34019, 39153)):
             continue
         routes = sitegen.site_routes(data / 'decompiled' / folder / fname, int(ln), line)
         for text, expr, alt in sitegen.expand_site(line, pools):
             for route in routes:
+                if ('WorldUiHooks.PressLabel:Label' in requirements[key][1] and
+                        text in ('两界纪事', '破境录', '仙门风云', '高人行踪', '坊市货讯', '故人录')):
+                    # H:39127 stores a section key, not a body paragraph.
+                    c.add_site('site-expansion', key, 'panel', '217年3月刊    ·    ' + text, key)
+                    continue
                 if folder == 'XianTi.HeTi' and int(ln) in (24808, 38575):
                     text += ' · 炼虚初期'
                 c.add_site('site-expansion', key, route, text, key)
