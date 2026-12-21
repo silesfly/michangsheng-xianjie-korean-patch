@@ -501,9 +501,18 @@ def load_pools(data):
         if isinstance(x, dict) and isinstance(x.get('description'), str):
             item_desc_values.append(x['description'])
     tech_desc_values, ability_desc_values, ability_name_values = [], [], []
+    realm_techniques, realm_abilities, realm_art_names = [], [], []
     for group in (RT.get('realms', []), RT.get('additional', [])):
         for x in group:
-            for part in (x.get('technique') or {}, x.get('ability') or {}):
+            technique = x.get('technique') or {}
+            ability = x.get('ability') or {}
+            if isinstance(technique.get('name'), str) and technique['name']:
+                realm_techniques.append(technique['name'])
+                realm_art_names.append(technique['name'])
+            if isinstance(ability.get('name'), str) and ability['name']:
+                realm_abilities.append(ability['name'])
+                realm_art_names.append(ability['name'])
+            for part in (technique, ability):
                 if isinstance(part.get('name'), str) and part['name']:
                     ability_name_values.append(part['name'])
                 if isinstance(part.get('description'), str) and part['description']:
@@ -897,6 +906,10 @@ def load_pools(data):
         'domain': [d['name'] for d in Wd['domains']],
         'item': spread([x['name'] for x in II['items']] + [x['name'] for x in CR.get('items', {}).values()]
                        + [x['name'] for x in CR.get('recipes', [])], 12),
+        'realm_technique': spread(realm_techniques, 12),
+        'realm_ability': spread(realm_abilities, 12),
+        'realm_art_name': spread(realm_art_names, 12),
+        'realm_art_desc': spread(tech_desc_values, 12),
         'furnace': spread([x['name'] for x in CR['furnaces']], 12),
         'cave': spread([x['name'] for x in RS['caves']], 12),
         'inn': spread([x['name'] for x in RS['inns']], 12),
@@ -986,7 +999,7 @@ RULES = [
 ]
 
 
-def pool_for(code, pools, line=''):
+def pool_for(code, pools, line='', literals=''):
     # Contextual roles resolved from the source line before the general rules.
     if re.search(r'\.Message\b|\berror\b|ex\d*\.', code):
         return 'error', ['']
@@ -1028,6 +1041,20 @@ def pool_for(code, pools, line=''):
         return 'ability_desc', pools['ability_desc']
     if re.search(r'\babilityName\b', code):
         return 'ability_name', pools['ability_name']
+    # RealmArtInfo is XianTi's real technique/ability record, not a generic item.
+    # These sites must only draw names/descriptions from RealmTechniques.json.
+    if code.strip() == 'item.Name' and 'item.IsTechnique' in line:
+        if '功法·' in literals and 'realm_technique' in pools:
+            return 'realm_technique', pools['realm_technique']
+        if '神通·' in literals and 'realm_ability' in pools:
+            return 'realm_ability', pools['realm_ability']
+    if code.strip() == 'item.Name' and '功法/神通界面装备' in line and 'realm_art_name' in pools:
+        return 'realm_art_name', pools['realm_art_name']
+    if 'captured.Name' in line and 'captured.Description' in line and '是否领悟' in line:
+        if code.strip() == 'captured.Name' and 'realm_art_name' in pools:
+            return 'realm_art_name', pools['realm_art_name']
+        if code.strip() == 'captured.Description' and 'realm_art_desc' in pools:
+            return 'realm_art_desc', pools['realm_art_desc']
     if 'ImmortalTaskLocations.Delivery(' in code or re.search(r'\bNode\(world\b', code):
         return 'node_path', pools['node_path']
     if re.search(r'\bchapter2?\.Title\b', code):
@@ -1250,9 +1277,10 @@ def site_templates(line, pools):
                 continue
             hole_specs = []
             unbound = False
+            literals = ''.join(v for k, v in seq if k == 'L')
             for i, (kind, value) in enumerate(seq):
                 if kind == 'H':
-                    spec = pool_for(value, pools, line)
+                    spec = pool_for(value, pools, line, literals)
                     if spec is None:
                         unbound = True
                         break

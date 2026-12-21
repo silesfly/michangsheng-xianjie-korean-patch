@@ -3,7 +3,10 @@
 Reassembles segments from the saved kopatch_input mappings (including glyph
 reinsertion), verifies PASS/check_pair, preserves outer whitespace from the
 raw source, updates ``KopatchLabels.cs`` for the untranslated row, replaces
-repolish ``ko`` values in workbatches and records the new glossary terms.
+cleans duplicate sentence punctuation introduced at glyph seams, updates
+``KopatchLabels.cs`` for the untranslated row, replaces repolish ``ko`` values
+in workbatches and records the new glossary terms.  Duplicate ids and glossary
+term conflicts fail before any file is written.
 """
 import csv
 import json
@@ -23,7 +26,7 @@ GLOSSARY_ADDITIONS = {
     "主线酬谢": "주선 보상",
     "诸宗共守": "제종 공수",
     "升任": "승진",
-    "提升为": "승진",
+    "提升为": "상승",
 }
 
 
@@ -42,10 +45,20 @@ def keep_outer_space(raw, rebuilt):
     return rebuilt
 
 
+def clean_punctuation(text):
+    return text.replace('.；', '. ').replace('。；', '。 ')
+
+
 def build_entries(qdir, wb_rows):
     entries = []
+    seen_ids = set()
     for item in read_queue(qdir / "rerun-next.jsonl"):
         raw_id = item["raw_id"]
+        if not raw_id:
+            raise ValueError("empty queue raw_id")
+        if raw_id in seen_ids:
+            raise ValueError(f"duplicate queue raw_id: {raw_id}")
+        seen_ids.add(raw_id)
         if item.get("group") == "repolish_local_contract":
             row = wb_rows[item["key"]]
             entry = {
@@ -84,23 +97,38 @@ def main():
     row_locations = {}
     for name, rows in batches.items():
         for row in rows:
-            wb_rows[row["key"]] = row
-            row_locations[row["key"]] = (name, row)
+            key = row["key"]
+            if key in wb_rows:
+                other = row_locations[key][0]
+                raise ValueError(f"duplicate workbatch key: {key} ({other}, {name})")
+            wb_rows[key] = row
+            row_locations[key] = (name, row)
 
     entries = build_entries(qdir, wb_rows)
     mappings = {}
+    seen_expected = set()
     for entry in entries:
+        if entry["id"] in mappings:
+            raise ValueError(f"duplicate entry id: {entry['id']}")
         rows, mapping = convert_entry(entry)
         expected_ids = [r["id"] for r in rows]
+        for expected_id in expected_ids:
+            if expected_id in seen_expected:
+                raise ValueError(f"duplicate segment id: {expected_id}")
+            seen_expected.add(expected_id)
         mappings[entry["id"]] = (entry, mapping, expected_ids)
 
     with result_path.open(newline="", encoding="utf-8") as stream:
         results = list(csv.DictReader(stream, delimiter="\t", quotechar='"'))
     segrows = {}
     seen = set()
+    seen_rows = set()
     for result in results:
         if result["qa_status"] != "PASS":
             raise ValueError(f"rerun-next row not PASS: {result['row_id']}")
+        if result["row_id"] in seen_rows:
+            raise ValueError(f"duplicate result row_id: {result['row_id']}")
+        seen_rows.add(result["row_id"])
         rid, idx = result["raw_id"], int(result["segment_index"])
         key = (rid, idx)
         if key in seen:
@@ -118,11 +146,20 @@ def main():
                                     "kopatch_final": result["translation"]}
         seen.add(key)
 
+    glossary_path = root / "localization/glossary.json"
+    glossary = json.loads(glossary_path.read_text(encoding="utf-8"))
+    terms = glossary.setdefault("terms", {})
+    for key, target in GLOSSARY_ADDITIONS.items():
+        if key in terms and terms[key] != target:
+            raise ValueError(f"conflicting glossary term {key}: {terms[key]} != {target}")
+
     labels_path = root / "src/XianJie.Korean/KopatchLabels.cs"
     blocks = parse_labels(labels_path)
     applied = []
     untranslated_added = 0
     repolish_updated = 0
+    written_hashes = set()
+    written_keys = set()
     for rid, (entry, mapping, expected_ids) in mappings.items():
         for idx in range(len(mapping["segments"])):
             if (rid, str(idx)) not in segrows:
@@ -134,12 +171,15 @@ def main():
         for glyph in mapping["glyphs"]:
             if glyph["glyph"] not in rebuilt:
                 raise ValueError(f"glyph missing after reassembly: {rid} {glyph['glyph']}")
-        rebuilt = keep_outer_space(raw, rebuilt)
+        rebuilt = clean_punctuation(keep_outer_space(raw, rebuilt))
         applied_record = {"raw_id": rid, "group": entry["_group"], "key": entry["key"],
                           "source": raw, "translation": rebuilt}
         if entry["_group"] == "untranslated":
             check_pair(raw, rebuilt)
             h = sha(raw)
+            if h in written_hashes:
+                raise ValueError(f"duplicate label hash in run: {rid}")
+            written_hashes.add(h)
             if h in blocks["Korean"] and blocks["Korean"][h] != rebuilt:
                 raise ValueError(f"conflicting existing translation for {rid}")
             blocks["Korean"][h] = rebuilt
@@ -148,6 +188,9 @@ def main():
             name, row = row_locations.get(entry["key"], (None, None))
             if row is None:
                 raise ValueError(f"repolish key not in workbatches: {entry['key']}")
+            if entry["key"] in written_keys:
+                raise ValueError(f"duplicate repolish key in run: {entry['key']}")
+            written_keys.add(entry["key"])
             if row["zh"] != raw:
                 raise ValueError(f"repolish source mismatch: {entry['key']}")
             check_pair(raw, rebuilt)
@@ -160,12 +203,7 @@ def main():
             json.dumps(batches[name], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     write_labels(root / "src/XianJie.Korean/KopatchLabels.cs", blocks)
 
-    glossary_path = root / "localization/glossary.json"
-    glossary = json.loads(glossary_path.read_text(encoding="utf-8"))
-    terms = glossary.setdefault("terms", {})
     for key, target in GLOSSARY_ADDITIONS.items():
-        if key in terms and terms[key] != target:
-            raise ValueError(f"conflicting glossary term {key}: {terms[key]} != {target}")
         terms[key] = target
     glossary_path.write_text(json.dumps(glossary, ensure_ascii=False, indent=2) + "\n",
                             encoding="utf-8")

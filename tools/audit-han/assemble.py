@@ -25,6 +25,12 @@ TITLE = '{玩家称呼}'
 ADDRESSED = {'ImmortalNpcs.description', 'ImmortalNpcs.text', 'story.dialogue'}
 ROOT = Path(__file__).resolve().parents[2]
 REG = Path(__file__).with_name('regression')
+# A sitegen-invented input from binding crafting pills to RealmArtInfo.Name.
+# Keep it isolated as a synthetic regression row so it is never counted as a
+# real display translation or as an untranslated obligation.
+SYNTHETIC_REGRESSION = [
+    ('story.choice', '功法·鸿始·废丹（已领悟）'),
+]
 STAGES = ["化神后期"] + [r + s for r in ('炼虚', '合体', '大乘', '真仙', '金仙', '太乙', '大罗', '道祖', '混沌道祖')
                        for s in ('初期', '中期', '后期')]
 GRADES = ['下品', '中品', '上品', '极品', '天品']
@@ -917,6 +923,8 @@ def build(data, qa):
             for line in src:
                 route, text = json.loads(line)
                 meta_rows.append(['regression', path.stem, route, text, '', ''])
+    for route, text in SYNTHETIC_REGRESSION:
+        meta_rows.append(['regression', 'synthetic-impossible', route, text, '', '', 'synthetic'])
     gen = Path(os.environ.get('XJ_WORK', '.'))
     gen.mkdir(parents=True, exist_ok=True)
     # Reviewer-owned generator is copied verbatim under regression/ and run as-is.
@@ -1037,6 +1045,20 @@ def unknown_runs(source, rendered, corpus, vocab=None):
                    if run not in corpus and not decomposable(run)})
 
 
+def classify_row(entry, rendered):
+    fam, tag, route, source = entry[:4]
+    status = verdict(route, source, rendered)
+    if len(entry) > 6 and entry[6] == 'synthetic':
+        return 'synthetic', None
+    if status != 'complete' and len(entry) > 5 and entry[5]:
+        slot = entry[5]
+        if isinstance(slot, str) and HAN.search(slot) and slot in source and slot in rendered:
+            rest = rendered.replace(slot, '')
+            if rendered != source and HAN.search(source.replace(slot, '')) and not HAN.search(rest):
+                return 'synthetic-input', (tag, route, source, slot)
+    return status, None
+
+
 def check(version, work):
     root = Path(work)
     meta = [json.loads(l) for l in (root / 'assemble-meta.jsonl').open()]
@@ -1051,22 +1073,21 @@ def check(version, work):
     counts = defaultdict(lambda: Counter())
     failures = []
     synthetic = []
+    synthetic_regression = []
+    allowed = ('complete', 'synthetic-input', 'synthetic')
     rows = []
     for entry, rendered in zip(meta, results, strict=True):
         fam, tag, route, source = entry[:4]
-        status = verdict(route, source, rendered)
-        if status != 'complete' and len(entry) > 5 and entry[5]:
-            slot = entry[5]
-            if isinstance(slot, str) and HAN.search(slot) and slot in source and slot in rendered:
-                rest = rendered.replace(slot, '')
-                if rendered != source and HAN.search(source.replace(slot, '')) and not HAN.search(rest):
-                    status = 'synthetic-input'
-                    synthetic.append((tag, route, source, slot))
-        if status not in ('complete', 'synthetic-input'):
+        status, slot = classify_row(entry, rendered)
+        if status == 'synthetic':
+            synthetic_regression.append((tag, route, source))
+        elif status == 'synthetic-input':
+            synthetic.append(slot)
+        if status not in allowed:
             failures.append((status, fam, tag, route, source, rendered))
         counts[fam][status] += 1
         rows.append((status, fam, tag, route, source, rendered))
-        if status not in ('complete', 'synthetic-input'):
+        if status not in allowed:
             print(json.dumps([status, fam, tag, route, source, rendered], ensure_ascii=False))
     report = root / (version + '.assemble.jsonl')
     with report.open('w') as f:
@@ -1074,6 +1095,8 @@ def check(version, work):
             print(json.dumps([status, fam, tag, route, source, rendered], ensure_ascii=False), file=f)
     if synthetic:
         print('synthetic-input', len(synthetic), 'rows whose only remaining Han is an explicit user-name slot')
+    if synthetic_regression:
+        print('synthetic', len(synthetic_regression), 'isolated synthetic regression rows (not display obligations)')
     (root / (version + '.assemble.counts.json')).write_text(
         json.dumps({k: dict(v) for k, v in counts.items()}, ensure_ascii=False, indent=2))
     total = Counter()

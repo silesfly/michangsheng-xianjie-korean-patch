@@ -2,10 +2,17 @@
 import unittest
 
 import sitegen
-from assemble import (cover, coverage_for, coverage_gate, fragments_of,
+from assemble import (classify_row, cover, coverage_for, coverage_gate, fragments_of,
                       unknown_runs, verdict)
 from unittest.mock import patch
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
 import kopatch_input
+import apply_rerun_next
+from apply_rerun4 import write_labels
 
 
 class AssemblyChecks(unittest.TestCase):
@@ -99,6 +106,74 @@ class AssemblyChecks(unittest.TestCase):
         self.assertEqual(['劫掠灵蕴'], unknown_runs('金虹剑派 · 劫掠灵蕴，是否发兵？',
                                                     '金虹剑派 · 劫掠灵蕴，是否发兵？', corpus))
         self.assertEqual([], unknown_runs('妖兽的骨，可用于炼器。', '妖兽的骨，可用于炼器。', corpus))
+
+    def test_realm_art_sites_bind_only_technique_and_ability_names(self):
+        pools = {
+            'item': ['鸿始·废丹'], 'realm_technique': ['虚天炼神诀'],
+            'realm_ability': ['三花聚顶'], 'realm_art_name': ['虚天炼神诀', '三花聚顶'],
+            'realm_art_desc': ['装备后，获得【凝神】。'], 'stage': ['炼虚初期'], 'cur': ['1灵石'],
+        }
+        choice = ('list.Add(new Choice((item.IsTechnique ? "功法·" : "神通·") + '
+                  'item.Name + (item.Learned ? "（已领悟）" : ""), (UnityAction)delegate')
+        texts = {r[0] for r in sitegen.expand_site(choice, pools)}
+        self.assertEqual({'功法·虚天炼神诀', '功法·虚天炼神诀（已领悟）',
+                          '神通·三花聚顶', '神通·三花聚顶（已领悟）'}, texts)
+        learned = 'message = (flag ? ("领悟《" + item.Name + "》，可在功法/神通界面装备。") : "领悟失败，请稍后重试。");'
+        self.assertEqual({'领悟《虚天炼神诀》，可在功法/神通界面装备。',
+                          '领悟《三花聚顶》，可在功法/神通界面装备。',
+                          '领悟失败，请稍后重试。'},
+                         {r[0] for r in sitegen.expand_site(learned, pools)})
+        detail = ('string text = captured.Name + "\n" + captured.Description + '
+                  '"\n所需境界：" + PostHuaShenRealmApi.GetStageDisplayName(captured.RequiredStage) + '
+                  '"\n消耗：" + ImmortalCurrency.Format(price) + "。是否领悟？";')
+        detail_texts = {r[0] for r in sitegen.expand_site(detail, pools)}
+        self.assertIn('虚天炼神诀\n装备后，获得【凝神】。\n所需境界：炼虚初期\n消耗：1灵石。是否领悟？',
+                      detail_texts)
+        self.assertFalse(any('废丹' in text for text in texts | detail_texts))
+
+    def test_synthetic_regression_is_never_complete_or_untranslated(self):
+        entry = ['regression', 'synthetic-impossible', 'story.choice',
+                 '功法·鸿始·废丹（已领悟）', '', '', 'synthetic']
+        for rendered in ('功法·鸿始·废丹（已领悟）', '공법·홍시·폐단（깨달음 완료）'):
+            status, slot = classify_row(entry, rendered)
+            self.assertEqual('synthetic', status)
+            self.assertIsNone(slot)
+        self.assertEqual('complete', classify_row(['war', 'war-line', 'msg', '五行：金', ''], '오행: 금')[0])
+        self.assertEqual('unchanged', classify_row(['war', 'war-line', 'msg', '五行：金', ''], '五行：金')[0])
+
+    def test_apply_rerun_next_rejects_duplicate_ids_and_checks_glossary_first(self):
+        self.assertEqual('확인했다. 서로', apply_rerun_next.clean_punctuation('확인했다.；서로'))
+        with tempfile.TemporaryDirectory() as td:
+            qdir = Path(td) / 'q'
+            root = Path(td) / 'root'
+            qdir.mkdir()
+            (root / 'localization/workbatches').mkdir(parents=True)
+            (root / 'src/XianJie.Korean').mkdir(parents=True)
+            (root / 'localization/workbatches/00_test.json').write_text('[]', encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'duplicate queue raw_id'):
+                (qdir / 'rerun-next.jsonl').write_text(
+                    '{"raw_id":"dup","source":"测试","group":"untranslated"}\n'
+                    '{"raw_id":"dup","source":"测试","group":"untranslated"}\n', encoding='utf-8')
+                apply_rerun_next.build_entries(qdir, {})
+            (qdir / 'rerun-next.jsonl').write_text(
+                '{"raw_id":"ok","source":"测试","group":"untranslated"}\n', encoding='utf-8')
+            (root / 'localization/glossary.json').write_text(
+                json.dumps({'terms': {'交付宗务': '잘못'}}, ensure_ascii=False), encoding='utf-8')
+            labels_path = root / 'src/XianJie.Korean/KopatchLabels.cs'
+            write_labels(labels_path, {'Korean': {}, 'Contexts': {}})
+            labels_before = labels_path.read_text(encoding='utf-8')
+            glossary_before = (root / 'localization/glossary.json').read_text(encoding='utf-8')
+            (qdir / 'rerun-next-result.tsv').write_text(
+                'row_id\traw_id\tsegment_index\tsource\ttranslation\tqa_status\n'
+                'ok#0\tok\t0\t测试\t시험\tPASS\n', encoding='utf-8')
+            argv = [sys.argv[0], str(qdir), str(root), str(qdir / 'rerun-next-result.tsv')]
+            with patch.object(sys, 'argv', argv):
+                with self.assertRaisesRegex(ValueError, 'conflicting glossary term 交付宗务'):
+                    apply_rerun_next.main()
+            self.assertEqual(labels_before, labels_path.read_text(encoding='utf-8'))
+            self.assertEqual(glossary_before, (root / 'localization/glossary.json').read_text(encoding='utf-8'))
+            self.assertEqual([], json.loads((root / 'localization/workbatches/00_test.json').read_text(encoding='utf-8')))
+            self.assertFalse((qdir / 'rerun-next-applied.jsonl').exists())
 
 
 if __name__ == '__main__':
