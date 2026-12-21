@@ -2,7 +2,10 @@
 
 - 코드 c19ed7e, 7파일 9,788,830 B. DLL SHA-256 `bf2aad0d0e4e95f3c50568409aa0a9c1fc27adf21632a184f7d39ab9024b96b4`, Workshop.sha256 지문 `6050076875dc4ea33d77da3cce00e6dfe8b12b29bcaf2add34a2eb06e8fae085`.
 - 5090 로컬 모드 폴더 백업 후 설치, 임시 QA와 청람성 세이브 사본으로 실행. BepInEx 0.2.1 및 Verified display hooks installed, Harmony 오류 0. 시작 씬의 조기 로드 요청은 QA가 거부했고 MainMenu에서 재시도 성공. 1280×720 메뉴·월드·청람성·객잔·일지 캡처에서 깨짐 없음. 표본 라벨 한자 0, 로그 Han residue 1, 타이틀 원본 이미지 한자 유지. 증거 .local/rc-evidence/live-5090/v021/c19ed7e-U8cjWIlt/rc19-*.png 및 live.log.
-- 잔여 uncovered 96·혼합 6·불변 149 승인된 비차단. NOT_RUN: 신규 구독 및 전 구간·다해상도. GitHub와 Workshop은 아래 검증 당시 아직 제출 전.
+- 잔여 uncovered 96·혼합 6·불변 149 승인된 비차단. NOT_RUN: 신규 구독 및 전 구간·다해상도. 구독본 폴더 부재로 구독본 SHA 대조 NOT_RUN.
+- **배포 완료**: main FF·태그 v0.2.1 `9e9215a439161c2cd1bf6131d14f55fb67ab97fe`, [GitHub 소스 릴리스](https://github.com/silesfly/michangsheng-xianjie-korean-patch/releases/tag/v0.2.1). 기존 두 버전은 태그만 있고 GitHub Releases는 없어 이번 요청에 따라 소스 릴리스를 만들었다.
+- 기존 계정·v0.2.0 Mod.bin 지문을 대조하고 게임 내장 Steamworks의 StartItemUpdate/SetItemContent/SubmitItemUpdate로 기존 3858664520만 1회 갱신. k_EResultOK, 공개 API visibility=0, 1797837174(2026-12-21 16:12:54 KST), 9,791,452 B(7파일+2,622 B), 변경 내역 한국어 확인. Mod.bin은 v0.2.0과 동일, Windows v0.2.1 보관본 단일 ACL. 게임·예약 작업 종료, 임시 QA와 세이브 분리, 5090 로컬 설치 7파일 SHA 재검증 완료. 구독 시 로컬본 중복 주의. live-verified.sha256 지문 `4110327698217f0fcee24e2d3fa6e7a8ca298e7b40da167512df7be011fbc470`.
+- 유휴 검사 미적용 승인. quser 콘솔 1 Active none과 별도로 대화형 Test-GameIdle.ps1 진단 IdleMs=14378891. none은 quser의 표시이며 스크립트 반환값이 아니다. 이전 실행의 구체적인 원인 미확정, 가드 수정 없음.
 
 ## RCD7E0158 · 2026-12-21 KST · synthetic 입력 apply 격리·라벨 누출 감사 실패·감사 사유 정정 (5e7e417)
 
