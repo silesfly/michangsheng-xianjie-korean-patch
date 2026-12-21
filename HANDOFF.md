@@ -1,3 +1,18 @@
+## RCD7E0158 · 2026-12-21 KST · 리뷰 P1 수정·RealmArtInfo 결박·synthetic 회귀 분리 (7f2d5d4)
+
+로컬 `fix/xj-v021-RCD7E0158`, 코드 `7f2d5d48784ead3eea09f51dc992176f2f179a4e`. 이 기록은 HANDOFF 커밋으로 추가했다. 5090 실행·푸시·업로드·새 번역 없음.
+
+| 감사 | 입력 | 완료 | 혼합 | 미번역(불변) | 사용자명 합성 | synthetic 회귀 | covered/uncovered |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 수정 전 (821b5dc, 6853c0c 감사) | 47561 | 47397 | 6 | 149 | 9 | 0 | 323 / 96 |
+| 리뷰 수정 후 (7f2d5d4) | 47562 | **47397** | 6 | **149** | 9 | **1** | 323 / 96 |
+
+- **P1·sitegen:** `KopatchLabels.cs:132`의 960cc `功法·鸿始·废丹（已领悟）`(`7a8c34f6…`) 항목을 철회했다(해시 260→259). 이 입력은 `sitegen.py`가 제작 아이템 풀(`ImmortalCrafting` recipes 등)을 `RealmArtInfo.Name`에 결박해 만든 가상 입력이었으므로, `assemble.py` `SYNTHETIC_REGRESSION` 회귀 1행으로 분리하고 7번째 필드 `synthetic`으로 `classify_row`를 고정해 출력과 무관하게 완료·미번역·실패 집계에서 뺐다(가짜 해소 금지). `sitegen.py`에 `realm_technique`/`realm_ability`/`realm_art_name`/`realm_art_desc` 풀을 추가하고 `item.IsTechnique` 분기는 `功法·`→실제 공법 이름·`神通·`→실제 신통 이름으로 각각 결박하며, `item.Name`(领悟《》)·`captured.Name`/`captured.Description`도 실제 `RealmTechniques.json` 이름/설명만 쓰도록 고쳤다. 14142 48행·14148 28행·19362 13행의 가상 입력이 실설정 입력으로 교체됐고 생성 입력 실패 0·잔여 큐 untranslated 0/repolish 0을 유지했다.
+- **용어·문장부호·apply 가드:** `localization/glossary.json` `提升为`=`승진`은 물품 등급 상승 문맥(`XianTi.decompiled.cs:10000`, `DisplayPatterns.cs:235`)에 맞지 않아 `상승`으로 조정하고 직위 `升任`=`승진`은 유지했다. workbatch `XianTi.us_99df...` ` 提升为`도 ` 승진`→` 상승`으로 동기화했다. glyph 재삽입에서 생긴 `.；` 4행(07 3행·08 1행)을 `. `로 정리하고 `rerun-next-applied.jsonl`·메인 체크아웃 workbatches도 동기화했다. `apply_rerun_next.py`는 중복 raw_id·workbatch key·entry/segment id·result row_id·repolish key·label hash 덮어쓰기를 거부하고, glossary 용어 충돌을 workbatches·labels·glossary 저장 전에 검사하며, `.；`/`。；`를 정리한다. 감사 단위 회귀에 RealmArtInfo 결박·synthetic 격리·apply 가드·문장부호 테스트를 추가했다.
+- **검증:** Release net472 빌드(작업트리) 경고 0·오류 0, 작업트리 DLL SHA-256 `4ddb2a57af524b2b1bddada400d0c995ab129afcff3dd2018759bfffaa639f1b`; `audit.sh 7f2d5d4` 감사 패키지 DLL SHA-256 `a800e4efa7d9c9782142cf239dae0a68167e70ce75cd2907922605254047a83a`, catalog `1374a68cd77bb14028a79b5aef363663b940e66430e0804e40d5af61fc738018`, templates `357cecfc2aabf47d2c8a2917a7466b0166b676939c3f97af3da9ecbfb02db21e`. HookProbe 전체 PASS(80 직접 시그니처·52 호출점·13 등록, 19,228 조회·4,136 동적 전개, 12,412 템플릿·33 효과, 맵 3 PNG). `validate.py PASS CONTENT 6816 12412`, 감사 단위 16/16, Python 31/31. `audit.sh 7f2d5d4` 종료 1은 기존 uncovered 96 때문이며 수치는 위 표/생성 완료 24,052·회귀 23,510(가상 회귀 1 포함)·real2 누수 0·사용자 슬롯 9·raw Han 9·총계 complete 75,293·excluded 2,049, 잔여 큐 untranslated 0·repolish 0.
+- **NOT_RUN:** 5090 실게임, 실제 Harmony 적용, Unity LoadImage, 독립 검토, 푸시·업로드.
+- **코드-문서 충돌:** RESOLVED — `tools/audit-han/README.md:44-49,51,53-60`의 이전 감사 수치·가상 입력 제외 서술과 이하 6853c0c 절의 960cc 라벨 추가·감사 수치(가상 입력 1건을 완료로 셈)가 수정된 `sitegen.py`/`assemble.py`/`KopatchLabels.cs`·`glossary.json`과 달라 README·HANDOFF를 이 절로 정정했다. PENDING 없음.
+
 ## RCD7E0158 · 2026-12-21 KST · KOPATCH rerun-next 12건 반영·용어/필터 정리·잔여 큐 0 (6853c0c)
 
 로컬 `fix/xj-v021-RCD7E0158`, 코드 `6853c0cd70128800e1cb4b5e36f1a86aa3c71d0d`. 이 기록은 HANDOFF 커밋으로 추가했다. 5090 KOPATCH v3.2.4(Windows exe SHA-256 `f2ab5e9072b4b39e3e39e99a18988f2b8769c1074c9fb341e67dafdde8b7535a`, Linux `32cfe163447b642b1313a0b6e8a18d282e72e930f70a31f2d790245d4dd9b7bb`)만 사용했고 GPT/Claude/DeepSeek 번역은 쓰지 않았다. 푸시·업로드 없음.
@@ -6,6 +21,8 @@
 |---|---:|---:|---:|---:|---:|---:|
 | rerun-next 전 (41b6e75) | 47561 | 47396 | 6 | 150 | 9 | 323 / 96 |
 | rerun-next 후 (6853c0c) | 47561 | **47397** | 6 | **149** | 9 | 323 / 96 |
+
+> 정정(7f2d5d4): 위 완료 47,397건에는 sitegen 가상 입력 `功法·鸿始·废丹（已领悟）`에 추가한 라벨로 만든 가짜 해소 1건이 포함되어 있었다. 해당 라벨은 철회하고 synthetic 회귀로 분리했으므로 정본 수치와 설명은 상단 7f2d5d4 절을 따른다.
 
 - **KOPATCH 실행:** finetuning 세션 종료(10:33 KST) 후 5090 :8080 `/health loaded=false`, controller `state=stopped`, lease 없음 확인. `translate --draft-split=on --polish --limit 40` 2회: 1차 12원문 17세그먼트 → `translated 17/17`, `review selected=17`; 2차 용어 미준수 3행(89f66#0·5c0514·ade715) → 3/3 PASS. exit 5·실패 행 없음. 1차 draft는 M4 `:11438` muse-glimmer-unc 3행 + 5090 `:8080` 14행, 2차는 M4 1행 + 5090 2행, 검수는 모두 5090 `:8080` gemma4-31b-kopatch. draft 회수 확인 `stopped=true free_mib=26966/26788`, 종료 후 reviewer를 controller로 정지하고 `/health loaded=false` 확인.
 - **반영 (`apply_rerun_next.py`):** `rerun-next-result.tsv` 12원문/17세그먼트 PASS를 매핑 `pieces`로 재조립(글리프 `（）`·`；` 누락 0, 원문 앞뒤 공백 보존)하고 `check_pair` 통과. 960cc `功法·鸿始·废丹（已领悟）` → `공법·홍시·폐단（깨달음 완료）`를 `KopatchLabels.Korean`에 추가(해시 259→260). repolish 11행 교체: delivery `领取、交付宗务`→`수령, 종무 보고`, faction 4행 `诸宗共守`→`제종 공수`(2차 glossary 강제), mainline `主线酬谢`→`주선 보상`(뒤 공백 포함), promotion `승진`/`올랐습니다`/`승진`(2차 glossary), local-contract `HeTi.us_116cf...`→`20천영석`·`5천영석` 보존. `localization/glossary.json` terms에 `交付宗务`=보고, `主线酬谢`=주선 보상, `诸宗共守`=제종 공수, `升任`=승진, `提升为`=승진 추가. `assemble.py` repolish 필터를 mainline/faction 목표 누락만 검출하도록 수정하고 메인 체크아웃 비공개 workbatches도 동기화.
