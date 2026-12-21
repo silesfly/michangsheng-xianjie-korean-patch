@@ -830,6 +830,9 @@ namespace XianJie.Korean
             Match member = Regex.Match(source, @"\A([^·<>\r\n]+) · (弟子|长老|掌门)(?: · ([^·<>\r\n]+))?\z");
             if (member.Success)
             {
+                // An action label such as 登记晋升 · 长老 is not an NPC name.
+                string selector = ReviewedDisplay.Translate(source, lookup);
+                if (selector != source) return selector;
                 string role = lookup("panel", member.Groups[2].Value);
                 string stage = member.Groups[3].Success ? ResolveName(member.Groups[3].Value, lookup) : "";
                 if (Clean(role) && Clean(stage))

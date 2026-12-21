@@ -70,6 +70,14 @@ class AssemblyChecks(unittest.TestCase):
         self.assertEqual('covered', coverage_for(line, 'display', cases)[2])
         self.assertEqual(['剑系'], coverage_for(line, 'display', cases[:-1])[1])
 
+    def test_journal_predicate_requires_both_printed_branches(self):
+        line = 'Note(m, "两界纪事", name + "拜入" + school + ((title == "无") ? "" : ("，任" + title)) + "。");'
+        rows = ['217年3月刊    ·    两界纪事', '217年3月   홍길동拜入青莲仙宗，任长老。']
+        self.assertEqual(['拜入青莲仙宗。'], coverage_for(line, 'display', rows)[1])
+        rows.append('217年3月   홍길동拜入青莲仙宗。')
+        self.assertEqual('covered', coverage_for(line, 'display', rows)[2])
+        self.assertIn('无', coverage_for(line + ' ', 'display', rows)[1])
+
     def test_drift_revokes_impossible_review_exclusions(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'decompiled/XianTi.HeTi/XianTi.HeTi.decompiled.cs'

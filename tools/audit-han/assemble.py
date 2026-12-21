@@ -811,6 +811,13 @@ def discover_sites(data):
             key = p.name + ':' + str(i)
             digest, hooks = reviewed.get(key, (None, ''))
             internal = key in rev_internal or (hooks.startswith('internal:') and sha(line.strip()) == digest)
+            if internal and hooks == 'internal:teleport-success':
+                # H:33920 only calls SetStatus on failure. The success-only
+                # destination is not the NPC destination list (H:32089).
+                flow = '\n'.join(lines[32108:32157] + lines[32368:32418] + lines[33916:33930])
+                internal = (sha(flow) == '73010c7ce6672949e5ece3b72546218df829322c4bd222e814223c49a2d99372'
+                            and sum(s.count('TryTeleportToNpc') for s in modules.values()) == 2
+                            and sum(s.count('TryFindNpcDestination') for s in modules.values()) == 3)
             if internal and hooks.startswith('internal:unused-private:'):
                 token = hooks.split(':')[-1]
                 declaration = {'PillDescription': (2007, 'private const string PillDescription = '),
@@ -829,6 +836,15 @@ def coverage_for(line, status, texts):
     # Demand the actual displayed branches, including the unrestricted case.
     if line == 'string text = ((d.PassiveElement < 0) ? "任意" : ("金木水火土剑"[d.PassiveElement] + "系"));':
         segs = ['任意'] + [element + '系' for element in '金木水火土剑']
+    # Journal.Observe compares title to 无; it never prints the sentinel.
+    # Pin both full expressions and require evidence of BOTH outcomes, plus
+    # the separately rendered section title. Never suppress 无 globally.
+    journal = {
+        '5a6b9f5683df2ded2eee2312c1fd1b3e3548e058d9f1e128522637498930ed72': ['拜入青莲仙宗。', '拜入青莲仙宗，任长老。'],
+        '6d1dc2a87f55c48f90524504c68614aa73efb28471d05d7f1f045024072c728b': ['卸任青莲仙宗长老。', '改任青莲仙宗掌门。'],
+    }
+    if sha(line) in journal:
+        segs = ['两界纪事', *journal[sha(line)]]
     missing = [seg for seg in segs if not any(seg in text for text in texts)]
     if status == 'internal':
         coverage = 'internal'
@@ -991,6 +1007,22 @@ def runtime_cases(c, data):
         site = ('XianTi' if core else 'XianTi.HeTi') + '.decompiled.cs:' + str(line)
         c.add_site('runtime', site, route, text, site)
 
+    # X:8161 calls Bag/MiJiItem.cs:227–235 for the three valid PinJie values.
+    tiers = read(data / 'raw_mod/config/XianTi.ImmortalItems.json')['tiers']
+    for tier, grade in itertools.product([t['name'] for t in tiers] + ['天阶'], '下中上'):
+        sample(8161, 'registered-display', tier + grade + '品', True)
+    # H:840–864 joins the selected domain, buff and level-one skill by ID.
+    game = data.parent / 'michangsheng-data/Res/Effect/json'
+    buffs = read(game / 'd_buff.py.datas.json')
+    skills = {s['Skill_ID']: s for s in read(game / 'd_skills.py.datas.json').values() if s['Skill_Lv'] == 1}
+    for value in read(game / 'd_staticSkill.py.HuaShenData.json').values():
+        sample(864, 'panel', value['Name'] + '\n破境属性：' + buffs[str(value['Buff'])]['descr'] +
+               '\n领域：' + skills[value['Skill']]['descr'])
+    for line, events in ((39077, ('拜入青莲仙宗。', '拜入青莲仙宗，任长老。')),
+                         (39082, ('卸任青莲仙宗长老。', '改任青莲仙宗掌门。'))):
+        sample(line, 'panel', '217年3月刊    ·    两界纪事')
+        for event in events:
+            sample(line, 'journal-body', '217年3月   홍길동' + event)
     # CreatedArtRecipe.Build (X:1905–1967): tier 0, one attack effect,
     # 25,000,000 maximum, 4 aura, once per turn (unlike the JSON abilities).
     for element in '金木水火土':

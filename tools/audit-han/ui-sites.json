@@ -39,7 +39,6 @@
     "XianTi.HeTi.decompiled.cs:31980": "19e21d115fa7719816c7614bbd9108b3c0c4c2b0123de31e670b5643a641aa59",
     "XianTi.HeTi.decompiled.cs:31983": "d4ef893e0f7c4401b274a988591b0a35f25fce723ee6f634517dffeb5571a0f4",
     "XianTi.HeTi.decompiled.cs:32132": "986ceb6a0e44933b7ab78ea799f494d3ee5ec53cbd4481b423d830ac54da9758",
-    "XianTi.HeTi.decompiled.cs:32154": "93e9677b29a6ffdffb442321b9bf59bf129c483384051e4a9213492bb52f2cda",
     "XianTi.HeTi.decompiled.cs:32210": "f6c3e4ddf69183851307d85d63040af74d4f260fd7af3d855a3e3440482639a6",
     "XianTi.HeTi.decompiled.cs:32222": "7c70d99dbccb6253143d2d68744d77e1dd4bef390b2095abb995a34dd6995e45",
     "XianTi.HeTi.decompiled.cs:32228": "3b67005c927871f07b48347ac798d805cbe4fba01cc4b510d198133ef7fbf8cb",
@@ -270,7 +269,6 @@
   },
   "PanelHooks.AbilityButton:CreateButton": {
     "XianTi.HeTi.decompiled.cs:32089": "28fcc8d89464a9d551cf610600d957bfefaba560ffd677e787fe3d21755fcffc",
-    "XianTi.HeTi.decompiled.cs:32411": "e392854e591be11fbdf179c6e788f490b323dad95c464d3a92e44d7bd8063d53",
     "XianTi.HeTi.decompiled.cs:34019": "b25899cf63c466c39d11b4a12d32a0f68cb4202c1f1aba3aa3750089704b318c"
   },
   "WorldSites:06000627": {
@@ -635,5 +633,9 @@
   },
   "internal:unused-private:FormatNumber": {
     "XianTi.HeTi.decompiled.cs:5977": "e211f389ef774d7a54d21e731386cd21873f723df4d6c92959bb5e1409e541a9"
+  },
+  "internal:teleport-success": {
+    "XianTi.HeTi.decompiled.cs:32154": "93e9677b29a6ffdffb442321b9bf59bf129c483384051e4a9213492bb52f2cda",
+    "XianTi.HeTi.decompiled.cs:32411": "e392854e591be11fbdf179c6e788f490b323dad95c464d3a92e44d7bd8063d53"
   }
 }
