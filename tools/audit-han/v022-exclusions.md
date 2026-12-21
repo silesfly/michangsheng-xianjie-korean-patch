@@ -1,8 +1,10 @@
 # v0.2.2 표시 감사: 제외 및 차단 근거
 
-기준: `30a34eb`, `X` = `XianTi.decompiled.cs`, `H` = `XianTi.HeTi.decompiled.cs`. 실제 판정은 `review.json`, `ui-sites.json`, `assemble.py`에서 한다. 이 문서 자체는 통과 목록이 아니다.
+기준: `faec901`, `X` = `XianTi.decompiled.cs`, `H` = `XianTi.HeTi.decompiled.cs`. 실제 판정은 `review.json`, `ui-sites.json`, `assemble.py`에서 한다. 이 문서 자체는 통과 목록이 아니다.
 
-## 내부 16곳
+## 내부 18곳
+
+- X:6714,6738: `ImmortalCraftingApi.TryCraft`는 두 공개 선언(X:6687,6693) 및 오버로드 전달(X:6690)뿐이다. 배포 대상 두 모드와 본편에 호출자·문자열 조회 없음. 외부 모드의 가상 소비자는 범위 밖이며 API out 값은 보존한다. 행 지문과 선언·전달·전체 참조 수가 맞지 않으면 차단한다.
 
 - H:9194,14333 — `CommitAndShow` 분기 키. H:9215–9223의 `Endings.TryGetValue`/`ContainsKey`에 사용하고 대응하는 결과를 표시한다.
 - H:21719 — 역할 판별과 행동 코드·숙소 존재 조건.
@@ -27,13 +29,15 @@
 - `青云门`은 H:20454–20467의 직접 지은 종문명이다. H:20462,20472,20701,20866,21010,24581 표본 13행은 이 슬롯 외 한자가 없어야만 `synthetic-input`이다. H:20472의 `chosen`을 NPC 풀로 생성하던 오류도 수정했다. 기존 X:1641 자작 이름 9행은 그대로다.
 - **검토용 가명 교체(제외 없음)**: 이전 검토 생성기 `gen4.py:253–261` (SHA-256 `0056c54ee90c9013173588d1c171461c8f6a60458b529bdf00177cc6fe5ce15e`)가 `李青云`을 상수로 넣었다. H:20444,20621,20697의 NPC 이름은 본편 `UINPCData.cs:277,667`의 AvatarRandomJsonData에서 온다. `jsonData.cs:795–797,1081–1083,1486–1514,1540`의 남녀 이름 표 모두 青云이 없고 청람성 사본에도 해당 이름은 없다. 동일 사본에서 확인한 성/이름 ID 1/여162, 324/남672, 10/남866을 기존 base.json으로 결합한다. 원본 아카이브를 보존하고 입력 경로·원문 집합 지문을 확인해 21개 문장을 모두 다시 검사한다.
 
-## UI 등록 근거와 미확인 경계
+- H:32731의 성공문 뒤에 단계가 있을 때만 공백과 현재 경지가 붙는다. 기존 합성기가 조건식 경계에도 숫자 12를 넣어 불가능한 `。12 当前为12。`가 되었다. `inventory.py`는 이 행 원본의 SHA-256을 확인하고 실제 NPC ID·경지 형식으로 조합한다. `assemble.py`의 경지 유무 양쪽 메시지와 별개로 기존 패널 검사도 유지한다.
 
-`Plugin.cs:73–79` → `RegistrationHooks.cs:146` → `PanelHooks.cs:35–78` 및 `WorldUiHooks.cs:180–227`. `PresentationHooks.cs:71` → `WorldUiHooks.cs:424–470`은 지정 MethodDef의 UI 문자열 인자만 바꾼다. `tests/HookProbe/Program.cs:345–485`는 설치 호출, 원 모듈 토큰과 호출 형식, 표시 읽기 및 조각별 IL 위치를 대조한다. `ui-sites.json`의 한 키에 나열한 등록이 모두 있어야 한다. 이는 모든 분기의 동적 실행 증명이 아니다.
+## UI 등록 근거
+
+`Plugin.cs:73–79` → `RegistrationHooks.cs:146` → `PanelHooks.cs:35–78` 및 `WorldUiHooks.cs:180–233`. `PresentationHooks.cs:73` → `WorldUiHooks.cs:453–500`은 지정 MethodDef의 UI 문자열 인자만 바꾼다. `tests/HookProbe/Program.cs:345–485`는 설치 호출, 원 모듈 토큰과 호출 형식, 표시 읽기 및 조각별 IL 위치를 대조한다. `ui-sites.json`의 한 키에 나열한 등록이 모두 있어야 한다. 이는 모든 분기의 동적 실행 증명이 아니다.
 
 - H:13208–13210 → H:13021,13366 → `StoryHooks.cs:42,79` (정보·선택지). H:20287,24536,25759의 래퍼도 포함한다. H:17837,35390,35396은 H:17830–17840의 작업 단계로 `TaskHooks.cs:37,74,87`을 거친다. H:35410 알림은 별도 `RefreshGuide`다.
 - X:1576은 `ArtLabel`에서 건너뛰던 Status, H:33908,34012 → H:34327–34333은 `AbilityLabel`에서 건너뛰던 Empty였다. H:34019 → H:34314–34319의 Row는 이름이 아닌 바인딩·스냅샷 접미사만 다룬다.
-- X:6714,6738: `ImmortalCraftingApi.TryCraft`는 두 공개 선언(X:6687,6693) 및 오버로드 전달(X:6690)뿐이다. 배포 대상 두 모드와 본편에 호출자·문자열 조회 없음. 외부 모드의 가상 소비자는 범위 밖이며 API out 값은 보존한다. 행 지문과 선언·전달·전체 참조 수가 맞지 않으면 차단한다.
 - X:20915 → X:23213 `BodyText` 반환 후 표시 전용 손실 쌍만 처리. 두 소비처 X:23204 → 3063,3245,3886,3938,23269,23609 및 X:23235 → 23352. 수치·아바타 불변.
+- H:21489의 고정 칭호는 H:15584의 전용 방문자뿐 아니라 논도 복귀 시 본편 `UINPCLeftList`가 만드는 `NPCLeftSVItem(Clone)`에도 표시된다. `UINPCSVItem.cs:109–113`의 RefreshUI 이후 NPCTitle이 정확히 일치할 때만 기존 번역을 적용한다.
 - H:7150 → 7177,7243–7249,7306 → 본편 `CyEmailCell.cs:182`의 `CyEmail.GetContent` 반환값(`CyEmail.cs:136–177`)에 한정. 접두사 및 기존 문장 렌더러를 사용하고 편지 원본은 보존한다.
 - H:24808,38575 → 24820,38583 → 5919,6140–6160. `FpUIMag.Init`의 원본 전투 준비 훅보다 늦게 실행되는지 설치 시 검증한다. 활성 전투의 이름·경지와 일치한 npcName 라벨만 분리 렌더링한다. H:6249,6399의 전투용 투영 데이터는 건드리지 않는다.

@@ -81,8 +81,9 @@ for p in (d/'decompiled').glob('XianTi*/*.cs'):
   candidate=re.sub(r'\{\d+(?::[^}]+)?\}','12',pat.replace('□','12').replace('\\n','\n'))
   # H:32731 joins the optional suffix directly, not via an extra numeric slot.
   # Exercise the true branch here; assemble.py checks both branches on msg.
+  source_digest=hashlib.sha256(l.encode()).hexdigest()
   if key=='XianTi.HeTi.decompiled.cs:32731':
-   if hashlib.sha256(l.encode()).hexdigest()!='ab8d95ff1e9d9bee9faa57ef35edcdb1f8be756809ae38416ac16fcd42a7124d':
+   if source_digest!='ab8d95ff1e9d9bee9faa57ef35edcdb1f8be756809ae38416ac16fcd42a7124d':
     raise ValueError('NPC decree expression drift')
    head,updated,current,stop=pat.split('□')
    candidate=head+'20001'+updated+current+'炼虚初期'+stop
@@ -91,7 +92,7 @@ for p in (d/'decompiled').glob('XianTi*/*.cs'):
   # Keep source identity and the actual component literals, not just the
   # synthetic string produced by concatenating every quote on a C# line.
   literals=[json.loads('"'+v+'"') for v in re.findall(r'"((?:[^"\\]|\\.)*)"',l) if han.search(v)]
-  origins[key]=[hashlib.sha256(l.encode()).hexdigest(),p.name.replace('.decompiled.cs','.dll'),literals]
+  origins[key]=[source_digest,p.name.replace('.decompiled.cs','.dll'),literals]
 save('pattern-lines',origins.items())
 for x in read(m/'config/XianTi.ImmortalWorld.json')['nodes']+[{'name':'玉骨寒潭'},{'name':'玄荒天城'}]:
  add('sample','vertical:'+x['name'],'\n'.join(x['name']))
