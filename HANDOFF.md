@@ -1,3 +1,23 @@
+## RCD7E0158 · 2026-12-21 KST · KOPATCH rerun4 반영·전투 조사 처리·잔여 큐 분류 (2c345be9)
+
+로컬 `fix/xj-v021-RCD7E0158`, 코드 `2c345be986c0992e66a81a954aef694912baed31`. 이 기록은 HANDOFF 커밋으로 추가했다. 5090·푸시·업로드·번역문 직접 작성 없음.
+
+| 감사 | 입력 | 완료 | 혼합 | 미번역(불변) | 사용자명 합성 | covered/uncovered |
+|---|---:|---:|---:|---:|---:|---:|
+| rerun4 전 (b91ef3a) | 47561 | 47392 | 6 | 154 | 9 | 323 / 96 |
+| rerun4 후 (2c345be) | 47561 | **47396** | 6 | **150** | 9 | 323 / 96 |
+
+- **rerun4 반영 (`apply_rerun4.py`):** `rerun4-result.tsv` 4원문/14세그먼트를 csv 인용·멀티라인 파서로 읽어 PASS 검증. 191(`192` 아님) `c852...`은 `；` 분리 세그먼트 11개를 원문 순서로 재조립해 글리프(`【】`·`；`) 누락 0, 230 `31b6...`·231 `17c6...`는 원문 개행·太乙/混沌道祖 领域 설명을 그대로 복원해 `KopatchLabels.Korean`에 3해시 추가(256→259). 재조립 결과는 `rerun4-applied.jsonl`에 기록.
+- **entry 1 war-attack:** `KoreanParticles` 헬퍼 추가(한글 받침 `(AC00)%28`, 숫자 0/1/3/6/7/8 받침)로 `이/가`·`을/를` 선택. `DisplayPatterns` 전투 패턴에 KOPATCH 공통 앞절 `{0}이 {1}을 공격, `을 적용하고 outcome별 기존 검수 번역은 유지(`공격, ` 뒤 기존 결과 문구). `Fallback`의 奉表/收复 공격 경로도 동일 헬퍼 사용. war-attack synthetic repolish 항목은 큐에서 제거. HookProbe에 헬퍼 4케이스+실제명 4케이스(`금홍검파가 죽산종을`, `능소검종이 청련선종을`, `화진교가 능소검종을`, `청련선종이 금홍검파를`) 회귀 추가.
+- **잔여 큐 분류 (`rerun-next.jsonl` 12 = 전부 KOPATCH 재처리, `remaining-actions.json`):**
+  - `untranslated` 1: `960cc...` `功法·鸿始·废丹（已领悟）` — stage1 격리 U+FF08/09; `kopatch_input.py` 글리프에 `（）`·`；` 추가로 `功法·鸿始·废丹`+`已领悟` 2세그먼트 입력 준비 완료(코드 처리 완료, 번역 재실행 필요).
+  - `repolish` 10: delivery 1(`领取、交付宗务`→납품, glossary target `보고`), faction ending 4(`诸宗共守`→`제종 공수` 미해결), mainline reward 2(`主线酬谢`→`메인 보상`, target `주선 보상`), promotion 3(`升任`/`提升` 용어 결정 필요). 모두 KOPATCH 재처리/용어 지침 필요.
+  - `rerun-local-contract` 1: `HeTi.us_116cf...` PASS가 `20千灵石`→`2만 영석` 수/단위 드리프트로 로컬 `check_pair` 거부; KOPATCH 재시도(수/단위 보존).
+  - 코드 처리 완료: war-attack 1(entry 1), glyph split기 보강; 잔여 12건은 번역 재실행 대상. `rerun-4.jsonl`은 처리 완료 기록 보존.
+- **검증:** Release net472 빌드 경고 0·오류 0, 감사 패키지 DLL SHA-256 `7c28f37d3916dc7d86c9871790540a6d33c1291f1783d8deffa63937770d7370`. HookProbe 전체 PASS(신규 조사·전투 테스트 포함; 19,228 조회·4,136 전개, 12,412 템플릿·33 효과, 맵 3). `validate.py PASS CONTENT 6816 12412`, 감사 단위 13/13, Python 31/31. 생성 실패 5→1행(960cc 1사이트), real2 누수 0·사용자 슬롯 9. 잔여 큐 untranslated 4→1, repolish 11→10.
+- **NOT_RUN:** 5090 실게임, 실제 Harmony 적용, Unity LoadImage, 푸시·업로드, 잔여 12건 KOPATCH 재실행.
+- **코드-문서 충돌:** RESOLVED — 직전 b91ef3a 절의 rerun-4 4건 미처리·큐 4/11·생성 실패 5행 설명이 rerun4 반영·전투 조사 헬퍼·잔여 분류와 충돌 → README·HANDOFF를 이 절로 정정. PENDING 없음.
+
 ## RCD7E0158 · 2026-12-21 KST · KOPATCH 2단계 결과 반영·재감사 (b23df4da)
 
 로컬 `fix/xj-v021-RCD7E0158`, 코드 `b23df4daff77cf871749439c13936156d431ce47`. 이 기록은 HANDOFF 커밋으로 추가했다. 5090·푸시·업로드·번역문 직접 작성 없음.
