@@ -1,3 +1,13 @@
+## RCD7E0158 · 2026-12-21 KST · v0.2.2 후보 — 릴리스 차단
+
+- `fix/xj-v022` (기준 7f38dba, 구현 96c05b5 → c7f8511). 저장·결산 로직 변경 없이 최종 표시 훅 추가. 구버전처럼 사서/폐관 표시가 LingGuangMag만 거친다고 추정하지 않는다. SiXuTypeCell, UISiXuItem, UIBiGuanGanWuPanel, LunDaoSuccess.Init 및 DOTween 종료, LunDaoHuiHe에서 처리. 기존 패치가 날짜와 슬롯만 먼저 한글화한 혼합 문장도 처리한다. 공법 미리보기·폐관 시간·법칙 상태·목록은 사용자명과 실패 판정용 원문을 보존한다.
+- **실기** 5090 :8080 loaded=false, 승인된 유휴 검사 생략. 청람성 사본, 1280×720, 진단 LogHan=true. QA에서 원본 논도 장면을 열고 검도 입력 [3,3], 오도 수치 8000을 넣어 LunDaoSuccess 결산을 호출했다(자연 대국 아님). 3품·960점·오도 점수+1과 폐관 설명 확인. 전후 고유 로그 3→1. 제거된 9128dd22는 남은 회합, b13b0951은 감오 설명과 SHA 대조. 공통 05739939는 로드 전부터 관측, 미확인. 진단 표본 도합 440→438 라벨, 한자 포함 3→0행. 게임 종료, 작업 해제, 테스트 사본·QA 분리, 기존 0.2.1 DLL bf2aad0d… 및 설정 da453e18… 복구.
+- **글꼴** 객잔 신문 판매 56.5×30에 preferred 99×40.5, 대화 건너뛰기 200×25.4에 294×27, 이름 높이 25.4에 27. 해당 라벨 3개만 기존 축소 뒤 best fit을 켰고 공용 대화창은 종료 시 복구한다. 0.94 간판과 대화 본문 0.8은 이 표본에서 넘치지 않았다. 0.82/1.12 화면, 다른 해상도, 별도 SiXuManager(해당 씬 인스턴스 없음), 만렙 콜백의 실게임 발화, 자연 대국, 전 구간 NOT_RUN. Pretendard 또는 75% 축소가 직접 원인이라는 증거 없음.
+- **검증** net472 Release·HookProbe·Han 빌드 경고/오류 0, HookProbe 12종×7행 84, 실제 제목 12·설명 288, 메시지 17(오류 접두사 16+NPC 데이터 부재 1) 표본 한자 0. 감사 Python 20, 파이프라인 31, validate PASS CONTENT 6816 12412. 파이프라인 31은 마지막 남은 회합 수정 전, 최종 패키지 빌드가 validate 재실행. Duplication Guard 전후 scan 그룹 46→46 신규 0(대상 check는 범위 불일치). 실기 DLL SHA-256 `01acb80b98df33d7a33273468b7dbb2fdd9c738f6e46c34bc7b6139db4654575`, 감사 아카이브 별도 빌드 `e9867c8168d5eed41ececcd1055c579ff8b5ee4ceb2a9d0a9c58c919ab7a38d0`.
+- **audit.sh c7f8511 종료 1**: 426곳 중 내부 7→12(숫자 switch 5건), 표시 419→414. 입력 covered 323→341, uncovered 96→73. 기존 96 중 4개 내부, 나머지 92개는 신규 또는 기존 표시 등록에 매핑(입력 19 충족/73 미충족). 전체 UI 등록 143 확인, 미검토 271 차단. 이는 정적 경계 확인이며 실제 경로별 실행 증명이 아니다. 생성 24,343 전부 완료, 총 47,853 중 완료 47,688·혼합 6·불변 149·사용자 9·격리 1. real2 2,050 누출 0. 미검토 경계·미결박 입력·기존 회귀 문제 해소 전 배포 금지. 푸시·게시 없음.
+- **증거** 원본 체크아웃 `.local/rc-evidence/live-5090/v022/c7f8511/`: d-*(전)·g-*(후) PNG/labels, diag*-audit.txt, metrics.tsv, display-96.jsonl, source-review.jsonl(미결박 73), regression-review.jsonl(검토 155), error-input/result.jsonl, final.log. 후자 2개 검토 목록은 바로 번역할 확정 큐가 아니다. 자동 KOPATCH 신규 번역 큐 0. 합성 입력·사용자 슬롯을 그대로 번역하지 말 것.
+- **코드/문서 RESOLVED**: 7f38dba의 감사 README(커버리지 단락)와 sitegen.py:1082–1083의 NPC 주제 대입은 실제 XianTi.decompiled.cs:5771–5778 name1과 충돌했다. c7f8511 sitegen.py:725–728,1097 및 assemble.py:776–800에서 정정하고 UI 등록을 별도 차단 조건으로 추가했다. v0.2.1의 비차단 승인은 이번 후보에 적용하지 않는다.
+
 ## RCD7E0158 · 2026-12-21 KST · v0.2.1 실게임 검증
 
 - 코드 c19ed7e, 7파일 9,788,830 B. DLL SHA-256 `bf2aad0d0e4e95f3c50568409aa0a9c1fc27adf21632a184f7d39ab9024b96b4`, Workshop.sha256 지문 `6050076875dc4ea33d77da3cce00e6dfe8b12b29bcaf2add34a2eb06e8fae085`.
