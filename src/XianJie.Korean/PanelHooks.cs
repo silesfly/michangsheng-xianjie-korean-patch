@@ -326,33 +326,56 @@ namespace XianJie.Korean
         private static void AbilityButton(string __1, ref string __2)
         {
             if (__1 != "Row") Label(ref __2);
-            // The prefix may include a custom NPC name. Do not look it up.
-            else if (__2 != null && (__2.EndsWith("　[完整快照]", StringComparison.Ordinal) ||
-                                     __2.EndsWith("　[旧记录]", StringComparison.Ordinal)))
+            else __2 = AbilityRow(__2, Plugin.Show);
+        }
+
+        // H:33856,33917,34021 share the Row factory. Only destination names
+        // and fixed suffixes are labels; NPC names and titles are opaque.
+        internal static string AbilityRow(string row, Func<string, string, string> lookup)
+        {
+            if (string.IsNullOrEmpty(row)) return row;
+            if (row == "无尽海域（近海）") return lookup("panel", row);
+            int split = row.IndexOf('　');
+            if (split < 1 || !int.TryParse(row.Substring(0, split), out _)) return row;
+            string Format(string value) => DynamicTextTranslator.Format("panel", value, lookup);
+            if (row.EndsWith("　[完整快照]", StringComparison.Ordinal) ||
+                row.EndsWith("　[旧记录]", StringComparison.Ordinal))
             {
-                int suffix = __2.LastIndexOf("　[", StringComparison.Ordinal);
-                int binding = __2.LastIndexOf("　绑定 ", StringComparison.Ordinal);
-                string marker = Plugin.Show("panel", __2.Substring(suffix));
-                if (binding > 0 && binding + 4 < suffix &&
-                    int.TryParse(__2.Substring(binding + 4, suffix - binding - 4), out int id) && id > 0)
+                int suffix = row.LastIndexOf("　[", StringComparison.Ordinal);
+                int binding = row.LastIndexOf("　绑定 ", StringComparison.Ordinal);
+                string marker = lookup("panel", row.Substring(suffix));
+                if (binding > split && binding + 4 < suffix &&
+                    int.TryParse(row.Substring(binding + 4, suffix - binding - 4), out int id) && id > 0)
                 {
-                    marker = DynamicTextTranslator.Show("panel", __2.Substring(binding, suffix - binding)) + marker;
+                    marker = Format(row.Substring(binding, suffix - binding)) + marker;
                     suffix = binding;
                 }
-                if (!DynamicTextTranslator.HasHan(marker)) __2 = __2.Substring(0, suffix) + marker;
+                return DynamicTextTranslator.HasHan(marker) ? row : row.Substring(0, suffix) + marker;
             }
-            else if (__2 != null && __2.Contains("　[副本] "))
+            int pos = row.LastIndexOf("　[", StringComparison.Ordinal);
+            if (pos < 0)
             {
-                int pos = __2.LastIndexOf("　[副本] ", StringComparison.Ordinal);
-                string location = __2.Substring(pos + "　[副本] ".Length);
-                int node = location.LastIndexOf(" · 节点", StringComparison.Ordinal);
-                if (node <= 0 || !int.TryParse(location.Substring(node + " · 节点".Length), out _)) return;
-                string place = Plugin.Show("panel", location.Substring(0, node));
-                string kind = Plugin.Show("panel", "副本");
-                if (!DynamicTextTranslator.HasHan(place + kind))
-                    __2 = __2.Substring(0, pos) + "　[" + kind + "] " + place + " · 지점 " +
-                        location.Substring(node + " · 节点".Length);
+                if (row.LastIndexOf('　') != split) return row;
+                string place = row.Substring(split + 1);
+                int dot = place.IndexOf('·');
+                return row.Substring(0, split + 1) + (dot < 1 ? lookup("panel", place) :
+                    lookup("panel", place.Substring(0, dot)) + "·" + lookup("panel", place.Substring(dot + 1)));
             }
+            int end = row.IndexOf("] ", pos, StringComparison.Ordinal);
+            if (pos <= split || end <= pos + 2 || end + 2 >= row.Length) return row;
+            string kind = row.Substring(pos + 2, end - pos - 2);
+            if (kind != "大地图" && kind != "场景" && kind != "副本") return row;
+            string location = row.Substring(end + 2);
+            string tail = "";
+            if (kind == "副本")
+            {
+                const string token = " · 节点";
+                int node = location.LastIndexOf(token, StringComparison.Ordinal);
+                if (node <= 0 || !int.TryParse(location.Substring(node + token.Length), out _)) return row;
+                tail = " · 지점 " + location.Substring(node + token.Length);
+                location = location.Substring(0, node);
+            }
+            return row.Substring(0, pos) + "　[" + lookup("panel", kind) + "] " + Format(location) + tail;
         }
 
         private static IEnumerable<CodeInstruction> DisplayFragments(IEnumerable<CodeInstruction> instructions,

@@ -120,6 +120,12 @@ namespace XianJie.Korean
             }
         }
 
+        internal string CodexQuality(int id, string source)
+        {
+            lock (sources)
+                return codexFields.ContainsKey(id) ? DisplayPatterns.ItemDisplay(source, catalog.Translate) : source;
+        }
+
         internal string Codex(int id, string source)
         {
             lock (sources)

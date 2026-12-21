@@ -79,11 +79,17 @@ var journal=T("SaveDisplayHooks").GetMethod("LocalizeJournal",flags);
 var task=T("TaskHooks").GetMethod("Render",flags);
 var realm=T("DynamicTextTranslator").GetMethod("Realm",flags);
 var msg=T("WorldUiHooks").GetMethod("TranslateMessage",flags);
+var ability=T("PanelHooks").GetMethod("AbilityRow",flags);
+var battle=T("WorldUiHooks").GetMethod("BattleCaption",flags);
+var tip=T("WorldUiHooks").GetMethod("BattleTip",flags);
 var honorific=T("StoryHooks").GetMethod("Honorific",flags);
 foreach(var line in File.ReadLines(args[4])){
  var q=JsonSerializer.Deserialize<string[]>(line);var c=q[0];var s=q[1];
  try{
- string ko=c=="item-error"?(itemError==null?s:(string)itemError.Invoke(null,new object[]{s,lookup})):
+ string ko=c=="ability-row"?(string)ability.Invoke(null,new object[]{s,lookup}):
+ c=="battle-caption"?(string)battle.Invoke(null,new object[]{s,lookup}):
+ c=="battle-tip"?(string)tip.Invoke(null,new object[]{s,lookup}):
+ c=="item-error"?(itemError==null?s:(string)itemError.Invoke(null,new object[]{s,lookup})):
  c=="honorific"?(honorific==null?s:(string)honorific.Invoke(null,new object[]{s})):
  c=="insight"?(insight==null?s:(string)insight.Invoke(null,new object[]{s,lookup})):
  c=="finished"?(finished==null?s:(string)finished.Invoke(null,new object[]{s,lookup})):

@@ -3,7 +3,7 @@ import unittest
 
 import sitegen
 from assemble import (SYNTHETIC_REGRESSION, classify_row, cover, coverage_for, coverage_gate,
-                      family_sites, impossible_reviews, real_site,
+                      family_sites, impossible_reviews, real_site, extract_sites, ui_requirements,
                       fragments_of, synthetic_label_leaks, unknown_runs, verdict)
 from unittest.mock import patch
 import json
@@ -92,7 +92,8 @@ class AssemblyChecks(unittest.TestCase):
         self.assertEqual('unchanged', classify_row(row, row[3])[0])
 
     def test_all_discussion_topics_and_rendered_dates(self):
-        names = [e + '之道' for e in '金木水火土神'] + [e + '道' for e in '体剑气阵丹器']
+        names = [e + '之道' for e in '金木水火土神'] + [e + '道' for e in '体剑气阵']
+        names += ['时间之道', '空间之道', '轮回之道']
         pools = {'wudao': names, 'npc': ['林沐心'], 'date': ['0001年1月1日']}
         title = 'string text2 = "对" + text + "的感悟";'
         body = ('string text3 = "在" + time.ToString("yyyy年M月d日") + '
@@ -101,6 +102,43 @@ class AssemblyChecks(unittest.TestCase):
             values = [v for v, _, _ in sitegen.expand_site(source, pools)]
             self.assertEqual({pattern.format(n) for n in names}, set(values))
             self.assertEqual('covered', coverage_for(source, 'display', values)[2])
+
+    def test_row_requires_its_real_handler_and_complete_label(self):
+        key = 'XianTi.HeTi.decompiled.cs:32486'
+        line = 'return "大地图节点" + nodeId;'
+        hook = 'PanelHooks.AbilityButton:CreateButton'
+        wrong = 'WorldUiHooks.LawStatus:SetStatus'
+        label = '12　홍길동　[大地图] 大地图节点1'
+        shown = '12　홍길동　[대지도] 대지도 노드1'
+        self.assertEqual((sha(line), hook), ui_requirements()[key])
+        with patch.dict(os.environ, XJ_UI_BINDINGS='mock'), patch('assemble.read', return_value=[hook, wrong]), \
+                patch('assemble.discover_sites', return_value=[(key, line, 'display')]):
+            def gate(route, source, result):
+                return coverage_gate(extract_sites(None, [['runtime', key, route, source, key]], [result]))
+            self.assertFalse(gate('ability-row', label, shown))
+            self.assertTrue(gate('msg', label, shown))
+            self.assertTrue(gate('ability-row', label, label))
+            self.assertTrue(gate('ability-row', '大地图节点1', '대지도 노드1'))
+            self.assertTrue(gate('ability-row', label, '대지도 노드1'))
+            with patch('assemble.ui_requirements', return_value={key: (sha(line), wrong)}):
+                with self.assertRaisesRegex(ValueError, 'Wrong Row consumer'):
+                    gate('msg', label, shown)
+
+    def test_reviewed_edge_swap_even_between_installed_handlers_fails(self):
+        groups = json.loads(Path(__file__).with_name('ui-sites.json').read_text())
+        key = 'XianTi.decompiled.cs:20915'
+        groups['WorldUiHooks.Auction:GetContent'][key] = groups['WorldUiHooks.BodyLoss:BodyText'].pop(key)
+        with patch.object(Path, 'read_text', return_value=json.dumps(groups)):
+            with self.assertRaisesRegex(ValueError, 'mapping drift'):
+                ui_requirements()
+
+    def test_loss_cases_are_equal_only_after_compaction(self):
+        rows = sitegen.expand_site('return text + "（损耗" + Compact(maximum - current) + "）";', {})
+        self.assertGreater(len(rows), 2)
+        for text, _, _ in rows:
+            left, right = text.split('（损耗')[0].split('/')
+            self.assertEqual(left, right)
+            self.assertNotIn('（损耗0）', text)
 
     def test_display_site_without_generated_input_fails(self):
         line = 'Label("五行：" + "金木水火土"[_draft.Element], 1);'

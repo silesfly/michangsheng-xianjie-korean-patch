@@ -75,8 +75,8 @@ namespace XianJie.Korean
             "Tab.WuDaoTooltip|Void Show(Sprite,Int32,UnityAction)|WuDaoJson.name WuDaoJson.xiaoguo WuDaoAllTypeJson.name WuDaoJson.desc",
             "ToolTipsMag|Void AddLingWuMessage(Int32)|WuDaoAllTypeJson.name WuDaoAllTypeJson.name1",
             "XianTiMod.UpperDaoDiscussionUi|String Description(Int32,Int32)|JToken.op_Explicit",
-            "YSGame.TuJian.ShenTongInfoPanel|Void RefreshPanelData()|ShenTongMiShuNameData ShenTongMiShuDesc1Data ListString",
-            "YSGame.TuJian.GongFaInfoPanel|Void RefreshPanelData()|GongFaNameData GongFaDesc1Data ListString",
+            "YSGame.TuJian.ShenTongInfoPanel|Void RefreshPanelData()|ShenTongMiShuNameData ShenTongMiShuPinJiData ShenTongMiShuDesc1Data ListString",
+            "YSGame.TuJian.GongFaInfoPanel|Void RefreshPanelData()|GongFaNameData GongFaPinJiData GongFaDesc1Data ListString",
             "YSGame.TuJian.MiShuInfoPanel|Void RefreshPanelData()|ShenTongMiShuNameData MiShuDesc2Data ShenTongMiShuDesc1Data"
         };
 
@@ -358,6 +358,7 @@ namespace XianJie.Korean
             catch (Exception) { return source; }
         }
 
+        private static string CodexQuality(string source, int id) => display.CodexQuality(id, source);
         private static string CodexField(string source, int id) => display.Codex(id, source);
 
         private static void CodexList(object __instance, List<Dictionary<int, string>> ___DataList,
@@ -448,7 +449,8 @@ namespace XianJie.Korean
                     }
                     yield return code;
                     yield return new CodeInstruction(OpCodes.Ldloc, codex);
-                    yield return CodeInstruction.Call(typeof(RegistrationHooks), nameof(CodexField));
+                    yield return CodeInstruction.Call(typeof(RegistrationHooks),
+                        key.EndsWith("PinJiData", StringComparison.Ordinal) ? nameof(CodexQuality) : nameof(CodexField));
                     continue;
                 }
                 if (helper == nameof(ItemName) || helper == nameof(SkillText) || helper == nameof(CombatName))

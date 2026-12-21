@@ -83,6 +83,11 @@ def family_sites(tag, route, text):
     key = tag, route
     if key in CORE_INPUTS:
         sites = ['XianTi.decompiled.cs:' + str(CORE_INPUTS[key])]
+        if route == 'realm':
+            # X:20534-73 append clauses to the same level description.
+            clauses = {20534: '受到的伤害降低', 20538: '高阶神通伤害提高', 20542: '高阶神通气血与仙体回复提高',
+                       20561: '点高阶伤害', 20565: '点气血', 20569: '点仙体', 20573: '按施法前'}
+            sites.extend('XianTi.decompiled.cs:' + str(n) for n, part in clauses.items() if part in text)
         if key == ('tech', 'realm') and '施展有灵气消耗的' in text:
             sites.extend(['XianTi.decompiled.cs:20605', 'XianTi.decompiled.cs:20606'])
         return sites
@@ -748,7 +753,7 @@ def family_other(c, W, LM, NP, items, node, Node, Loc):
                 lst = []
                 if a.get('damage', 0) > 0: lst.append(f"造成{F(lv(a['damage'], l))}点高阶伤害")
                 if a.get('healAmount', 0) > 0: lst.append(f"恢复{F(lv(a['healAmount'], l))}点气血")
-                if a.get('restoreAmount', 0) > 0: lst.append(f"恢复{F(lv(a['restoreAmount'], l))}点仙体")
+                if a.get('restoreXianTiAmount', 0) > 0: lst.append(f"恢复{F(lv(a['restoreXianTiAmount'], l))}点仙体")
                 if a.get('flowBuff', 0) > 0:
                     lst.append(f"按施法前{'敌方' if a['flowBuff'] <= 2 else '自身'}【{a['flowName']}】层数提高伤害，每层5%，最多25%；结算后叠加1层。上界神通叠层最高32层，不削减已有层数")
                 c.add('other', 'ability', 'realm',
@@ -785,7 +790,58 @@ def ui_requirements():
             if site in sites:
                 raise ValueError('Duplicate UI review: ' + site)
             sites[site] = (digest, hooks)
+    # Seal the reviewed producer -> consumer edges independently of line SHA.
+    # Changing even one site to another *installed* hook requires a new review.
+    edges = '\n'.join(sorted(f'{k} {h}' for k, (_, h) in sites.items()))
+    if sha(edges) != 'b08636c62b831d24c6ba87a78d6ecf26a82f1ae8fd218086971b34f4ce10ea3b':
+        raise ValueError('UI producer/consumer mapping drift')
     return sites
+
+
+def display_route(site, hooks, route, bindings):
+    """Renderer selected at the consumer, not by the nearest source literal."""
+    hook = hooks.split()[0]
+    line = int(site.split(':')[1])
+    if hook.startswith(('CoreSites:', 'WorldSites:')):
+        choices = [r for r in ('msg', 'panel') if hook + '/' + r in bindings]
+        if not choices:
+            raise ValueError('Missing sink renderer: ' + hook)
+        return route if route in choices else choices[0]
+    if site in {'XianTi.HeTi.decompiled.cs:' + str(n) for n in (32089, 32486, 33915, 34019)}:
+        if hook != 'PanelHooks.AbilityButton:CreateButton':
+            raise ValueError('Wrong Row consumer: ' + site)
+        return 'ability-row'
+    if hook.startswith('WorldUiHooks.ArtLabel:'):
+        return 'msg' if line in (1227, 1297) else 'panel'
+    if hook.startswith('WorldUiHooks.PressLabel:'):
+        return 'journal.rank' if line == 40024 else 'panel'
+    if hook.startswith('SaveDisplayHooks.Draw:'):
+        return 'panel' if line in (39077, 39082, 39153) and 'panel' == route else 'journal-body'
+    if hook.startswith('StoryHooks.BeforePages:'):
+        return route if route in ('sect-info', 'campaign') else 'action-info'
+    if hook.startswith('StoryHooks.Choice:'):
+        return 'story.choice'
+    if hook.startswith('TaskHooks.'):
+        return 'task'
+    if hook.startswith('WorldUiHooks.BattleName:'):
+        return 'battle-tip' if line == 6172 else 'battle-caption'
+    if hook.startswith(('ToolTipsMag:', 'YSGame.TuJian.')):
+        return 'registered-display'
+    if hook.startswith('GUIPackage.'):
+        return 'realm'
+    if hook.startswith('PanelFragments:'):
+        return 'panel'
+    return {
+        'PanelHooks.AbilityLabel': 'panel',
+        'PanelHooks.Label': 'panel', 'PanelHooks.BeastLabel': 'panel',
+        'PanelHooks.EntryState': 'panel', 'WorldUiHooks.LawStatus': 'msg',
+        'WorldUiHooks.BodyLoss': 'msg', 'WorldUiHooks.Auction': 'msg',
+        'WorldUiHooks.Card': 'npc.card',
+        'WorldUiHooks.Thought': 'insight', 'WorldUiHooks.ThoughtDetail': 'insight',
+        'WorldUiHooks.RetreatTime': 'insight', 'WorldUiHooks.Site': 'ImmortalLocalMaps.name',
+        'StoryHooks.Speech': 'honorific', 'PresentationHooks.PuzzleLabel': 'panel',
+        'RegistrationHooks.Condition': 'panel', 'XianTiMod.XianTiUi': 'panel',
+    }[hook.split(':')[0]]
 
 
 def discover_sites(data):
@@ -804,7 +860,9 @@ def discover_sites(data):
     for p, source in modules.items():
         lines = source.splitlines()
         for i, line in enumerate(lines, 1):
-            if not HAN.search(line) or not re.search(r'\+|\.Format\(|\.Concat\(|\.Join\(|\$"', line):
+            # Include the two non-concatenating selectors behind dynamic widgets.
+            selector = p.name == 'XianTi.HeTi.decompiled.cs' and i in (6172, 33915)
+            if not selector and (not HAN.search(line) or not re.search(r'\+|\.Format\(|\.Concat\(|\.Join\(|\$"', line)):
                 continue
             if re.search(r'Log(Error|Info|Warning|Debug)|throw new |modLog|\.LogWarning|\.LogError', line):
                 continue
@@ -820,10 +878,18 @@ def discover_sites(data):
             if internal and hooks == 'internal:teleport-success':
                 # H:33920 only calls SetStatus on failure. The success-only
                 # destination is not the NPC destination list (H:32089).
-                flow = '\n'.join(lines[32108:32157] + lines[32368:32418] + lines[33916:33930])
-                internal = (sha(flow) == '73010c7ce6672949e5ece3b72546218df829322c4bd222e814223c49a2d99372'
+                # H:33859 also closes without displaying TryTeleport success.
+                flow = '\n'.join(lines[32108:32282] + lines[32368:32418] +
+                                 lines[33852:33868] + lines[33916:33930])
+                internal = (sha(flow) == 'e103942d11343df361e1815db0ebb63b7a7243b44a45793ab19b4668ed4d9b38'
+                            and sum(s.count('TryTeleport(') for s in modules.values()) == 3
                             and sum(s.count('TryTeleportToNpc') for s in modules.values()) == 2
                             and sum(s.count('TryFindNpcDestination') for s in modules.values()) == 3)
+            if internal and hooks == 'internal:journal-preamble':
+                # Print persists the header, Draw selects only the section body.
+                flow = '\n'.join(lines[39120:39149] + lines[39979:40012] + lines[40507:40512])
+                internal = (sha(flow) == '17b7f17baa1fd6d32067ab7f2d7ee50b31479b5b6070cfebae2a7935680c3a81'
+                            and source.count('book.Print(') == source.count('book.Books.TryGetValue(') == 1)
             if internal and hooks.startswith('internal:unused-private:'):
                 token = hooks.split(':')[-1]
                 declaration = {'PillDescription': (2007, 'private const string PillDescription = '),
@@ -866,26 +932,42 @@ def coverage_gate(sites):
             (s.get('coverage') != 'covered' or s.get('ui') != 'bound')]
 
 
-def extract_sites(data, meta_rows):
+def extract_sites(data, meta_rows, results):
     """A display site is covered only by generated inputs attributed to that site
     whose texts contain every literal branch of the source expression."""
     by_site = defaultdict(list)
-    for row in meta_rows:
-        if len(row) >= 5 and row[4]:
-            by_site[row[4]].append(row[3])
-    sites = []
     requirements = ui_requirements()
-    path = os.getenv('XJ_UI_BINDINGS')
-    bindings = set(json.loads(Path(path).read_text())) if path else set()
+    bindings = set(read(Path(os.environ['XJ_UI_BINDINGS'])))
+    routes = defaultdict(set)
+    for row, rendered in zip(meta_rows, results, strict=True):
+        if len(row) < 5 or not row[4]:
+            continue
+        key = row[4]
+        hooks = requirements.get(key, ('', ''))[1]
+        if not hooks or hooks.startswith('internal:'):
+            continue
+        if row[2] != display_route(key, hooks, row[2], bindings):
+            continue
+        if row[2] == 'ability-row':
+            # A bare location or suffix can pass a generic formatter, but the
+            # actual prefix sees only the full CreateButton("Row", label).
+            marker = '　绑定 ' if key.endswith(':34019') else '　['
+            prefix, sep, _ = row[3].partition(marker)
+            if not sep or not re.fullmatch(r'[0-9]+　.+', prefix) or not isinstance(rendered, str) or not rendered.startswith(prefix):
+                continue
+        if classify_row(row, rendered)[0] == 'complete':
+            by_site[key].append(row[3])
+            routes[key].add(row[2])
+    sites = []
     for key, line, status in discover_sites(data):
         texts = by_site.get(key, [])
         segs, missing, coverage = coverage_for(line, status, texts)
         digest, hooks = requirements.get(key, (None, ''))
         required = hooks.split()
         ui = ('internal' if status == 'internal' else 'unreviewed' if not required else
-              'drift' if digest != sha(line) else 'unbound' if set(required) - bindings else 'bound')
+              'drift' if digest != sha(line) else 'unbound' if set(required) - bindings or not texts else 'bound')
         sites.append({'site': key, 'status': status, 'digest': sha(line),
-                      'ui': ui, 'required_hooks': required,
+                      'ui': ui, 'required_hooks': required, 'replayed': sorted(routes[key]),
                       'segments': segs, 'generated_inputs': len(texts),
                       'missing_literals': missing, 'coverage': coverage})
     return sites
@@ -1013,10 +1095,30 @@ def runtime_cases(c, data):
         site = ('XianTi' if core else 'XianTi.HeTi') + '.decompiled.cs:' + str(line)
         c.add_site('runtime', site, route, text, site)
 
+    world_lines = (data / 'decompiled/XianTi.HeTi/XianTi.HeTi.decompiled.cs').read_text().splitlines()
+    flow = '\n'.join(world_lines[32055:32105] + world_lines[32481:32498] + world_lines[33843:33859] +
+                     world_lines[33910:33919] + world_lines[34316:34323] + world_lines[34382:34386])
+    if sha(flow) != 'e90da9c0f4c154433aac84e7d824c83008967779d6a4946578649ea1ada653b1':
+        raise ValueError('Destination Row call path drift')
+    for tip in sitegen.segments(world_lines[6171]):
+        sample(6172, 'battle-tip', tip)
+    for kind, place in [('大地图', '大地图节点12'), ('大地图', '宁州'), ('场景', '宁州'), ('副本', '宁州 · 节点12')]:
+        row = f'1024　홍길동 · 도우　[{kind}] {place}'
+        sample(33915, 'ability-row', row)
+        if kind == '副本':
+            sample(32089, 'ability-row', row)
+        if place.startswith('大地图节点'):
+            sample(32486, 'ability-row', row)
+    for marker in ('完整快照', '旧记录'):
+        sample(34019, 'ability-row', f'1024　홍길동　도우　绑定 12　[{marker}]')
+    sample(39153, 'panel', '217年3月刊    ·    两界纪事')
+    sample(39153, 'journal-body', '217年3月   홍길동拜入青莲仙宗。')
     # X:8161 calls Bag/MiJiItem.cs:227–235 for the three valid PinJie values.
     tiers = read(data / 'raw_mod/config/XianTi.ImmortalItems.json')['tiers']
     for tier, grade in itertools.product([t['name'] for t in tiers] + ['天阶'], '下中上'):
-        sample(8161, 'registered-display', tier + grade + '品', True)
+        for n in (7951, 8161, 8175, 8576, 19670):
+            if n != 19670 or grade != '中':
+                sample(n, 'registered-display', tier + grade + '品', True)
     # H:840–864 joins the selected domain, buff and level-one skill by ID.
     game = data.parent / 'michangsheng-data/Res/Effect/json'
     buffs = read(game / 'd_buff.py.datas.json')
@@ -1031,6 +1133,8 @@ def runtime_cases(c, data):
             sample(line, 'journal-body', '217年3月   홍길동' + event)
     # CreatedArtRecipe.Build (X:1905–1967): tier 0, one attack effect,
     # 25,000,000 maximum, 4 aura, once per turn (unlike the JSON abilities).
+    # X:1914,1941 tier zero, recovery only, level five (absent from stock technique JSON).
+    sample(20542, 'realm', '第5层。主修修炼速度：10800/月。装备后高阶神通气血与仙体回复提高20%。同类功法加成取最高值。', True)
     for element in '金木水火土':
         levels = [f'第{level}层。造成{level*5000000}点高阶伤害。消耗4点{element}灵气。每回合限用一次。'
                   for level in (1, 5)]
@@ -1052,6 +1156,8 @@ def runtime_cases(c, data):
     sample(21030, 'msg', '邀请도우加入“청운문”？入宗后迁居山门，保留原有境界、背包和关系；原有门派身份将解除。')
     sample(32731, 'msg', '道祖敕命已生效：NPC 20001 的境界、寿元、战斗属性与悟道已更新。')
     sample(32573, 'msg', '找到多个匹配 NPC，请输入数字 ID：20001 도우；20002 도인')
+    sample(32589, 'msg', '找到多个匹配 NPC，请输入数字 ID：' +
+           '；'.join(f'{i} 도우' for i in range(20001, 20007)) + '；另有1名')
     for months in (7, 12, 40):
         sample(13822, 'insight', f'{months // 12}年{months % 12}月', True)
     sample(365, 'msg', '消耗1点仙灵力：金木水火土灵气各增加1点。')  # GetAuraPerElement:470
@@ -1063,8 +1169,7 @@ def runtime_cases(c, data):
     for title in ('掌门', '长老', '弟子'):
         sample(21106, 'msg', f'将도우任命为{title}？宗主可随时再次任免。')
     sample(32731, 'msg', '道祖敕命已生效：NPC 20001 的境界、寿元、战斗属性与悟道已更新。 当前为炼虚初期。')
-    world = (data / 'decompiled/XianTi.HeTi/XianTi.HeTi.decompiled.cs').read_text().splitlines()
-    for line in sitegen.segments(world[38979]):
+    for line in sitegen.segments(world_lines[38979]):
         sample(38984, 'msg', '魏无极：' + line)
 
 
@@ -1126,15 +1231,28 @@ def build(data, qa):
     # Per-site expression expansion: every display site gets attributed inputs
     # built only from bound real config field pools through cover().
     pools = sitegen.load_pools(data)
+    requirements = ui_requirements()
+    bindings = set(read(Path(os.environ['XJ_UI_BINDINGS'])))
     for key, line, status in discover_sites(data):
         if status != 'display':
             continue
         fname, ln = key.rsplit(':', 1)
         folder = 'XianTi.HeTi' if 'HeTi' in fname else 'XianTi'
+        # Complete consumer rows above replace isolated operands, never both.
+        if (folder == 'XianTi' and int(ln) in (7951, 8161, 8175, 8576, 19670, 20534, 20538,
+                                               20542, 20561, 20565, 20569, 20573) or
+                folder == 'XianTi.HeTi' and int(ln) in (6172, 32089, 32486, 32589, 33915, 34019, 39153)):
+            continue
         routes = sitegen.site_routes(data / 'decompiled' / folder / fname, int(ln), line)
         for text, expr, alt in sitegen.expand_site(line, pools):
             for route in routes:
+                if folder == 'XianTi.HeTi' and int(ln) in (24808, 38575):
+                    text += ' · 炼虚初期'
                 c.add_site('site-expansion', key, route, text, key)
+    for i, (fam, tag, route, text, site) in enumerate(c.rows):
+        if site and site in requirements and not requirements[site][1].startswith('internal:'):
+            actual = display_route(site, requirements[site][1], route, bindings)
+            c.rows[i] = (fam, tag, actual, text, site)
     meta_rows = list(c.rows)
     impossible = impossible_reviews(data, NING + [node[s['node']]['name'] for s in LM['sects']])
     generated = {row[3] for row in c.rows}
@@ -1200,14 +1318,9 @@ def build(data, qa):
     with (gen / 'assemble-input.jsonl').open('w') as f:
         for row in meta_rows:
             print(json.dumps([row[2], row[3]], ensure_ascii=False), file=f)
-    sites = extract_sites(data, meta_rows)
-    with (gen / 'assembly-sites.jsonl').open('w') as f:
-        for row in sites:
-            print(json.dumps(row, ensure_ascii=False), file=f)
-    cov = Counter(s['coverage'] for s in sites if s['status'] == 'display')
     print('generated', len(c.rows), dict(c.family_counts))
     print('regression', len(meta_rows) - len(c.rows), 'total', len(meta_rows))
-    print('sites coverage', dict(cov), 'internal', sum(1 for s in sites if s['status'] == 'internal'))
+
 
 
 def verdict(route, source, rendered):
@@ -1359,8 +1472,11 @@ def check(version, work):
             generated.update(v)
     print(version, 'assemble', dict(total), 'generated', dict(generated),
           {k: sum(v.values()) for k, v in counts.items()})
-    # Coverage is proven by attributed generated inputs and literal branches only.
-    sites = site_report(root)
+    # Join successful handler replay to the exact input, site and registered consumer.
+    sites = extract_sites(data, meta, results)
+    with (root / 'assembly-sites.jsonl').open('w') as f:
+        for site in sites:
+            print(json.dumps(site, ensure_ascii=False), file=f)
     display = [s for s in sites if s['status'] == 'display']
     cov = Counter(s.get('coverage', 'uncovered') for s in display)
     if not display:
@@ -1392,13 +1508,6 @@ def check(version, work):
     return 0
 
 
-# Site classification is filled by site_report below.
-def site_report(work):
-    root = Path(work)
-    path = root / 'assembly-sites.jsonl'
-    if not path.exists():
-        return []
-    return [json.loads(l) for l in path.open()]
 
 
 if __name__ == '__main__':

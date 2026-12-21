@@ -374,6 +374,13 @@ void Inspect()
             argsAtCall.Clear();
         }
     }
+    var panelType = output.MainModule.GetType("XianJie.Korean.PanelHooks");
+    var button = panelType.Methods.Single(m => m.Name == "AbilityButton").Body.Instructions;
+    if (!button.Any(i => i.Operand as string == "Row") ||
+        !button.Any(i => i.Operand is MethodReference m && m.Name == "AbilityRow") ||
+        !output.MainModule.GetType("XianJie.Korean.WorldUiHooks").Methods.Single(m => m.Name == "BattleName")
+            .Body.Instructions.Any(i => i.Operand as string == "TipsText"))
+        throw new InvalidDataException("Missing completed Row/TipsText dispatch");
     var hooks = plugin.GetType("XianJie.Korean.WorldUiHooks", true);
     foreach (var (module, field) in new[] { (core.MainModule, "CoreSites"), (world.MainModule, "WorldSites") })
     {
@@ -406,6 +413,9 @@ void Inspect()
                 if (expected == null) continue;
                 if (string.Join(",", call.Parameters.Select(p => p.ParameterType.Name)) != expected)
                     throw new InvalidDataException(method.FullName + " " + call.FullName);
+                string renderer = call.Name == "set_text" || method.Name.StartsWith("<Arts>", StringComparison.Ordinal)
+                    ? "panel" : "msg";
+                boundaries.Add(field + ":" + token.ToString("x8") + "/" + renderer);
                 calls++;
             }
             if (before == calls) throw new InvalidDataException("No approved sink: " + method.FullName);
@@ -775,6 +785,10 @@ void Catalog()
                 throw new InvalidDataException($"Realm skill {key}: {actual}");
         }
         Invoke("RealmCodex", id, desc);
+        foreach (string grade in new[] { "灵阶下品", "仙阶上品" })
+            if (Chinese((string)Invoke("CodexQuality", id, grade)) ||
+                (string)Invoke("CodexQuality", -1, grade) != grade || (string)Invoke("Codex", id, grade) != grade)
+                throw new InvalidDataException("Codex quality scope " + id);
         if (Chinese((string)Invoke("Codex", id, desc)) || (string)Invoke("Codex", 850001, name) != name ||
             Chinese((string)Invoke("Skill", id, bookText)))
             throw new InvalidDataException($"Realm codex {id}: {View(desc)}");
@@ -837,26 +851,63 @@ void Catalog()
     using var topics = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(gameTables, "d_WuDao.py.wudaoType.json")));
     using var rates = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(gameTables, "d_LunDao.py.LunDaoLingGuangXiaoLv.json")));
     int cases = 0;
-    foreach (var topic in topics.RootElement.EnumerateObject())
+    // DaoDiscussionSafety.IsTopic -> UpperDao.IsType (not base-only 21/22).
+    foreach (int id in Enumerable.Range(1, 10).Concat(Enumerable.Range(201, 3)))
     {
-        string name = topic.Value.GetProperty("name1").GetString();
+        string Field(string field) => id < 201
+            ? topics.RootElement.GetProperty(id.ToString()).GetProperty(field).GetString()
+            : Table(Table(Table(dao, "types"), id.ToString()), field).ToString();
+        string name = Field("name1");
+        string localized = id < 201 ? map[name] : Lookup("UpperDao.name1", name);
+        Audit(name, Thought(name), localized);
         string title = $"<color=#cfcea8>对{name}的感悟</color>";
-        Audit(title, Thought(title), $"<color=#cfcea8>{map[name]}에 관한 깨달음</color>");
+        Audit(title, Thought(title), $"<color=#cfcea8>{localized}에 관한 깨달음</color>");
         string desc = $"在217年11月12日你与林沐心论道时，对{name}产生了感悟";
         Audit(desc, Thought(desc));
-        if (!Thought(desc).Contains(map[name])) throw new InvalidDataException(desc);
+        if (!Thought(desc).Contains(localized)) throw new InvalidDataException(desc);
         foreach (var rate in rates.RootElement.EnumerateObject())
         {
             int grade = rate.Value.GetProperty("PinJie").GetInt32();
             int days = 360 / rate.Value.GetProperty("SiXvXiaoLv").GetInt32();
-            string shortName = topic.Value.GetProperty("name").GetString();
+            string shortName = Field("name");
             string effect = $"对{shortName}之道的感悟提升<color=#79796E>{days}</color>点";
-            Audit(effect, Thought(effect), $"{map[name]} 감오 +<color=#79796E>{days}</color>");
+            string amount = $"<color=#79796E>{days}</color>";
+            string expectedEffect = $"{localized} 감오 +{amount}";
+            Audit(effect, Thought(effect), expectedEffect);
+            if (id >= 201)
+            {
+                foreach (string stem in new[] { shortName, Lookup("UpperDao.name", shortName) })
+                {
+                    Audit("mixed effect", Thought($"{stem}의 도 감오 {amount}点"), expectedEffect);
+                    Audit("base effect", Thought($"~에 대한 {stem}지도의 감오가 {amount}점"), expectedEffect);
+                }
+                Audit("mixed title", Thought($"对{localized}的感悟"), $"{localized}에 관한 깨달음");
+            }
             Audit("quality", Thought($"{grade}品"), $"{grade}품");
             cases++;
         }
     }
-    if (cases != 84) throw new InvalidDataException("Discussion table drift");
+    if (cases != 91) throw new InvalidDataException("Discussion table drift");
+    string Ability(string row) => (string)Pure("PanelHooks", "AbilityRow", row, resolve);
+    const string npcPrefix = "1024　홍길동 · 도우　";
+    foreach (var (kind, place) in new[] { ("大地图", "大地图节点12"), ("大地图", "宁州"),
+        ("场景", "宁州"), ("副本", "宁州 · 节点12") })
+    {
+        string source = npcPrefix + "[" + kind + "] " + place;
+        string rowText = Ability(source);
+        Audit(source, rowText);
+        if (!rowText.StartsWith(npcPrefix + "[" + Lookup("panel", kind) + "] ") ||
+            Ability(rowText) != rowText || (place.EndsWith("12") && !rowText.EndsWith("12")))
+            throw new InvalidDataException(source);
+    }
+    string npcCustom = "1024　金之道 · 时间　[场景] 宁州";
+    if (!Ability(npcCustom).StartsWith("1024　金之道 · 时间　[") || Ability("1024　[副本] 宁州") != "1024　[副本] 宁州")
+        throw new InvalidDataException("NPC prefix guard");
+    foreach (string source in new[] { "临阵退却视为败北，取消备战不耗灵蕴。", "太虚兽渊挑战不可跳过",
+        "游历遭遇迎战，可撤离战前界面后选择通报或避让" })
+        Audit(source, (string)Pure("WorldUiHooks", "BattleTip", source, resolve), Lookup("dll.literal", source));
+    if ((string)Pure("WorldUiHooks", "BattleTip", "大地图", resolve) != "大地图")
+        throw new InvalidDataException("Unrelated fight tips");
     Audit("base patch mixed date", Thought("在0001년 1월 1일你与울지만균论道时，对검도产生了感悟"),
         "0001년 1월 1일, 울지만균 도우와 논도하다가 검도에 대한 깨달음을 얻었다.");
     Audit("mixed remaining rounds", Thought("(剩余四회합)"), "(4회합 남음)");

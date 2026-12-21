@@ -246,15 +246,28 @@ namespace XianJie.Korean
 
         private static void BattleName(object __instance)
         {
+            var beast = activeBeast.GetValue(null);
+            if (beast == null) return;
+            UiTreeLocalizer.Label(RegisteredText.Member(__instance, "TipsText"), raw => BattleTip(raw, Plugin.Show));
             UiTreeLocalizer.Label(RegisteredText.Member(__instance, "npcName"), raw =>
             {
-                var beast = activeBeast.GetValue(null);
                 string name = RegisteredText.Member(beast, "Name") as string;
                 string realm = RegisteredText.Member(beast, "RealmName") as string;
-                if (string.IsNullOrEmpty(name) || raw != name + " · " + realm) return raw;
-                return Message(name) + " · " + Message(realm);
+                return string.IsNullOrEmpty(name) || raw != name + " · " + realm
+                    ? raw : BattleCaption(raw, Plugin.Show);
             });
         }
+
+        internal static string BattleCaption(string raw, Func<string, string, string> lookup)
+        {
+            int split = raw.LastIndexOf(" · ", StringComparison.Ordinal);
+            return split < 1 ? raw : TranslateMessage(raw.Substring(0, split), lookup) + " · " +
+                TranslateMessage(raw.Substring(split + 3), lookup);
+        }
+
+        internal static string BattleTip(string raw, Func<string, string, string> lookup) =>
+            raw == "临阵退却视为败北，取消备战不耗灵蕴。" || raw == "太虚兽渊挑战不可跳过" ||
+            raw == "游历遭遇迎战，可撤离战前界面后选择通报或避让" ? lookup("dll.literal", raw) : raw;
 
         private static void ArtLabel(string __1, ref string __2)
         {

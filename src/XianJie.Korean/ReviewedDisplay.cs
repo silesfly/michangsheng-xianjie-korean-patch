@@ -402,15 +402,19 @@ internal static class ReviewedDisplay
             if (who != null && head != null) return head + who;
         }
 
-        Match lossPair = Regex.Match(source, @"\A([0-9.]+[亿万元]?)/([0-9.]+[亿万元]?)（损耗([0-9.]+[亿万元]?)）\z");
+        Match lossPair = Regex.Match(source, @"\A([0-9.]+[亿万兆京]?)/([0-9.]+[亿万兆京]?)（损耗([0-9.]+[亿万兆京]?)）\z");
         if (lossPair.Success)
         {
             string mark = Frag(lookup, "（损耗");
             if (mark != null)
             {
-                string pairA = DynamicTextTranslator.Units(lossPair.Groups[1].Value);
-                string pairB = DynamicTextTranslator.Units(lossPair.Groups[2].Value);
-                string pairC = DynamicTextTranslator.Units(lossPair.Groups[3].Value);
+                string Number(string value) => value.EndsWith("兆", StringComparison.Ordinal) ||
+                    value.EndsWith("京", StringComparison.Ordinal)
+                    ? value.Substring(0, value.Length - 1) + lookup("dll.literal", value.Substring(value.Length - 1))
+                    : DynamicTextTranslator.Units(value);
+                string pairA = Number(lossPair.Groups[1].Value);
+                string pairB = Number(lossPair.Groups[2].Value);
+                string pairC = Number(lossPair.Groups[3].Value);
                 if (Clean(pairA + pairB + pairC))
                     return pairA + "/" + pairB + mark + pairC + ")";
             }

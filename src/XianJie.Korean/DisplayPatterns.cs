@@ -495,17 +495,28 @@ namespace XianJie.Korean
         // separate type + 之道 label, even for 剑道/丹道 etc. Never edit either DTO.
         internal static string Insight(string source, Func<string,string,string> lookup)
         {
-            if (string.IsNullOrEmpty(source) || !DynamicTextTranslator.HasHan(source)) return source;
+            if (string.IsNullOrEmpty(source) || (!DynamicTextTranslator.HasHan(source) &&
+                !source.Contains("의 도 감오") && !source.Contains("지도의 감오") && !source.Contains("의 도의 감오 상승"))) return source;
             var color = Regex.Match(source, @"\A(<color=#[a-fA-F0-9]{6}>)([^<>]+)</color>\z");
             string raw = color.Success ? color.Groups[2].Value : source;
             string Dao(string name) => lookup("panel", "体剑气阵丹器".IndexOf(name[0]) >= 0 ? name[0] + "道" : name);
             string ko = raw;
-            var effect = Regex.Match(raw, @"\A对([金木水火土神体剑气阵丹器]之道)的感悟提升(<color=#[a-fA-F0-9]{6}>[0-9]+(?:[.,][0-9]+)?</color>)点\z");
+            const string topic = @"(?:[金木水火土神体剑气阵丹器]|时间|空间|轮回)之道";
+            const string amount = @"(<color=#[a-fA-F0-9]{6}>[0-9]+(?:[.,][0-9]+)?</color>)";
+            var effect = Regex.Match(raw, @"\A对(" + topic + ")的感悟提升" + amount + @"点\z");
+            // KoreanUIFixes.SiXuEffect.Rewrite runs on the saved description
+            // before SetGanWu. Only normalize the three known upper topics.
+            var mixed = Regex.Match(raw, @"\A(?:~에 대한\s*)?(时间|空间|轮回|시간|공간|윤회)\s*(?:의 도 감오|지도의 감오가?|의 도의 감오 상승)\s*\+?" + amount + @"(?:点|점)?\z");
             var turns = Regex.Match(raw, @"\A\(剩余([零〇一二三四0-4])(?:回合|회합)\)\z");
             var grade = Regex.Match(raw, @"\A([一二三四五六1-6])品\z");
             var level = Regex.Match(raw, @"\A([^<>:\r\n]{1,64}) 悟道经验：([0-9]+/[0-9]+)\z");
             if (effect.Success)
                 ko = Dao(effect.Groups[1].Value) + " " + lookup("panel", "感悟") + " +" + effect.Groups[2].Value;
+            else if (mixed.Success)
+            {
+                string key = mixed.Groups[1].Value.Replace("시간", "时间").Replace("공간", "空间").Replace("윤회", "轮回");
+                ko = Dao(key + "之道") + " " + lookup("panel", "感悟") + " +" + mixed.Groups[2].Value;
+            }
             else if (turns.Success)
             {
                 string digit = turns.Groups[1].Value.Replace("〇", "零");
@@ -521,7 +532,7 @@ namespace XianJie.Korean
             }
             else if (level.Success)
                 ko = lookup("panel", level.Groups[1].Value) + " " + lookup("panel", "悟道经验") + ": " + level.Groups[2].Value;
-            else if (Regex.IsMatch(raw, @"\A[金木水火土神体剑气阵丹器]之道\z")) ko = Dao(raw);
+            else if (Regex.IsMatch(raw, @"\A" + topic + @"\z")) ko = Dao(raw);
             else if (Regex.IsMatch(raw, @"\A悟道点\+[0-9]+\([0-9]+/[0-9]+\)\z")) ko = "오도점" + raw.Substring(3);
             else if (Regex.IsMatch(raw, @"\A\([0-9]+/极限\)\z")) ko = raw.Replace("极限", "최대");
             else if (Regex.IsMatch(raw, @"\A[0-9]+日后\z")) ko = raw.Replace("日后", "일 후");

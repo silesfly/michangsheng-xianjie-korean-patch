@@ -723,9 +723,17 @@ def load_pools(data):
                     walk_endings(value)
         walk_endings(obj)
     names = rd(game / 'd_WuDao.py.wudaoType.json')
-    wudao = [names[str(i)]['name1'] for i in (*range(1, 11), 21, 22)]
-    if len(set(wudao)) != 12 or any(not name for name in wudao):
-        raise ValueError('Invalid WuDaoAllTypeJson.name1')
+    # X:5213-5219 delegates out-of-range ids to UpperDao.IsType.
+    source = (data / 'decompiled/XianTi/XianTi.decompiled.cs').read_text()
+    lower = re.search(r'bool IsTopic\(int id\)\s*\{\s*if \(id < (\d+) \|\| id > (\d+)\)\s*\{\s*return UpperDao.IsType\(id\);', source)
+    upper = re.search(r'bool IsType\(int id\)\s*\{\s*if \(id >= (\d+)\)\s*\{\s*return id <= (\d+);', source)
+    if not lower or not upper or lower.groups() + upper.groups() != ('1', '10', '201', '203'):
+        raise ValueError('DaoDiscussionSafety/UpperDao bounds drift')
+    upper_names = rd(data / 'raw_mod/embedded_resources/UpperDao.json')['types']
+    wudao = [table[str(i)]['name1'] for bounds, table in ((lower, names), (upper, upper_names))
+             for i in range(int(bounds[1]), int(bounds[2]) + 1)]
+    if len(set(wudao)) != 13 or not all(wudao):
+        raise ValueError('Invalid discussion topic names')
     dungeon_desc = (B.get('dungeon') or {}).get('description')
     intro_values = [ML.get('introduction')] if isinstance(ML.get('introduction'), str) else []
     epilogue_values = [ML.get('epilogue')] if isinstance(ML.get('epilogue'), str) else []
@@ -1245,8 +1253,6 @@ def pool_for(code, pools, line='', literals=''):
         return 'num', pools['num']
     if re.search(r'ToString\("yyyy', code):
         return 'date', pools['date']
-    if re.search(r'\btext\b', code) and '（损耗' in line:
-        return 'pair', pools['pair']
     if re.search(r'AvatarBase\)\w+\)\.name|Clean\(.*\.name\)', code):
         return 'user', pools['user']
     if re.search(r'\b(?:step\.Title|immortalStoryStep\.Title|ImmortalCampaign\.Title|next\.Title|captured\.Name)\b', code):
@@ -1312,6 +1318,11 @@ def expand_site(line, pools, limit=8):
     """Return list of (text, expr, alt) generated from this site expression."""
     rows = []
     regs = regions(line)
+    if 'return text + "（损耗" + Compact(maximum - current)' in line:
+        # X:20911: only show loss when unequal values round to the same label.
+        return [(compact(cur) + '/' + compact(mx) + '（损耗' + compact(mx-cur) + '）', line, 0)
+                for mx in (15000, 120000000, 1200000000000, 12000000000000000)
+                for cur in (mx-1, mx-10000) if 0 < cur < mx and compact(cur) == compact(mx)]
     if '"金木水火土"[_draft.Element]' in line and '五行：' in line:
         return [('五行：' + element, line, 0) for element in '金木水火土']
     if '"你与" + npcName + "论道时，对" + text' in line:
