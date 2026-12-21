@@ -1,3 +1,20 @@
+## RCD7E0158 · 2026-12-21 KST · KOPATCH 2단계 결과 반영·재감사 (b23df4da)
+
+로컬 `fix/xj-v021-RCD7E0158`, 코드 `b23df4daff77cf871749439c13936156d431ce47`. 이 기록은 HANDOFF 커밋으로 추가했다. 5090·푸시·업로드·번역문 직접 작성 없음.
+
+| 감사 | 입력 | 완료 | 혼합 | 미번역(불변) | 사용자명 합성 | covered/uncovered |
+|---|---:|---:|---:|---:|---:|---:|
+| 적용 전 (7f8d571) | 47561 | 47089 | 41 | 422 | 9 | 323 / 96 |
+| 적용 후 (b23df4d) | 47561 | **47392** | **6** | **154** | 9 | 323 / 96 |
+
+- **적용(`tools/audit-han/apply_kopatch.py`, `KopatchLabels.cs`, `TranslationCatalog`/`ReviewedDisplay` 보조 조회):** `stage2-assembled` 252원문 = PASS 248 + 격리 4. PASS 248원문(372 PASS 세그먼트) 전건을 매핑 `pieces`+세그먼트로 재조립해 `stage2-assembled.jsonl`과 바이트 일치 확인, 글리프(`｜`·`【】`) 재삽입 누락 0. 슬롯 `{n}`→`@` 역변환 왕복 2(war-attack 격리 행) 확인. stage1 PASS 81행 중 stage2 rereview와 겹친 1행은 stage2 번역으로 대체해 untranslated PASS 258행(고유 해시 256 + 동일 원문 문맥별 override 2)을 추적 C# 해시 사전으로 반영, repolish PASS 70행 중 69행은 workbatch `ko` 교체(둘 다 로컬 worktree와 메인 체크아웃의 비공개 workbatches에 반영). 1행 `HeTi.us_116cf...`은 `20千灵石`→`2만 영석` 수/단위 불일치로 로컬 `check_pair`가 거부해 기존 검역 번역 유지, `rerun-local-contract.jsonl` 기록.
+- **격리:** `.local/kopatch-queue/rerun-4.jsonl` 4행 = `c852...`(U+FF1B), `31b6...`·`17c6...`(필수 용어 `시간` 누락), `9719...`(thinking_exhausted + `{1}을` 슬롯 문법). stage1 격리 1행 `960cc...`(`功法·鸿始·废丹（已领悟）`, U+FF08/09)은 stage2 미포함 PASS 아님 → 적용하지 않고 잔여 untranslated 큐에 유지.
+- **감사 결과:** 생성 입력 실패 295→**5행**(잔여는 모두 격리/미처리: 질리 2사이트 + 31b6 + 17c + 960cc). 회귀 실패 168→155(합성 reviewer-2903/verified 잔여). real2 2,050 누수 0·사용자 슬롯 9 그대로. covered 323/uncovered 96 변동 없음.
+- **잔여 큐:** `xianjie-v021-untranslated.jsonl` 262→**4**; `xianjie-v021-repolish.jsonl` 71→**11**(용어 결정 반영 필터: faction 4·promotion 3·mainline reward 2·delivery 1·war 문법 1); `rerun-4.jsonl` 4; `rerun-local-contract.jsonl` 1. KOPATCH 입력·매핑 파일은 잔여분으로 재생성됨.
+- **검증:** Release net472 경고 0·오류 0, 감사 패키지 DLL SHA-256 `615c0f4587f00d1abc48a7a52960c5fa34f9328cbf3084a913260e67a213403f`. HookProbe 전체 PASS(19,228 조회·4,136 전개, 등록 12,412 템플릿·33 효과, 맵 3 PNG; Unity LoadImage NOT_RUN). 감사 단위 13/13, Python 31/31, `validate.py` `PASS CONTENT 6816 12412`(worktree·메인 workbatches 모두). 1·2단계 PASS 번역이 실제 화면 입력을 해소했음을 감사 결과로 확인(생성 실패 잔여 5행은 전부 격리/미처리 사유).
+- **NOT_RUN:** 5090 실게임, 실제 Harmony 적용, Unity LoadImage, 푸시·업로드, KOPATCH 잔여 재실행.
+- **코드-문서 충돌:** RESOLVED — 직전 7f8d571 절의 큐 262/repolish 71·감사 47089/41/422, repolish 필터의 glossary 미반영, 격리 사유 미기록이 실제 적용 결과와 충돌 → README·HANDOFF·`assemble.py` 필터를 이 절로 정정. PENDING 없음.
+
 ## RCD7E0158 · 2026-12-21 KST · KOPATCH 입력 준비·용어 통일, 설정 필드 커버리지 확장 (7f8d571)
 
 로컬 `fix/xj-v021-RCD7E0158`, 코드 `7f8d57195a47e64f9a501deccf6b198387c33922`. 이 기록은 HANDOFF 커밋으로 추가했다. 5090 실행·게임·푸시·업로드·번역문 직접 작성 없음.
