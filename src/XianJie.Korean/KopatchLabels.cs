@@ -37,7 +37,7 @@ namespace XianJie.Korean
             { "1f7388f677a925cdadce22d334b0dd6348962c1380b9f60fc9a00e66c7d29e1b", "액티브: 획득【응신】*9; 추가로 375000000의 선 피해를 입힌다. 매 턴 1회만 사용 가능. \n필요 경지: 연허 초기." },
             { "20879205f6157a5cb9d5caf1b02d296771a09404c990f49b421a591218f9c55c", "조사 진행도 2/2" },
             { "208a516ca0512455c146cf0d69f12014d57a8a68351c0336aafd8866a80c6807", "단약 재료　품질 1　아이템 ID 9903806" },
-            { "22b8abc10809462ea428b2ca71b064b0bd95ada10384da05e14ff669fbfda15c", "지선 · 제6장 · 수궐의 옛일" },
+            { "22b8abc10809462ea428b2ca71b064b0bd95ada10384da05e14ff669fbfda15c", "지선 · 제육장 · 수궐의 옛일" },
             { "244957bd14047a2e1495f2d5761ea679494886b4e6f8fda9be70692ed4a349c0", "신통·옥신·배원단 단방(숙지 완료)" },
             { "25161a2164cc7d04bf1b3b2e8f44359f2afd32cad2e4af325e0b47da08cc16d9", "지선 · 선로장명 · 제삼장 · 잊힌 맹약" },
             { "26a5bc31f21b32dae049e2580503351ccfc528362f10c274ebe8c4b026aa0378", "공법·홍시·삼양단백단 단방 (습득 완료)" },
@@ -271,8 +271,8 @@ namespace XianJie.Korean
 
         internal static readonly Dictionary<string,string> Contexts = new Dictionary<string,string>
         {
-            { "story.choice:22b8abc10809462ea428b2ca71b064b0bd95ada10384da05e14ff669fbfda15c", "지선 · 제6장 · 수궐의 옛일" },
-            { "story.info:22b8abc10809462ea428b2ca71b064b0bd95ada10384da05e14ff669fbfda15c", "지선 · 제6장 · 수궐의 옛일" },
+            { "story.choice:22b8abc10809462ea428b2ca71b064b0bd95ada10384da05e14ff669fbfda15c", "지선 · 제육장 · 수궐의 옛일" },
+            { "story.info:22b8abc10809462ea428b2ca71b064b0bd95ada10384da05e14ff669fbfda15c", "지선 · 제육장 · 수궐의 옛일" },
         };
     }
 }

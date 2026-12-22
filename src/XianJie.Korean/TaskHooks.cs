@@ -117,6 +117,8 @@ namespace XianJie.Korean
         // the shaped result has no separator left, and the untouched captions match no rule.
         internal static string ListTitle(string source)
         {
+            // A null or empty caption has nothing to break, and Translate(null) would reach Caption.Split.
+            if (string.IsNullOrEmpty(source)) return source;
             string shown = Translate(source);
             string[] parts = Caption.Split(shown);
             int marker = Array.FindIndex(parts, Chapter.IsMatch);

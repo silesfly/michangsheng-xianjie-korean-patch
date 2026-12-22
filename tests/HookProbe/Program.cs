@@ -293,12 +293,15 @@ void Inspect()
         ?? throw new InvalidDataException("ImmortalNativeTasks missing");
     var taskRegister = nativeTasks.Methods.Single(m => m.Name == "Register" && m.Parameters.Count == 4 && m.IsStatic);
     var taskBody = taskRegister.Body.Instructions;
+    // Il2Cpp-stripped references show up as a string literal, a plain build as the FieldReference
+    // itself, so both spellings of NTaskAllType count as a request-space write.
     if (!taskBody.Any(i => i.Operand is FieldReference field && field.Name == "TaskJsonData") ||
         !taskBody.Any(i => i.OpCode == OpCodes.Stfld && i.Operand is FieldReference type && type.Name == "Type" &&
             i.Previous?.OpCode == OpCodes.Ldc_I4_1) ||
-        taskBody.Any(i => i.Operand is string literal && literal == "NTaskAllType"))
+        taskBody.Any(i => i.Operand is string literal && literal == "NTaskAllType") ||
+        taskBody.Any(i => i.Operand is FieldReference requestSpace && requestSpace.Name == "NTaskAllType"))
         throw new InvalidDataException("Task registration space");
-    Console.WriteLine("Task registration PASS: Request(Int32,String,String,List`1) stores TaskJsonData Type 1, no request-space row.");
+    Console.WriteLine("Task registration PASS: Register(Int32,String,String,List`1) stores TaskJsonData Type 1, no request-space row.");
     var panels = plugin.GetType("XianJie.Korean.PanelHooks", true);
     var height = panels.GetMethod("BeastHeight", BindingFlags.NonPublic | BindingFlags.Static);
     float Height(float y) => (float)height.Invoke(null, new object[] { y });
@@ -1849,6 +1852,8 @@ void Catalog()
     // title. The list cell, the detail window and the story window must name the same chapter the
     // same way: the KOPATCH rows and the catalog rows used to disagree on the chapter title.
     string ListTitle(string value) => (string)Pure("TaskHooks", "ListTitle", value);
+    foreach (string empty in new[] { "", null })
+        if (ListTitle(empty) != empty) throw new InvalidDataException("Empty caption: " + empty);
     var sep = new System.Text.RegularExpressions.Regex(@"\s*·\s*");
     string[] Pieces(string caption) => sep.Split(caption);
     string Title(string caption) => Pieces(caption).Last();
@@ -1856,6 +1861,21 @@ void Catalog()
     // The realm words the catalog publishes for 灵界 / 仙界 / 支线. A caption whose head piece is not
     // one of them (or one of the two campaign tags) keeps its old shape, so these are a spec.
     string[] realmWords = { "영계", "선계", "지선" };
+    // The expected head is computed from the source, never from the translation. The source caption
+    // names the section (灵界 / 仙界 / 支线) and the chapter (第一章 / 第5章), and the source spelling
+    // picks the Korean marker: a Chinese numeral reads 제육장, a digit reads 제6장. Reading them off
+    // the translation made a wrong number agree with itself (v0.2.3 shipped «지선 · 제6장» for 第六章).
+    string[] realmSources = { "灵界", "仙界", "支线" };
+    var chapterSource = new System.Text.RegularExpressions.Regex(@"^第[0-9一二三四五六七八九十百]+章$");
+    string KoreanChapter(string marker)
+    {
+        string number = marker.Substring(1, marker.Length - 2);
+        const string numerals = "一二三四五六七八九十";
+        string[] readings = { "일", "이", "삼", "사", "오", "육", "칠", "팔", "구", "십" };
+        if (number.Length == 1 && numerals.IndexOf(number[0]) >= 0) number = readings[numerals.IndexOf(number[0])];
+        return "제" + number + "장";
+    }
+    string SourceChapter(string zh) => Array.Find(Pieces(zh), p => chapterSource.IsMatch(p));
     // The story-window title of every chapter, from the reviewed workbatches the package ships.
     if (project == null) throw new InvalidDataException("PROJECT_ROOT is required for the story caption check");
     var story = new Dictionary<string, string>();
@@ -1875,9 +1895,16 @@ void Catalog()
     {
         string full = Task(zh, true), list = ListTitle(zh);
         string[] pieces = Pieces(full), lines = list.Split('\n');
-        string marker = Array.Find(pieces, Marker);
-        string realm = Array.Find(pieces, p => Array.IndexOf(realmWords, p) >= 0);
-        string head = marker == null ? pieces[0] : realm == null ? marker : realm + " " + marker;
+        string sourceRealm = Array.Find(Pieces(zh), p => Array.IndexOf(realmSources, p) >= 0);
+        string realm = sourceRealm == null ? null : realmWords[Array.IndexOf(realmSources, sourceRealm)];
+        string sourceChapter = SourceChapter(zh);
+        string marker = sourceChapter == null ? null : KoreanChapter(sourceChapter);
+        string head;
+        if (marker == null) head = pieces[0];
+        else if (Array.Find(pieces, Marker) != marker || pieces.Count(Marker) != 1 ||
+            (realm != null && Array.IndexOf(pieces, realm) < 0))
+            throw new InvalidDataException("Chapter head: " + zh + " -> " + list);
+        else head = realm == null ? marker : realm + " " + marker;
         string expected = storyZh == null ? Title(full)
             : story.TryGetValue(storyZh, out var ko) ? Title(ko) : throw new InvalidDataException("Story title: " + storyZh);
         if (lines.Length != 2 || lines[0] != head || head.Length > 8 || lines[1] != expected ||
@@ -1911,11 +1938,17 @@ void Catalog()
     Chapters(sidePack, c => "支线·仙路长明·" + c.GetProperty("title").GetString());
     foreach (var quest in world.RootElement.GetProperty("quests").EnumerateArray())
         Caption("仙界委托·" + quest.GetProperty("name").GetString(), null);
+    // The NPC quests register under the same 仙界委托 head: Sync() joins ImmortalWorldConfig.Current
+    // with ImmortalNpcConfig.Current before the single quest loop (XianTi.HeTi.decompiled.cs:17737,
+    // :17873). The pack ships 7 of them next to the 11 world quests.
+    using var npcQuests = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/config/XianTi.ImmortalNpcs.json")));
+    foreach (var quest in npcQuests.RootElement.GetProperty("quests").EnumerateArray())
+        Caption("仙界委托·" + quest.GetProperty("name").GetString(), null);
     var placeNames = world.RootElement.GetProperty("nodes").EnumerateArray()
         .ToDictionary(n => n.GetProperty("id").GetString(), n => n.GetProperty("name").GetString());
     foreach (var duty in maps.RootElement.GetProperty("sects").EnumerateArray())
         Caption("宗门事务·" + placeNames[duty.GetProperty("node").GetString()], null);
-    if (captions != 52) throw new InvalidDataException("Task caption inventory: " + captions);
+    if (captions != 59) throw new InvalidDataException("Task caption inventory: " + captions);
     // The three base tasks the game adds are not ours, and a caption whose head is no known section
     // head keeps its old single line even when it is short enough.
     foreach (string baseTitle in new[] { "비승 신화", "수련의 길", "천지 감오" })
@@ -1927,6 +1960,43 @@ void Catalog()
     foreach (string plain in new[] { "支线·雪岭旧事" })
         if (ListTitle(plain) != Task(plain, true) || ListTitle(plain).Contains('\n') || ListTitle(Task(plain, true)) != Task(plain, true))
             throw new InvalidDataException("Caption reshaped outside the rule: " + plain);
+
+    // The KOPATCH chapter rows repeat the same chapters under the other prefixes the game composes:
+    // «支线·» + chapter title for the choice panel (XianTi.HeTi.decompiled.cs:9094) and
+    // «灵界|仙界·第<n>章·<title>» for the story list (:29877). The same source rule pins their numbers
+    // too, so 第六章 can only read 제육장 and 第6章 only 제6장. The reviewed rows are the
+    // CHAPTER_CAPTIONS table of tools/audit-han/apply_kopatch.py, the generator that writes them, and
+    // the two Contexts rows must repeat the same text.
+    var labels = plugin.GetType("XianJie.Korean.KopatchLabels", true);
+    var labelRows = (Dictionary<string, string>)labels.GetField("Korean", BindingFlags.Static | BindingFlags.NonPublic)
+        .GetValue(null);
+    var labelContexts = (Dictionary<string, string>)labels.GetField("Contexts", BindingFlags.Static | BindingFlags.NonPublic)
+        .GetValue(null);
+    var generator = File.ReadAllText(Path.Combine(project, "tools/audit-han/apply_kopatch.py"));
+    var chapterTable = System.Text.RegularExpressions.Regex.Match(generator,
+        @"CHAPTER_CAPTIONS = \{(?<body>.*?)\n\}", System.Text.RegularExpressions.RegexOptions.Singleline);
+    if (!chapterTable.Success) throw new InvalidDataException("CHAPTER_CAPTIONS table missing");
+    int chapterRows = 0;
+    foreach (System.Text.RegularExpressions.Match row in System.Text.RegularExpressions.Regex.Matches(
+        chapterTable.Groups["body"].Value, "^\\s+\"(?<zh>[^\"]+)\": \"(?<ko>[^\"]+)\",\\r?$", System.Text.RegularExpressions.RegexOptions.Multiline))
+    {
+        string zh = row.Groups["zh"].Value, ko = row.Groups["ko"].Value, hash = Hash(zh);
+        if (!labelRows.TryGetValue(hash, out string shown))
+            throw new InvalidDataException("Reviewed chapter row missing: " + zh);
+        string sourceChapter = SourceChapter(zh) ?? throw new InvalidDataException("Chapter source: " + zh);
+        string marker = KoreanChapter(sourceChapter);
+        if (shown != ko) throw new InvalidDataException("Chapter caption drift: " + zh + " -> " + shown);
+        if (Array.Find(Pieces(shown), Marker) != marker || Pieces(shown).Count(Marker) != 1)
+            throw new InvalidDataException("Chapter number: " + zh + " -> " + shown);
+        chapterRows++;
+        foreach (var context in labelContexts)
+            if (context.Key.EndsWith(":" + hash, StringComparison.Ordinal))
+            {
+                if (context.Value != shown) throw new InvalidDataException("Chapter context row: " + context.Key);
+                chapterRows++;
+            }
+    }
+    if (chapterRows != 14) throw new InvalidDataException("Chapter rows: " + chapterRows);
 
     // Ownership goes through the real TaskHooks.Owned: inject only the row shape it reads, then
     // prove a marked XianTi task is owned, request space is a separate ID space, and a base task is
