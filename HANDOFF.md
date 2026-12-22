@@ -1,4 +1,12 @@
-## RCD7E0158 · 2026-12-23 KST · v0.2.3 후보 실기 합격(v023h) · 리뷰 APPROVE (미배포, `fix/xj-v023-display`)
+## RCD7E0158 · 2026-12-23 KST · v0.2.3 배포 완료
+
+- Owner 승인 후 `0b4aae5`에서 README·CHANGELOG만 확정해 main에 fast-forward. 원격 main(배포 시점)·태그 `v0.2.3` 모두 `e96f6f4e6ce76e7b43e3bda81a9ade4ab9725877` 확인. [GitHub 소스 릴리스](https://github.com/silesfly/michangsheng-xianjie-korean-patch/releases/tag/v0.2.3) 공개, 별도 자산 없음.
+- `bbf9247` 소스·v023h 실기 합격 package-final7 그대로 사용(재빌드 없음). 7파일 9,813,918 B SHA 일치, DLL SHA-256 `82ef9d4c6d705aabcbbcdbcc50f686e91f621a35a9d6996bb05649fc743022f0`.
+- 5090 숨김 Steamworks에서 계정·AppID·기존 항목·보관 메타 확인. 첫 시도는 Steam이 게시 프로세스 자체를 실행 중으로 표시해 제출 전 중단. 공개 API 미변경 확인 후 게시 PID와 다른 게임 부재를 대조하고 기존 [창작마당 3858664520](https://steamcommunity.com/sharedfiles/filedetails/?id=3858664520)에 한 번만 제출(`k_EResultOK`). 공개 API 08:34:43 KST(1797982483), 9,816,540 B(메타 2,622 B 포함), visibility=0, 제목·plugin 태그 유지. 익명 웹에서 필수 항목 4개 유지와 한국어 변경 노트 일치 확인.
+- 게임 실행·설치본·세이브 조작 없이 예약 작업·스테이징 정리 확인. 메타와 제출 표시는 소유자 전용 보관. 증거 `.local/rc-evidence/live-5090/workshop-publish-v023/` 8개 파일 검증, SHA256SUMS SHA-256 `405f30d72240554d9f5b0346b012391fee54bce95d64c1ae45e84604f953e080`.
+- NOT_RUN: 신규 구독·구독본 대조, 설치본·세이브 전후 해시 대조, 아래 v023h의 남은 실기 항목. 코드·문서 충돌 없음. 배포 전 승인 대기 표기는 실제 배포 결과로 대체(RESOLVED). 아래 후보별 기록은 각 검증 당시 기준이다.
+
+## RCD7E0158 · 2026-12-23 KST · v0.2.3 후보 실기 합격(v023h) · 리뷰 APPROVE (검증 당시 브랜치 `fix/xj-v023-display`)
 
 - **v023h 실기 합격**: `package-final7`, DLL `82ef9d4c6d705aabcbbcdbcc50f686e91f621a35a9d6996bb05649fc743022f0`(`0.2.3+bbf9247`), BepInEx 로드 0.2.3, 1280×720 창 모드, Steam AppID `1189490` 등록, 시험용 사본(Avatar2/Slot2)에서 QA 호출. 후보 7/7 전송·설치 일치. 근거 `.local/rc-evidence/live-5090/v023h/verification.md`·`SHA256SUMS`·`labels.tsv`·`diff.tsv`·`tracker-*.png`.
   - 등록 임무 59개·`labels.tsv` 600행(목록 59·상세 413·추적 118·상태 9·논도 1) **한자 0행**, 예외 문구 0. `../v023g/labels.tsv`와 (id, screen, path) 600키 일치, `diff.tsv`에서 추적 Title 9행만 current·OriginalText·preferredWidth가 바뀌고 나머지 591행은 전 열 동일(최종 이용자 문장 diff 기준 v023g→v023h).
@@ -10,10 +18,10 @@
 - **리뷰 P3 정정**: (a) `1003828` 폭은 실측 `252.0`(계산 253.5)임을 앞 절 표에 구분해 적었다. (b) 여러 덤프를 한 번에(`A;B`) 넣는 것은 스캔 경로만 되고 음성 시험(`XJ_SCAN_NEGATIVE=1`)은 폴더 하나만 받으므로, 앞 절 사용법 서술을 실제로 되는 형태로 고쳤다(코드는 그대로다).
 - **알려진 한계**: `1025213` 첫 단계의 추적 본문 7번째 줄은 게임 추적창이 6줄 높이에서 잘려 끝까지 보이지 않는다(중국어 원문도 7줄, 중국어 화면 실기는 NOT_RUN). 제목과 아이콘 사이에는 여백이 있고 본문만 잘린다. 상세 창에는 전문이 나온다.
 - **남은 확인(NOT_RUN)**: 구버전 오도 창, 폐관 중요 사건(감오) 내용, 다른 해상도(1280×720 외), 전체 스토리 진행, 진행도 1/2·2/2의 실제 화면(스캔 표로만 확인), 중국어 원문 화면과의 7줄 대조, 천겁·혼돈도조·회고·오도·폐관의 final7 재실행.
-- **다음 단계(승인 전 금지)**: Owner 승인 후 `fix/xj-v023-display` → main 병합·푸시, `v0.2.3` 태그·GitHub 릴리스, Steam 창작마당 항목 `3858664520` 업데이트(새 항목 생성 금지, 비공개 `Mod.bin` 사용). 승인 전에는 병합·푸시·태그·배포·창작마당 접근을 하지 않는다.
+- 후속 배포: 최상단 v0.2.3 배포 완료 절 참조.
 - 코드·문서 충돌: 없음. 이번 커밋은 `HANDOFF.md`만 바꿨고 소스·DLL·패키지(final7, `bbf9247` 기준)·README·CHANGELOG는 그대로다. 앞 절의 NOT_RUN·사용법·폭 수치 서술은 위와 같이 정정했고 남은 모순은 없다.
 
-## RCD7E0158 · 2026-12-23 KST · v0.2.3 후보 추적창 제목 폭·규칙 재생 도구 수정 (미배포, `fix/xj-v023-display`)
+## RCD7E0158 · 2026-12-23 KST · v0.2.3 후보 추적창 제목 폭·규칙 재생 도구 수정 (검증 당시 브랜치 `fix/xj-v023-display`)
 
 - 실기 v023g(5090, 1280×720, final6 계열 DLL): `labels.tsv` 600행 한자 **0행**(v023f의 혼용 4행도 사라짐), 남은 결함은 추적창 제목이 임무 두루마리 아이콘에 가리는 것이다. `task_UI` 목록 칸은 그대로 정상이고, 추적 제목 칸은 rect 300·폰트 21인데 `preferredWidth` 232.5(`제4장 북한의 남은 등불`)까지는 보이고 252부터 글자가 아이콘 아래로 들어간다. 추적 본문 7줄 잘림(1025213 첫 단계)은 게임 추적창이 6줄 높이에서 잘리고 중국어 원문도 7줄이라 고치지 않는다(상세 창에 전문이 나온다).
 - 수정 `bbf9247`(이 턴 커밋, 로컬만): `TaskHooks.TrackerTitle`의 `TitleWidth` 300 → **235**(칸 300 중 오른쪽 65를 아이콘이 덮음), 폭 계산에 숫자 폭 12를 넣어(글리프 21·공백 10.5) 실기 `preferredWidth`를 재현한다. 장 제목은 «장 번호 + 제목»이 235를 넘으면 제목만, 의뢰·종문 제목도 전체가 235를 넘으면 이름만 표시한다. 목록 칸(`ListTitle`)과 상세 제목은 바꾸지 않았다.
@@ -27,7 +35,7 @@
 - NOT_RUN: 이 빌드 기준의 미확인 항목은 아래 v023h 절에 다시 적었다(final7의 5090 실게임 확인은 v023h에서 끝났다), 문서·창작마당 반영, 다해상도·전체 진행, 게임 내 XUnity 주입 순서 재확인, 프리팹 쉼표 전각 변형.
 - 코드·문서 충돌: 없음. README·CHANGELOG의 v0.2.3 설명은 추적창 제목을 이용자 문장(«임무 아이콘에 가리지 않도록 짧게 줄였습니다. 전체 제목은 임무 상세 창에서 볼 수 있습니다.»)으로 적고 폭 수치 글머리표는 `3f3aa3f`에서 뺐다(현재 두 파일에 그 문장만 있다). 앞 절의 재생·기준 서술은 위와 같이 정정했다.
 
-## RCD7E0158 · 2026-12-23 KST · v0.2.3 후보 기록 조건 보강 (미배포, `fix/xj-v023-display`)
+## RCD7E0158 · 2026-12-23 KST · v0.2.3 후보 기록 조건 보강 (검증 당시 브랜치 `fix/xj-v023-display`)
 
 - 위험: `UiTreeLocalizer.Label`이 화면 글자 대신 XUnity `OriginalText`(게임 원문)를 번역하게 바뀐 뒤로, 여러 줄 문구는 `DynamicTextTranslator.Format` 끝의 `DisplayPatterns.Lines`가 번역 있는 줄만 바꾸고 나머지 줄을 한자로 남긴다. 본편 한패가 이미 전부 한국어로 보여 주던 라벨을 우리가 부분 번역한 혼용문으로 덮을 수 있는데, 이전 코드는 화면 글자(한국어)를 읽었으므로 없던 위험이다.
 - 수정 `9911fbd`(이 턴 커밋, 로컬만): `UiTreeLocalizer.Write(raw, shown, ko)`가 기존 세 조건(`ko != raw`, `ko != shown`, 비어 있지 않음)에 «`DynamicTextTranslator.HasHan(ko)`이고 `HasHan(shown)`이 아니면 기록하지 않는다»를 더했고, `Label`은 이 판정 결과로만 `text`를 쓴다. `shown`에 한자가 있는 경우(플레이어·문파 이름)는 그대로 기록한다. 방어 코드·예외 처리·설정은 추가하지 않았다.
@@ -39,7 +47,7 @@
 - NOT_RUN: 이 DLL의 5090 실게임 확인(게임 프로세스 `SteamAppId=SteamGameId=1189490` 필요), 문서·창작마당 반영, 다해상도·전체 진행, 게임 내 XUnity 주입 순서 재확인, 프리팹 쉼표 전각 변형, `Write`를 실제 `UnityEngine.UI.Text` 컴포넌트로 구동하는 시험(Unity 오브젝트 생성 불가로 판정 함수를 직접 시험했다).
 - 코드·문서 충돌: 없음. v0.2.3 설명(README.md:14, CHANGELOG.md:5)은 이번 변경과 일치하며(사용자에게 보이는 변화 없음), 앞 절 정정 외에 새 충돌은 없다.
 
-## RCD7E0158 · 2026-12-23 KST · v0.2.3 후보 표시 훅 재수정 (미배포, `fix/xj-v023-display`)
+## RCD7E0158 · 2026-12-23 KST · v0.2.3 후보 표시 훅 재수정 (검증 당시 브랜치 `fix/xj-v023-display`)
 
 - 실기 실패(`v023e`, package-final4 DLL `32858f5704b549dfea77e9b1ca64af340452f31634f3935dd64b8407e96ea21b`, 5090 1280×720): 임무 목록·상세·추적·경계 상태·논도 안내 600행 중 16행(고유 15종)이 혼용이었다(`.local/rc-evidence/live-5090/v023f-dump/`) — 목록 `仙界委托·만象归炉`·`仙界委托·만法立道`·`宗门事务·만象仙宗`·`宗门事务·만松门`, 추적 `境界：真仙 초기`·`境界：金仙初期；交付만灵石 8`·`境界：大罗 초기`, 상세·추적 `\n查证进度 0/2\n· 问清失名者与经手人`, 상세 설명 5행, 경계 `请输入有效的년 월 일整数。`. 원인 두 가지: (1) XUnity 5.1.0이 게임 원문을 `TextTranslationInfo.OriginalText`에 두고 자기 번역을 라벨에 먼저 써 버려(postfix 순서, `TranslatedText`=현재 글자, `IsTranslated`=True) 우리 훅이 읽은 "현재 글자"가 이미 혼용 문자열이었고 카탈로그 키와 맞지 않아 번역 없이 끝났다. (2) 우리 표시 함수가 `\n查证进度 N/M` 블록과 단계 줄 `境界：…`를 완역하지 못해 우리 출력 자체가 반혼용이었고(`IsTranslated`=False, `OriginalText`=현재 글자) 이후 XUnity는 그 혼용 문자열에 규칙이 없어 그대로 남겼다. `地点：太初仙域 → 万道祖庭 → 祖庭道殿`은 카탈로그 행이 있어 번역되지만 라벨이 선점되면 같은 경로로 되돌아간다.
 - 수정 `ed592cc`(이 턴 커밋, 로컬만): ① `UiTreeLocalizer.Source(object, shown)`가 `XUnity.Common.Utilities.ExtensionDataHelper.GetExtensionData<TextTranslationInfo>(object)`를 리플렉션으로 1회 해석·캐시(없으면 경고 1줄, 버전 고정 없음)해 `IsTranslated && TranslatedText == shown`일 때만 `OriginalText`를 돌려준다. `Label`은 `shown`을 먼저 읽고 `raw = Source(label, shown)`, `ko = translate(raw)`를 쓴 뒤 `ko != raw && ko != shown && 비어 있지 않음`일 때만 쓴다(카탈로그에 행이 없으면 XUnity가 보여 준 한글을 한자 원문으로 덮지 않는다, 세포 재사용 시 옛 원문도 쓰지 않는다). `RegistrationHooks` `Condition`과 `DiscussionHooks` 안내문이 이 경로를 쓴다. ② `TaskHooks.TrackerTitle`: 추적창 제목 칸(폭 300·글리프 21·공백 10.5, 실측 라벨 폰트 21·rect 300·preferredWidth 451.5/525/562.5)에 맞춰 장 제목은 `장 번호 + 제목`, 넘치면 제목만. 목록과 같은 분할 헬퍼 `Shape`를 공유하고 상세 창·배치 속성은 그대로다. ③ `DynamicTextTranslator` 임무 문맥에 `\n查证进度 N/M\n· 라벨`·`✓ 라벨：결과` 규칙(`ImmortalInvestigations.Progress`, `XianTi.HeTi.decompiled.cs:14262–14266`; 라벨 `story.choice`, 결과 `story.info`, 마커 `\n查证进度 `는 `08_dll_ui_misc.json` `dll.literal`). 상세(`TaskHooks.Step`)·추적 두 경로가 같은 등록 단계 문자열을 쓰므로 한 규칙이 덮는다. 행이 없거나 남은 한자가 있으면 원문 블록을 그대로 둔다(새 번역 합성 없음). ④ `PanelLabels.DiscussionHintPreempted`와 그 사전 행, `DiscussionHooks`의 선점형 비교를 지웠다(원문 해시 `60e14d4…`만 비교). `PanelHooks.cs:286`의 화면 폭 측정은 그대로다.
@@ -52,7 +60,7 @@
 - NOT_RUN: 이 DLL의 5090 실게임 확인(문서·창작마당 반영은 하지 않았다), `v023f-dump` 이후 후속 단계 진행(NPC 의뢰 7개는 1단계만 기록), 다해상도·전체 진행, XUnity 실제 주입 순서를 게임에서 재확인(로컬 5.1.0 소스·API 재현으로만 확인), 프리팹 쉼표 전각 변형. 특정 `Source` 반환값을 가짜로 만드는 단위 시험은 하지 않았다(실제 XUnity 타입으로만 검증).
 - RESOLVED: 이 턴 시작 시 `HANDOFF.md`의 v023e 절은 "다음 확인 대상"으로 남아 있었고, v023f 덤프가 그 실패를 16행으로 확정했다. 문서(README.md:14, CHANGELOG.md:5)의 v0.2.3 설명은 이번에 실제 수정 범위와 일치시켰다(논도 주제·안내문·목록·진행 상황·추적창·경계 안내문, 두 줄 제목, 추적 제목 축소). 코드와 문서 사이의 추가 충돌은 없다.
 
-## RCD7E0158 · 2026-12-22 KST · v0.2.3 후보 표시 훅 수정 (미배포, `fix/xj-v023-display`)
+## RCD7E0158 · 2026-12-22 KST · v0.2.3 후보 표시 훅 수정 (검증 당시 브랜치 `fix/xj-v023-display`)
 
 - 5090 실기(1280×720, `3edae91` DLL `1bde47d8…`): 임무 목록·논제 13개·안내문이 모두 한글, 후보 라벨 1,660행 한자 0(`.local/rc-evidence/live-5090/v023/verification.md`). 다만 미열람 '신' 배지가 목록 첫 줄 `메인 스토리 · 제일장`의 '장'을 가려 시각 합격 보류였고, `e32e53d`에서 목록 칸을 두 줄로 바꿨으며 `92f0e65`에서 그 규칙을 소유 제목 전체로 넓히고 장 제목 번역 분열까지 고쳤다. **실기 확인은 `3edae91` 하나뿐이다: `e32e53d`·`92f0e65`(및 이번 `a038304`)의 DLL은 5090 게임에서 실행해 보지 않았다 — 세 커밋의 표시 변경은 로컬 디컴파일·IL·카탈로그·HookProbe 검사로만 확인했다.** 미확인 화면: 천겁 건너뛰기·혼돈도조 선택창·경계 상태·오도·폐관 감오.
 - (4) 목록 칸 배지 겹침(`92f0e65`): `TaskHooks.List`가 `ListTitle`(`src/XianJie.Korean/TaskHooks.cs:118–151`)로 선계 소유 라벨을 절 머리 뒤에서 끊는다. 장 번호가 있으면 첫 줄은 구역+장 번호(`영계 제5장`, `지선 제이장`)이고 구역이 없는 1–4장은 장 번호만(`제일장`)이며, 장 번호가 없는 `선계 의뢰·종문 사무`는 머리와 제목을 두 줄로 나눈다. 구역은 영계·선계·지선만 쓰고 `메인 스토리`·`선로장명`은 버린다. `Caption` 정규식이 ` · `와 `·` 두 구분자를 모두 받고, 모르는 머리 조각이 있거나 첫 줄이 8자를 넘으면 원래 번역을 그대로 둔다. `Translate`·`Details`·`Tracker` 경로, 본편 임무, 세이브 값, 임무 데이터 표, 라벨 위치·크기·글꼴, 배지 오브젝트는 그대로이고 새 훅은 없다. 두 번 적용은 무변화이고 원문 한자 라벨과 이미 한글인 라벨이 같은 결과를 낸다.
