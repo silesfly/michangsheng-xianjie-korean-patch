@@ -6,7 +6,7 @@ using HarmonyLib;
 
 namespace XianJie.Korean
 {
-    [BepInPlugin(GUID, "XianJie Korean", "0.2.2")]
+    [BepInPlugin(GUID, "XianJie Korean", "0.2.3")]
     [BepInDependency("Cadenza.IWOL.EnMod")]
     [BepInDependency("a.mcs.korean.addon")]
     [BepInDependency(Compatibility.CoreId)]

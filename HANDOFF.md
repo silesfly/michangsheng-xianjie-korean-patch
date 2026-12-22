@@ -1,6 +1,6 @@
 ## RCD7E0158 · 2026-12-22 KST · v0.2.3 후보 표시 훅 수정 (미배포, `fix/xj-v023-display`)
 
-- 워크트리 `.local/wt-v023`, 브랜치 `fix/xj-v023-display`, 기준 `d8f1528`. 로컬 커밋만 했고 푸시·배포·창작마당·5090 설치 변경은 없다. 버전 표기는 0.2.2 그대로다.
+- 워크트리 `.local/wt-v023`, 브랜치 `fix/xj-v023-display`, 기준 `d8f1528`. 로컬 커밋만 했고 푸시·배포·창작마당·5090 설치 변경은 없다. 플러그인 표기는 0.2.3으로 올렸다(`Plugin.cs:9`, `XianJie.Korean.csproj:6`, README·CHANGELOG), 창작마당 항목 `3858664520`은 그대로다.
 - (1) `TaskHooks`가 `TaskRenWuCell.setTaskInfo`/`setWeiTuoInfo`(8 B, 호출자 transpile 선점) 대신 `TaskUIManager.initTaskList(Int32)` postfix(`List`)에서 `TaskList` 셀을 순회해 `CurTask`·`isChuanWen`·`TaskName`만 처리한다. 유형 2 또는 천문 셀은 `NTaskAllType`, 그 외는 `TaskJsonData`(`TaskUIManager.cs:34–56,101,111`, `TaskRenWuCell.cs:13–22`). 기존 `Owned`/`Translate` 경로 재사용, 본편 임무는 불변. v0.2.2(`d8f1528` TaskHooks.cs:21–24)에는 위 8 B 두 훅이 있었으나 호출자가 먼저 transpile되어 적중 0이었다 — 훅이 없던 것이 아니라 실행되지 않았다.
 - (2) 신규 `DiscussionHooks`: `SelectLunTi.Init` postfix에서 `LunTiCell.lunTiId` 201–203만 `UpperDao.name1` 검토역으로 표시한다(본편 1–10 불변, `LunTiCell.InitLunTiCell` 훅 없음, 논의 제목 `CoreSites(0x06000522)` 보존).
 - (3) 같은 postfix에서 `PanelLabels` 해시로 원문 `选择越多难度越高,道友谨慎选择`과 `extra.txt:181` 선점형만 정확 일치시켜 `UIText.txt:61` 기존 문장으로 바꾼다. 신규 번역은 없다.
