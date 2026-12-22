@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -18,10 +19,11 @@ namespace XianJie.Korean
             Type Game(string name) => hooks.Runtime.Game.GetType(name, true);
             database = Game("jsonData").GetField("instance");
             hooks.Patch(hooks.World("ImmortalNativeTasks"), "Void Register(Int32,String,String,List`1)", self, postfix: nameof(Register));
-            var cell = Game("TaskRenWuCell");
-            // The list builder sets the caption BEFORE supplying the task. Wait for the ID.
-            hooks.Patch(cell, "Void setTaskInfo(JSONObject)", self, postfix: nameof(Cell));
-            hooks.Patch(cell, "Void setWeTuoInfo(JSONObject)", self, postfix: nameof(Cell));
+            // The list builder sets each caption and then supplies the task cell. Hook the single
+            // entry point that fills TaskList instead of the two per-cell setters: a caller-side
+            // transpiler that pre-empts a small callee also drops a postfix attached to it
+            // (.local/rc-evidence/inline-repro, reproduced on the game Mono, not yet in a task window).
+            hooks.Patch(Game("TaskUIManager"), "Void initTaskList(Int32)", self, postfix: nameof(List));
             var details = Game("TaskDescManager");
             hooks.Patch(details, "Void setCurTaskDesc(JSONObject)", self, postfix: nameof(Details), transpiler: nameof(Steps));
             hooks.Patch(details, "Void setChuanMiaoShu(JSONObject)", self, postfix: nameof(Details));
@@ -65,10 +67,26 @@ namespace XianJie.Korean
         }
 
         private static string Translate(string source) => Render(source, true, Plugin.Show);
-        private static void Cell(MethodBase __originalMethod, object __0, object ___TaskName)
+
+        // NTaskAllType (rumours/requests) and TaskJsonData are different ID spaces. initTaskList
+        // routes type 2 (requests) and the isChuanWen cells to NTaskAllType, everything else to
+        // TaskJsonData (TaskUIManager.cs:101, :111).
+        internal static bool RequestSpace(int curType, bool isChuanWen) => curType == 2 || isChuanWen;
+
+        private static void List(object __instance, int __0)
         {
-            if (Owned(__0, __originalMethod.Name == "setWeTuoInfo", out _))
-                UiTreeLocalizer.Label(___TaskName, Translate);
+            try
+            {
+                if (!(RegisteredText.Member(__instance, "TaskList") is IEnumerable cells)) return;
+                foreach (object cell in cells)
+                {
+                    object task = RegisteredText.Member(cell, "CurTask");
+                    if (task == null) continue;
+                    if (!Owned(task, RequestSpace(__0, true.Equals(RegisteredText.Member(cell, "isChuanWen"))), out _)) continue;
+                    UiTreeLocalizer.Label(RegisteredText.Member(cell, "TaskName"), Translate);
+                }
+            }
+            catch (Exception) { /* A tab switch can replace the list while it is being read. */ }
         }
 
         private static void Details(MethodBase __originalMethod, object __0, object ___Name, object ___Desc,

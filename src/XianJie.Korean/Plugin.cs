@@ -25,9 +25,17 @@ namespace XianJie.Korean
         private int nextAudit;
         private const int MaxAuditKeys = 1024;
 
+        // LateUpdate runs every frame; the hook counters are flushed on a frame interval only.
+        private int nextHookReport;
+
         // Audit active text components only. No overlay, no raw names, input fields or saved text in logs.
         private void LateUpdate()
         {
+            if (UnityEngine.Time.frameCount >= nextHookReport)
+            {
+                nextHookReport = UnityEngine.Time.frameCount + 900;
+                PresentationHooks.ReportHits();
+            }
             if (auditTypes == null || Catalog == null || UnityEngine.Time.frameCount < nextAudit) return;
             nextAudit = UnityEngine.Time.frameCount + 15;
             try
@@ -75,6 +83,7 @@ namespace XianJie.Korean
                 SaveDisplayHooks.Install(hooks);
                 RegistrationHooks.Install(hooks);
                 TaskHooks.Install(hooks);
+                DiscussionHooks.Install(hooks);
                 WorldUiHooks.Install(hooks);
                 AssetHooks.Install(hooks, folder);
                 if (Config.Bind("Diagnostics", "LogHan", false, "Log active Han label hashes for verification.").Value)

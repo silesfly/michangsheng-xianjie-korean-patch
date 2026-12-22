@@ -17,9 +17,15 @@ var project = args.Length == 4 ? Path.GetFullPath(args[3]) : null;
 var approved = new HashSet<string>();
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name switch
 {
-    "Mono.Cecil" or "0Harmony" or "MonoMod.Utils" or "MonoMod.RuntimeDetour" =>
+    "Mono.Cecil" or "0Harmony" or "MonoMod.Utils" or "MonoMod.RuntimeDetour" or "BepInEx" =>
         Assembly.LoadFrom(Path.Combine(data, "raw_bepinex/BepInEx/core", name.Name + ".dll")),
     "LitJson" => Assembly.LoadFrom(Path.Combine(data, "raw_mod/plugins/LitJson.dll")),
+    // The snapshot ships only the CoreModule. UnityEngine is a forwarder and the base
+    // plugin type is BepInEx, both referenced by metadata the regressions touch.
+    "UnityEngine" => Assembly.LoadFrom(Environment.GetEnvironmentVariable("XJ_UNITY") ??
+        Path.Combine(data, "raw_bepinex/BepInEx/core/UnityEngine.dll")),
+    "UnityEngine.CoreModule" => Assembly.LoadFrom(Path.Combine(data,
+        "raw_bepinex/BepInEx/DumpedAssemblies/觅长生/UnityEngine.CoreModule.dll")),
     _ => null
 };
 var plugin = Assembly.LoadFrom(addon);
@@ -332,7 +338,8 @@ void Inspect()
         "ImmortalPlayerSect|String SiteName(ImmortalLocalSite,ImmortalSectState)",
         "ImmortalNpcInfoLayout|Void Show(Font,Color,String[])", "ImmortalNpcInformation|Void Render(UINPCInfoPanel)",
         "SceneTextureCache|Texture2D Load(String)", "UINPCInfoPanel|Void RefreshUI(UINPCData)",
-        "TaskRenWuCell|Void setTaskInfo(JSONObject)", "TaskRenWuCell|Void setWeTuoInfo(JSONObject)",
+        "TaskUIManager|Void initTaskList(Int32)",
+        "SelectLunTi|Void Init()",
         "TaskDescManager|Void setCurTaskDesc(JSONObject)", "TaskDescManager|Void setChuanMiaoShu(JSONObject)",
         "TaskDescManager|Void setChuanWenWenTuo(JSONObject)", "TaskDescManager|Void setWeiTuoDesc(JSONObject)",
         "TaskDescManager|String getShengYuShiJi(JSONObject)", "UIMiniTaskPanel|Void RefreshTask()",
@@ -433,11 +440,42 @@ void Inspect()
 
     var routes = (string[])plugin.GetType("XianJie.Korean.RegistrationHooks", true)
         .GetField("Routes", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+    // Small-callee guard. 20 bytes is a PROVISIONAL threshold: it is the smallest body verified
+    // to be pre-empted by a caller-side transpiler so far (.local/rc-evidence/inline-repro, game
+    // Mono only, no task window yet). A loop or exception handler keeps a body from being inlined,
+    // so those stay allowed. The listed targets already exist and are NOT moved in this change.
+    bool Inlinable(MethodDefinition m)
+    {
+        if (m.Body == null || m.Body.CodeSize >= 20 || m.Body.HasExceptionHandlers) return false;
+        foreach (var i in m.Body.Instructions)
+        {
+            if (i.Operand is Instruction target && target.Offset <= i.Offset &&
+                i.OpCode.FlowControl is FlowControl.Branch or FlowControl.Cond_Branch) return false;
+            if (i.Operand is Instruction[] table && table.Any(t => t.Offset <= i.Offset)) return false;
+        }
+        return true;
+    }
+    var inlineExceptions = new (string Type, string Signature, string Why)[]
+    {
+        ("XianTiHeTiMod.ImmortalWorldController", "Void ShowInformation(String,String,List`1,Int32)",
+         "outer message boundary: Show delegates here, so this is the only whole-message hook (StoryHooks.cs:26)"),
+        ("XianTiHeTiMod.SpiritMainline", "String Text(String)",
+         "the UI key is the identity argument to ImmortalDialogueLine.Speech; moving it changes the rank order (StoryHooks.cs:35)"),
+        ("NpcController", "Void NpcSayWord(String)", "existing discussion prefix, not moved this change (RegistrationHooks.cs:135)"),
+        ("PlayerController", "Void PlayerSayWord(String)", "existing discussion prefix, not moved this change (RegistrationHooks.cs:134)"),
+        // MainUIMag.OpenTuJian() (11 bytes), CreatedArtPanel.Awake() (7) and UIBase.GetTransform()
+        // (12) are small, but no installer patches them: the codex postfix targets
+        // YSGame.TuJian.TuJianManager and the other two are Target lookups. They stay off this
+        // list; a future hook on them fails the guard instead.
+    };
+    var inlineAllowed = inlineExceptions.Select(e => (e.Type, e.Signature)).ToHashSet();
     int reads = 0;
     foreach (var route in routes)
     {
         string[] parts = route.Split('|');
         var method = methods.Single(m => m.DeclaringType.FullName == parts[0] && Signature(m) == parts[1]);
+        if (Inlinable(method) && !inlineAllowed.Contains((method.DeclaringType.FullName, parts[1])))
+            throw new InvalidDataException("Small hooked route: " + parts[0] + " " + parts[1]);
         var expected = parts[2].Split(' ');
         string table = null;
         var observed = new List<string>();
@@ -472,6 +510,149 @@ void Inspect()
     if (routes.Length < 38 || routes.Single(r => r.Contains("RealmUiNumbers.ValueText")) !=
         "XianTiMod.RealmAttributeLayout|Void Apply(TabShuXingPanel,Avatar,Int32)|PostHuaShenRealmApi.GetDisplayName RealmUiNumbers.ValueText")
         throw new InvalidDataException("Display route inventory incomplete");
+    // Resolve hook targets from the installer IL itself: the type name comes from the literal
+    // that feeds Core/World/Type.GetType/a Game-style local helper, or from a tracked local or
+    // field. Patch-carrying local helpers (Observe/Watch) are emitted at their call sites.
+    bool Signature_Shape(string value) => value.EndsWith(')') &&
+        System.Text.RegularExpressions.Regex.IsMatch(value, @"\A[A-Za-z0-9_`\[\]]+ [A-Za-z0-9_]+\(") && !value.Contains('|');
+    MethodReference FollowingCall(Instruction start)
+    {
+        for (var i = start.Next; i != null && i.Offset - start.Offset <= 12; i = i.Next)
+            if (i.Operand is MethodReference call) return call;
+        return null;
+    }
+    MethodDefinition FindMethod(AssemblyDefinition asm, MethodReference reference) =>
+        asm.MainModule.Types.SelectMany(t => t.Methods).FirstOrDefault(m => m.Name == reference.Name &&
+            m.DeclaringType.FullName.Replace('/', '+') == reference.DeclaringType.FullName.Replace('/', '+') &&
+            m.Parameters.Count == reference.Parameters.Count);
+    string HelperAsm(MethodDefinition helper)
+    {
+        if (helper == null || !helper.HasBody) return null;
+        foreach (var i in helper.Body.Instructions)
+            if (i.Operand is FieldReference f && f.DeclaringType.Name == "Compatibility" && f.Name is "Game" or "Core" or "World")
+                return f.Name.ToLowerInvariant();
+        return null;
+    }
+    bool Carries(MethodDefinition method) => method != null && method.HasBody &&
+        method.Body.Instructions.Any(i => i.Operand is MethodReference c &&
+            c.DeclaringType.Name == "PresentationHooks" && c.Name == "Patch");
+    string Full(string asm, string name)
+    {
+        var module = asm switch { "core" => core, "world" => world, "eng" => eng, _ => game };
+        var found = module.MainModule.GetType(name);
+        if (found == null && asm == "core") found = core.MainModule.GetType("XianTiMod." + name);
+        if (found == null && asm == "world") found = world.MainModule.GetType("XianTiHeTiMod." + name);
+        return found?.FullName ?? name;
+    }
+    var hookTargets = new HashSet<(string Type, string Sig)>();
+    var unresolved = new List<string>();
+    foreach (var owner in output.MainModule.Types.Where(t => t.Methods.Any(m => m.Name is "Install" or "ObserveRealm")))
+    foreach (var method in owner.Methods.Where(m => m.HasBody && (m.Name == "Install" || m.Name == "ObserveRealm")))
+    {
+        var locals = new Dictionary<int, (string Asm, string Type)>();
+        var fields = new Dictionary<string, (string Asm, string Type)>();
+        (string Asm, string Type)? pending = null;
+        var pendingTargets = new List<(string Type, string Sig)>();
+        int LocalIndex(Instruction i) => i.OpCode.Code switch
+        {
+            Code.Ldloc_0 or Code.Stloc_0 => 0, Code.Ldloc_1 or Code.Stloc_1 => 1,
+            Code.Ldloc_2 or Code.Stloc_2 => 2, Code.Ldloc_3 or Code.Stloc_3 => 3,
+            _ => (i.Operand as VariableDefinition)?.Index ?? -1
+        };
+        foreach (var op in method.Body.Instructions)
+        {
+            if (op.OpCode == OpCodes.Ldstr)
+            {
+                string name = (string)op.Operand;
+                var consumer = FollowingCall(op);
+                if (consumer?.DeclaringType?.Name == "PresentationHooks" && consumer.Name is "Core" or "World")
+                    pending = (consumer.Name == "Core" ? "core" : "world", name);
+                else if (consumer?.DeclaringType?.FullName == "System.Type" && consumer.Name == "GetType")
+                    pending = ("game", name);
+                else if (consumer != null && consumer.Name != "Patch" &&
+                         HelperAsm(FindMethod(output, consumer)) is string asm2)
+                    pending = (asm2, name);
+                else if (consumer?.DeclaringType?.Name == "PresentationHooks" && consumer.Name == "Target")
+                    pendingTargets.Clear();
+                else if (Signature_Shape(name) && pending is { } typed)
+                    pendingTargets.Add((Full(pending.Value.Asm, typed.Type), name));
+                else if (Signature_Shape(name) && pending is null)
+                    unresolved.Add(owner.Name + ":" + name);
+                continue;
+            }
+            if (op.OpCode.Code is Code.Ldloc_0 or Code.Ldloc_1 or Code.Ldloc_2 or Code.Ldloc_3 or Code.Ldloc_S or Code.Ldloc)
+            {
+                int index = LocalIndex(op);
+                pending = locals.TryGetValue(index, out var local) ? local : ((string, string)?)null;
+            }
+            else if (op.OpCode.Code is Code.Stloc_0 or Code.Stloc_1 or Code.Stloc_2 or Code.Stloc_3 or Code.Stloc_S or Code.Stloc)
+            {
+                int index = LocalIndex(op);
+                if (pending is { } stored) locals[index] = stored;
+                pending = null;
+                pendingTargets.Clear();
+            }
+            else if (op.OpCode == OpCodes.Ldsfld)
+                pending = op.Operand is FieldReference f1 && fields.TryGetValue(f1.FullName, out var field) ? field : ((string, string)?)null;
+            else if (op.OpCode == OpCodes.Stsfld)
+            {
+                if (pending is { } stored && op.Operand is FieldReference f2) fields[f2.FullName] = stored;
+                pending = null;
+                pendingTargets.Clear();
+            }
+            else if (op.OpCode == OpCodes.Ldfld && op.Operand is FieldReference chain &&
+                     chain.DeclaringType.Name == "Compatibility" && chain.Name == "Main")
+                pending = ("eng", "EngTranslatorMod.Main");
+            if (op.Operand is not MethodReference call) continue;
+            if (call.DeclaringType.Name == "PresentationHooks" && call.Name == "Patch")
+            {
+                foreach (var target in pendingTargets) hookTargets.Add(target);
+                pending = null;
+                pendingTargets.Clear();
+            }
+            else if (Carries(FindMethod(output, call)))
+            {
+                foreach (var target in pendingTargets) hookTargets.Add(target);
+                pending = null;
+                pendingTargets.Clear();
+            }
+        }
+    }
+    foreach (string route in routes)
+    {
+        string[] parts = route.Split('|');
+        hookTargets.Add((parts[0], parts[1]));
+    }
+    foreach (string fragment in (string[])plugin.GetType("XianJie.Korean.PanelHooks", true)
+        .GetField("Fragments", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null))
+    {
+        string[] parts = fragment.Split('|');
+        hookTargets.Add((parts[0], parts[1]));
+    }
+    Console.WriteLine("Targets resolved by installer IL: " + hookTargets.Count + "; unattributed literals: " + unresolved.Count);
+    int smallTargets = 0;
+    var smallOffenders = new List<string>();
+    foreach (var (type, sig) in hookTargets)
+    {
+        var owner = type.StartsWith("XianTiMod.", StringComparison.Ordinal) ? core.MainModule.GetType(type)
+            : type.StartsWith("XianTiHeTiMod.", StringComparison.Ordinal) ? world.MainModule.GetType(type)
+            : game.MainModule.GetType(type.Replace('+', '/'));
+        var member = owner?.Methods.FirstOrDefault(m => Signature(m) == sig);
+        if (member == null || !Inlinable(member)) continue;
+        if (!inlineAllowed.Contains((owner.FullName, sig))) smallOffenders.Add(owner.FullName + " " + sig);
+        else smallTargets++;
+
+    }
+    if (smallOffenders.Count != 0) throw new InvalidDataException("Small hook target: " + string.Join("; ", smallOffenders));
+    foreach (var exception in inlineExceptions)
+        if (!hookTargets.Contains((exception.Type, exception.Signature)) ||
+            !methods.Any(m => m.DeclaringType.FullName == exception.Type && Signature(m) == exception.Signature && Inlinable(m)))
+            throw new InvalidDataException("Stale small-hook exception: " + exception.Type + " " + exception.Signature);
+    if (!output.MainModule.GetType("XianJie.Korean.PresentationHooks").Methods.Any(m => m.Name == "ReportHits") ||
+        !output.MainModule.GetType("XianJie.Korean.Plugin").Methods.Single(m => m.Name == "LateUpdate")
+            .Body.Instructions.Any(i => i.Operand is MethodReference call && call.Name == "ReportHits"))
+        throw new InvalidDataException("Hook hit diagnostics missing");
+    Console.WriteLine($"Inline guard PASS: {targetNames.Count} signatures; {smallTargets} documented small targets; hook hit report wired.");
     Console.WriteLine($"UI metadata PASS: {routes.Length} methods; {reads} string reads; comparison excluded.");
 
     if (project == null) return;
@@ -1340,6 +1521,36 @@ void Catalog()
     if (routed != 12412 || effects != 33) throw new InvalidDataException("Registration coverage incomplete");
     Console.WriteLine($"Registration PASS: {routed} published template lookups; {effects} dao effects; originals unchanged.");
     Console.WriteLine($"Package PASS: {lookups} lookups; {expanded} dynamic expansions.");
+
+    // v0.2.3 display regressions: the three screens that kept Han on 5090.
+    // Use the plugin's own Show() path so the panel rows and catalog rows are the real ones.
+    plugin.GetType("XianJie.Korean.Plugin", true).GetField("Catalog", BindingFlags.NonPublic | BindingFlags.Static)
+        .SetValue(null, catalog);
+    string Topic(int id, string value) => (string)Pure("DiscussionHooks", "TopicName", id, value);
+    string Hint(string value) => (string)Pure("DiscussionHooks", "Hint", value);
+    const string hintKorean = "선택이 많을수록 난이도가 높아지니, 도우는 신중하게 선택하십시오.";
+    foreach (var (id, zh, ko) in new[] { (201, "时间之道", "시간의 도"), (202, "空间之道", "공간의 도"),
+        (203, "轮回之道", "윤회의 도") })
+        if (Topic(id, zh) != ko || Chinese(Topic(id, zh)) || Topic(id, ko) != ko)
+            throw new InvalidDataException("Upper topic " + id + ": " + Topic(id, zh));
+    foreach (var (id, zh) in new[] { (1, "金之道"), (2, "木之道"), (10, "剑之道"), (200, "时间之道"),
+        (204, "时间之道"), (200, "未知道") })
+        if (Topic(id, zh) != zh) throw new InvalidDataException("Base topic touched " + id + ": " + Topic(id, zh));
+    foreach (string source in new[] { "选择越多难度越高,道友谨慎选择", "选择越多难度越高, 도우谨慎选择" })
+        if (Hint(source) != hintKorean) throw new InvalidDataException("Hint: " + Hint(source));
+    foreach (string near in new[] { "选择越多难度越高,道友谨慎抉择", "选择越少难度越高,道友谨慎选择",
+        "选择越多难度越高, 道友谨慎选择", "道友谨慎选择", hintKorean })
+        if (Hint(near) != near) throw new InvalidDataException("Hint scope: " + near);
+    bool Request(int type, bool chuanWen) => (bool)Pure("TaskHooks", "RequestSpace", type, chuanWen);
+    if (!Request(2, false) || !Request(0, true) || Request(1, false) || Request(0, false))
+        throw new InvalidDataException("Task ID space");
+    string Task(string value, bool owned) => (string)Pure("TaskHooks", "Render", value, owned, resolve);
+    if (Task("主线·第一章·初入灵界", true) == "主线·第一章·初入灵界" ||
+        Chinese(Task("主线·第一章·初入灵界", true)))
+        throw new InvalidDataException("Task list owned title");
+    foreach (string baseLine in new[] { "主线·第一章·初入灵界", "支线·雪岭旧事", "不限时" })
+        if (Task(baseLine, false) != baseLine) throw new InvalidDataException("Base task changed: " + baseLine);
+    Console.WriteLine("v0.2.3 display PASS: 3 upper topics, both hint forms, base topics and base task list unchanged.");
 }
 
 static class OrderFixture

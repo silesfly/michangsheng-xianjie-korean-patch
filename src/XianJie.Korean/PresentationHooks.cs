@@ -16,6 +16,9 @@ namespace XianJie.Korean
         internal readonly Compatibility Runtime;
         private static PresentationHooks active;
         private readonly Dictionary<Type, Action<object>> publishers = new Dictionary<Type, Action<object>>();
+        private static readonly Dictionary<string,int> hits = new Dictionary<string,int>(StringComparer.Ordinal);
+        private static readonly HashSet<MethodBase> counted = new HashSet<MethodBase>();
+        private static int reportedFired, reported;
         private readonly Dictionary<string, Dictionary<string, string>> index =
             new Dictionary<string, Dictionary<string, string>>();
 
@@ -53,6 +56,7 @@ namespace XianJie.Korean
                 return method;
             }
             harmony.Patch(original, Hook(prefix), Hook(postfix), Hook(transpiler));
+            Count(original);
             var installed = Harmony.GetPatchInfo(original);
             if (installed == null || !installed.Owners.Contains(Plugin.GUID))
                 throw new InvalidOperationException("Patch missing: " + signature);
@@ -73,8 +77,52 @@ namespace XianJie.Korean
         internal void PatchDisplay(MethodBase method)
         {
             harmony.Patch(method, transpiler: new HarmonyMethod(typeof(WorldUiHooks), nameof(WorldUiHooks.Sinks)));
+            Count(method);
             if (!Harmony.GetPatchInfo(method).Owners.Contains(Plugin.GUID))
                 throw new InvalidOperationException("Missing display boundary: " + method.Name);
+        }
+
+        // Count target invocations so a live log can name hooks that never fired. The counting
+        // prefix runs first and only increments a counter; it never changes arguments or skips.
+        private static string Key(MethodBase method) => method.DeclaringType?.Name + "." + method.Name + "(" +
+            string.Join(",", method.GetParameters().Select(p => p.ParameterType.Name)) + ")";
+
+        private void Count(MethodBase method)
+        {
+            lock (counted) if (!counted.Add(method)) return;
+            string key = Key(method);
+            lock (hits) if (!hits.ContainsKey(key)) hits.Add(key, 0);
+            harmony.Patch(method, prefix: new HarmonyMethod(typeof(PresentationHooks), nameof(Counted))
+            {
+                priority = Priority.First
+            });
+        }
+
+        private static void Counted(MethodBase __originalMethod)
+        {
+            string key = Key(__originalMethod);
+            lock (hits) hits[key] = (hits.TryGetValue(key, out int count) ? count : 0) + 1;
+        }
+
+        // One line after the warm-up frames, then only when another hook fires for the first
+        // time. Frequent hooks therefore cannot flood the log; a hook that never fires stays
+        // in the zero list of the next report.
+        internal static void ReportHits()
+        {
+            int count, fired = 0;
+            var zero = new List<string>();
+            lock (hits)
+            {
+                count = hits.Count;
+                foreach (var pair in hits)
+                    if (pair.Value == 0) zero.Add(pair.Key);
+                    else fired++;
+            }
+            if (count == 0 || (reported != 0 && fired == reportedFired)) return;
+            reported++;
+            reportedFired = fired;
+            Plugin.Log.LogInfo("Hook hits " + fired + "/" + count + " fired; zero: " +
+                (zero.Count == 0 ? "none" : string.Join(", ", zero.Take(60)) + (zero.Count > 60 ? " …(+" + (zero.Count - 60) + ")" : "")));
         }
 
         internal void Install()

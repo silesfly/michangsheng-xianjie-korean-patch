@@ -1,3 +1,17 @@
+## RCD7E0158 · 2026-12-22 KST · v0.2.3 후보 표시 훅 수정 (미배포, `fix/xj-v023-display`)
+
+- 워크트리 `.local/wt-v023`, 브랜치 `fix/xj-v023-display`, 기준 `d8f1528`. 로컬 커밋만 했고 푸시·배포·창작마당·5090 설치 변경은 없다. 버전 표기는 0.2.2 그대로다.
+- (1) `TaskHooks`가 `TaskRenWuCell.setTaskInfo`/`setWeiTuoInfo`(8 B, 호출자 transpile 선점) 대신 `TaskUIManager.initTaskList(Int32)` postfix에서 `TaskList` 셀을 순회해 `CurTask`·`isChuanWen`·`TaskName`만 처리한다. 유형 2 또는 천문 셀은 `NTaskAllType`, 그 외는 `TaskJsonData`(`TaskUIManager.cs:34–56,101,111`, `TaskRenWuCell.cs:13–22`). 기존 `Owned`/`Translate` 경로 재사용, 본편 임무는 불변.
+- (2) 신규 `DiscussionHooks`: `SelectLunTi.Init` postfix에서 `LunTiCell.lunTiId` 201–203만 `UpperDao.name1` 검토역으로 표시한다(본편 1–10 불변, `LunTiCell.InitLunTiCell` 훅 없음, 논의 제목 `CoreSites(0x06000522)` 보존).
+- (3) 같은 postfix에서 `PanelLabels` 해시로 원문 `选择越多难度越高,道友谨慎选择`과 `extra.txt:181` 선점형만 정확 일치시켜 `UIText.txt:61` 기존 문장으로 바꾼다. 신규 번역은 없다.
+- `PresentationHooks`에 훅별 적중 카운터와 900프레임 간격 `Hook hits x/y fired; zero: …` 진단 로그를 넣었다(프레임당 로그 없음). `Plugin.LateUpdate`의 `Han residue` 감사는 감지 전용 그대로다.
+- `tests/HookProbe`: 설치 IL에서 훅 대상 타입을 해석(리터럴→Core/World/GetType/로컬 헬퍼, 추적 로컬·필드)하고 본문 20 B 미만(루프·예외처리 없음)이면 실패시킨다. 20 B는 잠정값이다(게임 Mono에서 선점이 확인된 가장 작은 본문, 실제 임무 창 재현은 아직). 서명 전역 대조 대신 대상 해석을 쓴다.
+- 예외 4건 유지: `ImmortalWorldController.ShowInformation` 18 B(Show가 위임하는 외곽 메시지 경계), `SpiritMainline.Text` 19 B(`ImmortalDialogueLine.Speech` UI 키 정체성), `NpcController.NpcSayWord` 13 B, `PlayerController.PlayerSayWord` 13 B. `MainUIMag.OpenTuJian` 11 B·`CreatedArtPanel.Awake` 7 B·`UIBase.GetTransform` 12 B는 어떤 설치기도 패치하지 않아 예외에 넣지 않았다(향후 훅 추가 시 가드가 실패).
+- 회귀: 상계 주제 3건, 두 안내문형, 본편 주제 1–10·200·204 불변, 본편 임무 불변, 소형 훅 가드. 수정 전 DLL(`d8f1528`)에는 `DiscussionHooks`·`initTaskList` 훅·두 해시 문자열이 없고 HookProbe가 `TaskUIManager|Void initTaskList(Int32)`에서 멈춘다.
+- 실행: Release 빌드 경고·오류 0, `python3 -m unittest tests.test_pipeline` 31/31 OK, HookProbe `Inline guard PASS: 93 signatures; 4 documented small targets` + `v0.2.3 display PASS` 및 기존 PASS 전부. 테스트는 `XJ_DATA`를 실제 스냅샷으로 지정하고 워크트리에 비공개 `.local/ledger.json`·`dll-audit.json`·`localization/workbatches`·`templates/*.local.json`을 복사해 실행했다(커밋 안 함).
+- 재기록 분석(정적): 베이스 한패는 XUnity AutoTranslator가 `set_text`/`SetText` 대입 시점에만 번역하고, 이 플러그인의 `LateUpdate`는 감사 로그만 쓴다. `SelectLunTi` 디컴파일에는 안내 라벨 대입이 없어 postfix 이후 덮어쓸 코드 경로가 보이지 않는다.
+- NOT_RUN: 5090 실게임의 임무 목록·논도 주제 선택·안내 라벨 실표시, 프리팹 쉼표 전각 변형, 신규 구독·전체 진행.
+
 ## RCD7E0158 · 2026-12-22 KST · v0.2.2 배포 완료
 
 - 교차 리뷰 APPROVE 후 fix/xj-v022(9fc03e2 + 안내문) → main FF, 태그 [v0.2.2](https://github.com/silesfly/michangsheng-xianjie-korean-patch/releases/tag/v0.2.2) `2b193eeab78b87047179f0a7b4ca3adcede99357`. 원격 대조, GitHub 소스만 공개(추가 자산 0).
@@ -17,6 +31,7 @@
 ## RCD7E0158 · 이전 8999ef4 기록 (현 후보 근거 아님)
 
 - `fix/xj-v022`: a754b31 → `4e43a5e00b4a6dcb5e8d958eb1a7b02a67090540`(DLL·HookProbe·행 재생) → `977c9cc971f76896f8f74d6d019db8d57925d8ac`(신문·카드·임무 재생 증거 보강). 푸시·배포 없음.
+- **RESOLVED** 이 절의 `1–10·201–203 제목 13`과 표시 408 수치는 카탈로그·정적 검사였다. v0.2.2 소스에는 논도 주제 선택(`SelectLunTi.Init`)과 임무 목록(`TaskUIManager.initTaskList`) 표시 훅이 없었고, 실기 캡처 `.labels` 142건에도 두 화면이 없어 화면 번역 근거가 아니다. `fix/xj-v023-display`에서 두 화면과 논도 안내 절반형을 처리했으며 5090 실기 확인은 NOT_RUN이다.
 - **RESOLVED** a754b31 HANDOFF:6 및 tools/audit-han/README:8–9의 표시 408개 통과·12종 근거는 폐기. X:5213–5219,24393–24399,26000에 따라 1–10·201–203 제목 13, 설명 312, 품계/효율 91개 검사. 혼합 출력은 수작업 표본이어서 근거 철회. H:32486 → 32069,33915–33918,34319,34385는 SetStatus가 아닌 CreateButton Row다. NPC 이름·칭호는 보존한다. H:6172 전투 안내 3종도 기존 카탈로그 사용.
 - **이전 정적 대조, 사념 접두사·등록 경로 미검증**: X:19670은 도감 품계 읽기 두 곳, X:5776은 결산 수치가 아닌 설명 창과 `LingGuangMag` 경로다. H:39982,40024,40072는 PressLabel, H:40005는 Draw, 신문 구획과 본문은 별도 재생. H:32210,32280의 전송 성공문과 H:39123의 저장용 머리말은 표시되지 않아 호출 흐름 지문으로 보호한다. X:20911,20915는 서로 다른 수치가 같은 압축값인 손실만 재생하고 조·경 단위도 기존 용어로 처리한다. 상세: tools/audit-han/v022-exclusions.md.
 - **이전 렌더러 통계(등록 경유 아님)** `audit.sh 4e43a5e` 종료 0 (체크아웃 검사기 977c9cc의 조립·채점 코드, DLL·HookProbe·Han 소스 동일, 재생성한 입력과 메타데이터 byte 일치). Unity 731파일·화면 차이 0바이트. 428곳 = 내부 21 + 표시 covered/bound 407, 미확인 0. 생성 25,351, 회귀 포함 48,861 = 완료 48,759 + 사용자 22 + 합성 격리 80. real2 누출 0/2,050, 합성 234/234, 전체 완료 76,655. 감사 큐·번역 큐 0. Release·Han·HookProbe 빌드 경고/오류 0, 패키지 조회 19,228·동적 4,136, 단위 29/29·pipeline 31/31, validate PASS CONTENT 6816 12412, 중복 신규 0.
