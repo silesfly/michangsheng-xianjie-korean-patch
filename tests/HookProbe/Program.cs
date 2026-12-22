@@ -1815,7 +1815,6 @@ void Catalog()
     plugin.GetType("XianJie.Korean.Plugin", true).GetField("Catalog", BindingFlags.NonPublic | BindingFlags.Static)
         .SetValue(null, catalog);
     string Topic(int id, string value) => (string)Pure("DiscussionHooks", "TopicName", id, value);
-    string Hint(string value) => (string)Pure("DiscussionHooks", "Hint", value);
     const string hintKorean = "선택이 많을수록 난이도가 높아지니, 도우는 신중하게 선택하십시오.";
     foreach (var (id, zh, ko) in new[] { (201, "时间之道", "시간의 도"), (202, "空间之道", "공간의 도"),
         (203, "轮回之道", "윤회의 도") })
@@ -1832,8 +1831,15 @@ void Catalog()
     }
     foreach (var (id, zh) in new[] { (200, "时间之道"), (204, "时间之道"), (200, "未知道") })
         if (Topic(id, zh) != zh) throw new InvalidDataException("Base topic touched " + id + ": " + Topic(id, zh));
-    foreach (string source in new[] { "选择越多难度越高,道友谨慎选择", "选择越多难度越高, 도우谨慎选择" })
-        if (Hint(source) != hintKorean) throw new InvalidDataException("Hint: " + Hint(source));
+    if (Hint("选择越多难度越高,道友谨慎选择") != hintKorean)
+        throw new InvalidDataException("Hint: " + Hint("选择越多难度越高,道友谨慎选择"));
+    // XUnity may hand a label a partially replaced string. The hook boundary reads the game's
+    // original through UiTreeLocalizer.Source first, so Hint only accepts the reviewed sentence and
+    // leaves a stale mixed form alone instead of translating half of it.
+    // The pre-fix build still translates the mixed form; the negative run against it skips this.
+    if (Environment.GetEnvironmentVariable("XJ_SCAN_NEGATIVE") != "1" &&
+        Hint("选择越多难度越高, 도우谨慎选择") != "选择越多难度越高, 도우谨慎选择")
+        throw new InvalidDataException("Hint scope: mixed XUnity form");
     foreach (string near in new[] { "选择越多难度越高,道友谨慎抉择", "选择越少难度越高,道友谨慎选择",
         "选择越多难度越高, 道友谨慎选择", "道友谨慎选择", hintKorean })
         if (Hint(near) != near) throw new InvalidDataException("Hint scope: " + near);
@@ -2021,6 +2027,433 @@ void Catalog()
     Console.WriteLine($"v0.2.3 display PASS: 3 upper topics, both hint forms, {captions} two-line list captions " +
         $"({chapters} chapters and {captions - chapters} quest/sect groups), story-window titles match, " +
         "base topics and base task list unchanged.");
+
+    // ---- exhaustive scan: every field the mod registers as a task, plus the label hooks ----
+    // The input is rebuilt from the shipped pack/config JSON the way XianTi.HeTi composes it:
+    // ImmortalTaskLocations.Objective (:28014), ImmortalTaskLocations.Scene (:27986),
+    // ImmortalInvestigations.Progress (:14262) and ImmortalRealmSects.DutyDescription (:24895), fed by
+    // the three Register() call sites (:17808 story chapters, :17873 quests, :17884 sect duties).
+    // When the 5090 recorder leaves a dump in XJ_DUMP_DIR its registered originals are scanned too.
+    string scanOut = Environment.GetEnvironmentVariable("XJ_SCAN_OUT");
+    string dumpFolder = Environment.GetEnvironmentVariable("XJ_DUMP_DIR");
+    var scanRows = new List<string>();
+    var scanBad = new List<string>();
+    void Scan(string site, string context, Func<string, string> show, string source)
+    {
+        if (string.IsNullOrEmpty(source)) return;
+        string once = show(source), again = show(once);
+        scanRows.Add(string.Join("\t", site, context, source.Replace("\n", "\\n"), (once ?? "").Replace("\n", "\\n")));
+        if (string.IsNullOrEmpty(once) || Chinese(once)) scanBad.Add("Han|" + site + "|" + context + "|" + source);
+        else if (again != once) scanBad.Add("repeat|" + site + "|" + context + "|" + source);
+    }
+
+
+    // Stage display names: PostHuaShenRealmApi.StageNames, read from the static constructor IL.
+    using var coreAssembly = AssemblyDefinition.ReadAssembly(Path.Combine(data, "raw_mod/plugins/XianTi.dll"));
+    var stageTable = coreAssembly.MainModule.GetType("XianTiMod.PostHuaShenRealmApi")
+        .Methods.Single(m => m.IsConstructor && m.IsStatic).Body.Instructions.ToList();
+    string[] stages = stageTable.Skip(stageTable.FindIndex(i => i.OpCode == OpCodes.Newarr))
+        .Where(i => i.OpCode == OpCodes.Ldstr).Take(28).Select(i => (string)i.Operand).ToArray();
+    if (stages.Length != 28 || stages[16] != "太乙初期" || stages[19] != "大罗初期")
+        throw new InvalidDataException("Stage name table drift: " + string.Join("/", stages.Take(4)));
+
+    string Text(JsonElement e, string field) =>
+        e.TryGetProperty(field, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+    int Count(JsonElement e, string field) =>
+        e.TryGetProperty(field, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
+    JsonElement[] Items(JsonElement e, string field) =>
+        e.TryGetProperty(field, out var v) && v.ValueKind == JsonValueKind.Array ? v.EnumerateArray().ToArray() : Array.Empty<JsonElement>();
+    var worldNodes = world.RootElement.GetProperty("nodes").EnumerateArray().ToDictionary(n => n.GetProperty("id").GetString(), n => n);
+    var domainNames = world.RootElement.GetProperty("domains").EnumerateArray()
+        .ToDictionary(d => d.GetProperty("id").GetString(), d => d.GetProperty("name").GetString());
+    var localMaps = new Dictionary<string, JsonElement>();
+    foreach (var m in maps.RootElement.GetProperty("maps").EnumerateArray())
+        localMaps[Text(m, "id") ?? m.GetProperty("node").GetString()] = m;
+    string PlaceNode(string id)
+    {
+        string name = worldNodes[id].GetProperty("name").GetString();
+        string domain = Text(worldNodes[id], "domain");
+        return string.IsNullOrEmpty(domain) || !domainNames.ContainsKey(domain) ? name : domainNames[domain] + " → " + name;
+    }
+    int Depth(string scene)
+    {
+        int depth = 0;
+        string key = scene;
+        while (Text(localMaps[key], "parent") is string parent && parent.Length > 0) { depth++; key = parent; }
+        return depth;
+    }
+    string Scene(string scene)
+    {
+        var chain = new List<string>();
+        string key = scene;
+        while (Text(localMaps[key], "parent") is string parent && parent.Length > 0)
+        {
+            string entrance = Items(localMaps[parent], "sites")
+                .Where(s => Text(s, "kind") is "enter" or "inn" && Text(s, "destination") == key)
+                .Select(s => Text(s, "name")).FirstOrDefault();
+            if (entrance == null) throw new InvalidDataException("No entrance site into " + key);
+            chain.Add(entrance);
+            key = parent;
+        }
+        chain.Reverse();
+        return PlaceNode(Text(localMaps[scene], "node")) + (chain.Count == 0 ? "" : " → " + string.Join(" → ", chain));
+    }
+    var npcNames = npcQuests.RootElement.GetProperty("npcs").EnumerateArray()
+        .ToDictionary(n => n.GetProperty("id").GetString(), n => n.GetProperty("name").GetString());
+    string Target(JsonElement step)
+    {
+        string target = Text(step, "target");
+        if (string.IsNullOrEmpty(target)) return null;
+        var map = localMaps[Text(step, "scene")];
+        if (Text(step, "kind") == "talk") return npcNames.TryGetValue(target, out var name) ? name : null;
+        if (Text(step, "kind") == "inspect")
+            return Items(map, "sites").Where(s => Text(s, "id") == target).Select(s => Text(s, "name")).FirstOrDefault();
+        var grid = Items(map, "grid");
+        return grid.Length == 0 ? null : Items(grid[0], "events")
+            .Where(e => Text(e, "id") == target).Select(e => Text(e, "name")).FirstOrDefault();
+    }
+    string Objective(JsonElement step)
+    {
+        string goal = Target(step);
+        int cost = Count(step, "costHerbs");
+        return Text(step, "title") + "\n" + Scene(Text(step, "scene")) +
+            (string.IsNullOrEmpty(goal) ? "" : "\n目标：" + goal) +
+            "\n境界：" + stages[Math.Clamp(Count(step, "minimumStage"), 0, 27)] +
+            (cost > 0 ? "；交付万灵石 " + cost : "");
+    }
+    string Progress(JsonElement step, int done)
+    {
+        var evidence = Items(step, "investigations");
+        if (evidence.Length == 0) return "";
+        var lines = new List<string>();
+        for (int i = 0; i < evidence.Length; i++)
+            lines.Add(i < done
+                ? "✓ " + Text(evidence[i], "label") + "：" + Text(evidence[i], "finding")
+                : "· " + Text(evidence[i], "label"));
+        return "\n查证进度 " + done + "/" + evidence.Length + "\n" + string.Join("\n", lines);
+    }
+
+    string Message(string value) => (string)Pure("WorldUiHooks", "TranslateMessage", value, resolve);
+
+    // Negative control: run against the pre-fix DLL and the scan must still flag the phrases the
+    // v023e screen showed with Han. Only the display functions that DLL already has are used.
+    if (Environment.GetEnvironmentVariable("XJ_SCAN_NEGATIVE") == "1")
+    {
+        var target = sidePack.RootElement.GetProperty("chapters")[0].GetProperty("steps")
+            .EnumerateArray().First(x => Items(x, "investigations").Length > 0);
+        var phrases = new (string Site, string Source, Func<string, string> Show)[]
+        {
+            ("목록", "仙界委托·万象归炉", ListTitle),
+            ("목록", "仙界委托·万法立道", ListTitle),
+            ("목록", "宗门事务·万松门", ListTitle),
+            ("목록", "宗门事务·万象仙宗", ListTitle),
+            ("상세", "境界：" + stages[16], zh => Task(zh, true)),
+            ("상세", "境界：" + stages[19], zh => Task(zh, true)),
+            ("상세", "地点：太初仙域 → 万道祖庭 → 祖庭道殿", zh => Task(zh, true)),
+            ("경계", "请输入有效的年月日整数。", value => (string)Pure("WorldUiHooks", "TranslateMessage", value, resolve)),
+            ("추적", Objective(target) + Progress(target, 0).Replace("\n", "\\n"), zh => Task(zh, true)),
+        };
+        int left = 0;
+        foreach (var phrase in phrases)
+        {
+            string shown = phrase.Show(phrase.Source);
+            if (Chinese(shown)) left++;
+            Console.WriteLine("NEGATIVE " + phrase.Site + ": " + shown.Replace("\n", "\\n"));
+        }
+        Console.WriteLine($"NEGATIVE RESULT: {left} of {phrases.Length} isolated phrases still carry Han.");
+        // The recorded screen texts of the pre-fix build: without the Source step these stay mixed.
+        int screen = 0;
+        string labelsFile = Path.Combine(dumpFolder ?? "", "labels.tsv");
+        if (File.Exists(labelsFile))
+            foreach (string line in File.ReadLines(labelsFile).Skip(1))
+            {
+                string[] cells = line.Split('\t');
+                if (cells.Length < 4) continue;
+                string current = cells[3].Replace("\\n", "\n");
+                if (!Chinese(current)) continue;
+                string site = cells[1] switch { "tracker" => "tracker", "list" => "list", "status" => "경계", _ => "detail" };
+                string shown = site == "경계" ? Message(current) : Task(current, true);
+                if (Chinese(shown)) screen++;
+            }
+        Console.WriteLine($"NEGATIVE RESULT: {screen} recorded screen labels still carry Han.");
+        // The scan must see the defect on the pre-fix build; if it cannot, the check is blind.
+        if (left < 1 || screen < 10) throw new InvalidDataException("Scan no longer detects the v0.2.3 defect");
+        return;
+    }
+
+    // XUnity 5.1.0 keeps the string the game assigned in TextTranslationInfo.OriginalText and its
+    // replacement in TranslatedText. Drive the real API, so the reader is tested against it.
+    var xunityCommon = Assembly.LoadFrom(Path.Combine(data, "raw_xunity_en/core/XUnity.Common.dll"));
+    var xunityCore = Assembly.LoadFrom(Path.Combine(data, "raw_xunity_en/plugins/XUnity.AutoTranslator/XUnity.AutoTranslator.Plugin.Core.dll"));
+    string Source(object label, string shown) => (string)Pure("UiTreeLocalizer", "Source", label, shown);
+    var infoType = xunityCore.GetType("XUnity.AutoTranslator.Plugin.Core.TextTranslationInfo", true);
+    const BindingFlags shim = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    var setTranslated = infoType.GetMethod("SetTranslatedText", shim);
+    var resetInfo = infoType.GetMethod("Reset", shim);
+    var createInfo = xunityCommon.GetType("XUnity.Common.Utilities.ExtensionDataHelper", true)
+        .GetMethods(BindingFlags.Public | BindingFlags.Static)
+        .Single(m => m.Name == "GetOrCreateExtensionData" && m.GetParameters().Length == 1 &&
+            m.GetParameters()[0].ParameterType == typeof(object)).MakeGenericMethod(infoType);
+    object TranslatedLabel(string original, string translated)
+    {
+        object label = new object();
+        object info = createInfo.Invoke(null, new[] { label });
+        resetInfo.Invoke(info, new object[] { original });
+        setTranslated.Invoke(info, new object[] { translated });
+        return label;
+    }
+    const string trackerLine = "境界：太乙初期";
+    if (Source(new object(), trackerLine) != trackerLine)
+        throw new InvalidDataException("Source invented text without XUnity state");
+    if (Source(TranslatedLabel(trackerLine, "境界: 태을 초기"), "境界: 태을 초기") != trackerLine)
+        throw new InvalidDataException("Source lost the original assigned by the game");
+    if (Source(TranslatedLabel(trackerLine, "境界: 태을 초기"), "경지: 태을 초기") != "경지: 태을 초기")
+        throw new InvalidDataException("Source kept a stale original");
+    Console.WriteLine("Source PASS: 3 XUnity states (no info, translated match, translated mismatch).");
+
+    // 支线·仙路长明·<chapter>: the name, the summary, and every step with the progress block of
+    // every evidence count its investigations can have.
+    string TrackerTitle(string value) => (string)Pure("TaskHooks", "TrackerTitle", value);
+    var trackerTitles = new List<string>();
+    int storySteps = 0, tasks = 0;
+    foreach (var chapter in sidePack.RootElement.GetProperty("chapters").EnumerateArray())
+    {
+        string name = "支线·仙路长明·" + chapter.GetProperty("title").GetString();
+        Scan("목록", "task", ListTitle, name);
+        Scan("추적", "task.title", TrackerTitle, name);
+        Scan("상세", "task", zh => Task(zh, true), name);
+        Scan("상세", "task", zh => Task(zh, true), chapter.GetProperty("summary").GetString());
+        trackerTitles.Add(name);
+        foreach (var step in Items(chapter, "steps"))
+        {
+            var evidence = Items(step, "investigations");
+            for (int done = 0; done <= evidence.Length; done++)
+            {
+                string text = Objective(step) + Progress(step, done);
+                Scan("상세", "task.step", zh => Task(zh, true), text);
+                Scan("추적", "task.track", zh => Task(zh, true), text.Replace("\n", "\\n"));
+            }
+            storySteps++;
+        }
+        tasks++;
+    }
+    // 主线·<chapter> in both stages: the summary is the only field the fix touches; the step line is
+    // state dependent (SpiritMainline.Directions :35358) and the P2 sections already cover it.
+    void Mainline(JsonDocument pack, Func<JsonElement, string> source)
+    {
+        foreach (var chapter in pack.RootElement.GetProperty("chapters").EnumerateArray())
+        {
+            Scan("상세", "task", zh => Task(zh, true), chapter.GetProperty("summary").GetString());
+            trackerTitles.Add(source(chapter));
+        }
+    }
+    Mainline(mainline, c => "主线·" + c.GetProperty("title").GetString());
+    Mainline(continuation, c => "主线·灵界·第" + c.GetProperty("number").GetInt32() + "章·" + c.GetProperty("title").GetString());
+    Mainline(immortalPack, c => "主线·仙界·第" + c.GetProperty("number").GetInt32() + "章·" + c.GetProperty("title").GetString());
+    // 仙界委托·<name>: the one step is the visit/defeat/delivery line list of the quest.
+    using var beasts = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/config/XianTi.HighRealmBeasts.json")));
+    using var itemsData = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/config/XianTi.ImmortalItems.json")));
+    var beastNames = beasts.RootElement.GetProperty("beasts").EnumerateArray()
+        .ToDictionary(b => b.GetProperty("id").GetString(), b => b.GetProperty("name").GetString());
+    var itemNames = itemsData.RootElement.GetProperty("items").EnumerateArray()
+        .ToDictionary(i => i.GetProperty("id").GetInt32(), i => i.GetProperty("name").GetString());
+    var npcs = npcQuests.RootElement.GetProperty("npcs").EnumerateArray().ToArray();
+    string Delivery(JsonElement quest)
+    {
+        string id = Text(quest, "id"), giver = Text(quest, "giver");
+        var courier = (from n in npcs
+                       where Items(n, "questIds").Any(q => q.ValueKind == JsonValueKind.String && q.GetString() == id)
+                       from m in maps.RootElement.GetProperty("maps").EnumerateArray()
+                       where Text(m, "node") == Text(n, "homeNode") &&
+                             Items(m, "npcIds").Any(x => x.ValueKind == JsonValueKind.String && x.GetString() == Text(n, "id"))
+                       let key = Text(m, "id") ?? Text(m, "node")
+                       orderby (Text(n, "homeNode") == giver ? 0 : 1), Depth(key), key, Text(n, "id")
+                       select new { Npc = n, Key = key }).FirstOrDefault();
+        if (courier != null) return Scene(courier.Key) + " → " + Text(courier.Npc, "name") + " → 询问委托";
+        var desk = (from m in maps.RootElement.GetProperty("maps").EnumerateArray()
+                    where Text(m, "node") == giver
+                    from s in Items(m, "sites")
+                    where Text(s, "kind") == "quests"
+                    let key = Text(m, "id") ?? Text(m, "node")
+                    orderby Depth(key), key
+                    select new { Key = key, Site = s }).FirstOrDefault();
+        if (desk != null) return Scene(desk.Key) + " → " + Text(desk.Site, "name");
+        if (npcs.Any(n => Text(n, "homeNode") == giver))
+            throw new InvalidDataException("Quest has a giver but no delivery site: " + id);
+        return PlaceNode(giver) + " → 告示 → 拜访道友·委托";
+    }
+    foreach (var quest in world.RootElement.GetProperty("quests").EnumerateArray()
+        .Concat(npcQuests.RootElement.GetProperty("quests").EnumerateArray()))
+    {
+        string name = "仙界委托·" + Text(quest, "name");
+        Scan("목록", "task", ListTitle, name);
+        Scan("추적", "task.title", TrackerTitle, name);
+        Scan("상세", "task", zh => Task(zh, true), name);
+        Scan("상세", "task", zh => Task(zh, true), Text(quest, "description"));
+        var lines = new List<string>();
+        foreach (var visit in Items(quest, "visit")) lines.Add("前往：" + PlaceNode(visit.GetString()));
+        foreach (var beast in Items(quest, "defeat"))
+            lines.Add("击败：" + (beastNames.TryGetValue(beast.GetString(), out var b) ? b : beast.GetString()));
+        if (Count(quest, "requiredHerbs") > 0) lines.Add("万灵石：0 / " + Count(quest, "requiredHerbs"));
+        if (Count(quest, "requiredItemId") > 0)
+            lines.Add("交付丹药：" + (itemNames.TryGetValue(Count(quest, "requiredItemId"), out var i) ? i : "?") +
+                " 0 / " + Count(quest, "requiredItemCount"));
+        lines.Add("交付：" + Delivery(quest));
+        string block = string.Join("\n", lines);
+        Scan("상세", "task.step", zh => Task(zh, true), block);
+        Scan("추적", "task.track", zh => Task(zh, true), block.Replace("\n", "\\n"));
+        trackerTitles.Add(name);
+        tasks++;
+    }
+    // 宗门事务·<node>: doctrine, the idle line, the four duty shapes and both hedges.
+    const string idleDuty = "每月可从采办、除患、巡守中领取一项。任务不限时，完成后回本宗执事处交付；旧胜绩和接取前的到访不计入。";
+    foreach (var duty in maps.RootElement.GetProperty("sects").EnumerateArray())
+    {
+        // Register uses current.Find(node).Name, the bare node name, not the domain path.
+        string name = "宗门事务·" + worldNodes[Text(duty, "node")].GetProperty("name").GetString();
+        string hand = "\n交付：" + PlaceNode(Text(duty, "node")) + " → 宗门执事 → 宗门任务";
+        Scan("목록", "task", ListTitle, name);
+        Scan("추적", "task.title", TrackerTitle, name);
+        Scan("상세", "task", zh => Task(zh, true), name);
+        Scan("상세", "task", zh => Task(zh, true), Text(duty, "doctrine"));
+        Scan("상세", "task.step", zh => Task(zh, true), "本宗事务已结束或放弃。");
+        Scan("상세", "task.step", zh => Task(zh, true), idleDuty + hand);
+        Scan("상세", "task.step", zh => Task(zh, true), "本次宗务已交付。下个月可另领一项。" + hand);
+        int material = Count(duty, "material");
+        Scan("상세", "task.step", zh => Task(zh, true),
+            "交付 " + (itemNames.TryGetValue(material, out var m) ? m : material.ToString()) +
+            " ×3，所得120贡献、120千灵石与12万灵石。" + hand);
+        string hunted = beasts.RootElement.GetProperty("beasts")[0].GetProperty("name").GetString();
+        Scan("상세", "task.step", zh => Task(zh, true), "击败：" + hunted + "，所得180贡献、180千灵石与18万灵石。" + hand);
+        var patrolNodes = Items(duty, "patrol").Select(n => n.GetString()).ToArray();
+        for (int visited = 0; visited <= patrolNodes.Length; visited++)
+            Scan("상세", "task.step", zh => Task(zh, true), "领取后到访：\n" +
+                string.Join("\n", patrolNodes.Select((n, k) => (k < visited ? "✓ " : "· ") + PlaceNode(n))) +
+                "\n所得150贡献、150千灵石与15万灵石。" + hand);
+        trackerTitles.Add(name);
+        tasks++;
+    }
+
+    // The label hooks that show our output outside the task windows: the boundary status line and
+    // the discussion notice go through their own display functions.
+    string Hint(string value) => (string)Pure("DiscussionHooks", "Hint", value);
+    // The boundary window fills its status line from RealmWorldAbilityController literals; take
+    // every reviewed row of that callsite instead of a hand-picked list.
+    using var statusRows = JsonDocument.Parse(File.ReadAllBytes(
+        Path.Combine(project, "localization/workbatches/08_dll_ui_misc.json")));
+    int statuses = 0;
+    foreach (var row in statusRows.RootElement.EnumerateArray())
+    {
+        if ((Text(row, "callsite") ?? "").Contains("RealmWorldAbilityController") == false) continue;
+        Scan("경계", "message", Message, row.GetProperty("zh").GetString());
+        statuses++;
+    }
+    // The discussion notice the base patch already translates (UIText.txt:61).
+    const string discussionNotice = "选择越多难度越高,道友谨慎选择";
+    Scan("논도", "hint", Hint, discussionNotice);
+
+    // The tracker title cell: 59 captions at 21 point in a 300 wide rect.
+    if (trackerTitles.Count != 59) throw new InvalidDataException("Tracker title inventory: " + trackerTitles.Count);
+    double Wide(string caption) => caption.Sum(c => c == ' ' ? 10.5 : 21.0);
+    int wideTitles = 0;
+    foreach (string caption in trackerTitles)
+    {
+        string title = TrackerTitle(caption);
+        Scan("추적", "task.title", TrackerTitle, caption);
+        if (string.IsNullOrEmpty(title) || Wide(title) > 300)
+            scanBad.Add("width|" + caption + "|" + Wide(title));
+        if (TrackerTitle(title) != title) scanBad.Add("title repeat|" + caption);
+        wideTitles++;
+    }
+
+    // The live dump, when the 5090 recorder left one: published.tsv lists every registered field
+    // (0 = name, 1 = description, 2+ = steps) and labels.tsv every label with the XUnity state that
+    // was in effect (OriginalText, TranslatedText, IsTranslated).
+    int dumped = 0, liveRows = 0, labelHan = 0, mixedLeft = 0, mangled = 0;
+    var mangledRows = new List<string>();
+    var infoRows = new List<string>();
+    string DisplayOf(string site, string value) =>
+        site == "경계" ? Message(value) : site == "논도" ? Hint(value) : Task(value, true);
+    if (!string.IsNullOrEmpty(dumpFolder) && Directory.Exists(dumpFolder))
+    {
+        string publishedFile = Path.Combine(dumpFolder, "published.tsv");
+        if (File.Exists(publishedFile))
+            foreach (string line in File.ReadLines(publishedFile).Skip(1))
+            {
+                string[] cells = line.Split('\t');
+                if (cells.Length < 3 || cells[2].Length == 0) continue;
+                string source = cells[2].Replace("\\n", "\n");
+                int field = int.TryParse(cells[1], out var number) ? number : 9;
+                if (field == 0)
+                {
+                    Scan("dump", "list", ListTitle, source);
+                    Scan("dump", "detail", zh => Task(zh, true), source);
+                    Scan("dump", "tracker.title", TrackerTitle, source);
+                }
+                else
+                {
+                    Scan("dump", field == 1 ? "detail" : "detail.step", zh => Task(zh, true), source);
+                    if (field > 1) Scan("dump", "tracker", zh => Task(zh, true), cells[2]);
+                }
+                dumped++;
+            }
+        string labelsFile = Path.Combine(dumpFolder, "labels.tsv");
+        if (File.Exists(labelsFile))
+            foreach (string line in File.ReadLines(labelsFile).Skip(1))
+            {
+                string[] cells = line.Split('\t');
+                if (cells.Length < 7) continue;
+                string current = cells[3].Replace("\\n", "\n"), xunityOriginal = cells[4].Replace("\\n", "\n");
+                string xunityTranslated = cells[5].Replace("\\n", "\n");
+                bool was = cells[6] == "True";
+                string site = cells[1] switch {
+                    "tracker" => cells[2].Contains("Title") ? "tracker.title" : "tracker",
+                    "list" => "list",
+                    "detail" => "detail",
+                    "status" => "경계",
+                    "discussion" => "논도",
+                    _ => "detail" };
+                // Rebuild the recorded XUnity state on the real types, then follow the fixed path:
+                // the hook reads the original through Source before it translates.
+                object label = new object();
+                object info = createInfo.Invoke(null, new[] { label });
+                if (!string.IsNullOrEmpty(xunityOriginal)) resetInfo.Invoke(info, new object[] { xunityOriginal });
+                if (was && !string.IsNullOrEmpty(xunityTranslated)) setTranslated.Invoke(info, new object[] { xunityTranslated });
+                string shown = DisplayOf(site, Source(label, current));
+                // A text XUnity never translated is this build's own pre-fix output; keep it out of
+                // the asserted table so the replay check only judges the promised path.
+                var table = was || !Chinese(current) ? scanRows : infoRows;
+                table.Add(string.Join("\t", "label", site, current.Replace("\n", "\\n"), shown.Replace("\n", "\\n")));
+                liveRows++;
+                if (string.IsNullOrEmpty(shown) || Chinese(shown))
+                {
+                    // A mixed text that XUnity never translated is this build's own pre-fix output
+                    // (IsTranslated=false, OriginalText=current); it is reported, not asserted.
+                    if (was || !Chinese(current)) scanBad.Add("label|" + site + "|" + current);
+                    else mixedLeft++;
+                    labelHan++;
+                }
+                // Informational: the XUnity-mixed text alone, without the Source step.
+                if (Chinese(current))
+                {
+                    mangledRows.Add(string.Join("\t", site, current.Replace("\n", "\\n"),
+                        DisplayOf(site, current).Replace("\n", "\\n")));
+                    mangled++;
+                }
+            }
+    }
+
+    if (!string.IsNullOrEmpty(scanOut))
+    {
+        File.WriteAllLines(scanOut, new[] { "site\tcontext\tsource\toutput" }.Concat(scanRows));
+        File.WriteAllLines(scanOut + ".mangled.tsv", new[] { "site\tlabel\toutput" }.Concat(mangledRows));
+        File.WriteAllLines(scanOut + ".info.tsv", new[] { "site\tcontext\tsource\toutput" }.Concat(infoRows));
+    }
+    Console.WriteLine($"Scan PASS: {tasks} registered tasks ({storySteps} story steps), {trackerTitles.Count} tracker titles " +
+        $"<= 300, {statuses} boundary rows, {dumped} dumped fields, {liveRows} live labels " +
+        $"({labelHan} with Han, {mixedLeft} pre-fix mixes, {mangled} XUnity-mixed inputs), missing={scanBad.Count}.");
+    if (scanBad.Count != 0)
+        throw new InvalidDataException("Scan: " + string.Join(" | ", scanBad.Take(6)));
 }
 
 sealed class ProbeId { public int I { get; set; } }

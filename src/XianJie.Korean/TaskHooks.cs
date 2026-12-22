@@ -120,21 +120,57 @@ namespace XianJie.Korean
             // A null or empty caption has nothing to break, and Translate(null) would reach Caption.Split.
             if (string.IsNullOrEmpty(source)) return source;
             string shown = Translate(source);
+            if (!Shape(shown, out string head, out string title, out _)) return shown;
+            return head.Length <= 8 && title.Length > 0 ? head + "\n" + title : shown;
+        }
+
+        // The tracker title cell is 300 wide (21 per Korean glyph, 10.5 per space at the label's
+        // 21 point size), which cuts «지선 · 선로장명 · 제일장 · 명부에서 사라진 이름» (525) on
+        // the right edge. A chapter caption keeps only its chapter marker and title, and a quest or
+        // sect caption keeps its whole name. The title alone is the second stage, used only when
+        // a later caption grows past the cell. The detail window keeps the whole caption.
+        internal static string TrackerTitle(string source)
+        {
+            if (string.IsNullOrEmpty(source)) return source;
+            string shown = Translate(source);
+            if (!Shape(shown, out _, out string title, out string marker)) return shown;
+            if (marker == null) return shown;
+            string caption = marker + " " + title;
+            return Width(caption) <= TitleWidth ? caption : title;
+        }
+
+        // The tracker title cell draws at 21 point; these are its measured glyph widths.
+        private const double TitleWidth = 300, GlyphWidth = 21, SpaceWidth = 10.5;
+        private static double Width(string caption)
+        {
+            double width = 0;
+            foreach (char c in caption) width += c == ' ' ? SpaceWidth : GlyphWidth;
+            return width;
+        }
+
+        // The list cell and the tracker title shorten the same owned caption, so they share this
+        // split. A chapter caption yields the section head (구역 + 장 번호) and the chapter title;
+        // a quest or sect caption yields its group head and the name and no chapter marker. Any
+        // other caption keeps its shape and false is returned.
+        private static bool Shape(string shown, out string head, out string title, out string marker)
+        {
+            head = title = marker = null;
             string[] parts = Caption.Split(shown);
-            int marker = Array.FindIndex(parts, Chapter.IsMatch);
-            string first, second;
-            if (marker > 0 && marker < parts.Length - 1 && Head(parts, marker, out string realm))
+            int at = Array.FindIndex(parts, Chapter.IsMatch);
+            if (at > 0 && at < parts.Length - 1 && Head(parts, at, out string realm))
             {
-                first = realm == null ? parts[marker] : realm + " " + parts[marker];
-                second = string.Join(" · ", parts, marker + 1, parts.Length - marker - 1);
+                marker = parts[at];
+                head = realm == null ? marker : realm + " " + marker;
+                title = string.Join(" · ", parts, at + 1, parts.Length - at - 1);
+                return true;
             }
-            else if (marker < 0 && parts.Length == 2 && Array.IndexOf(Groups, parts[0]) >= 0)
+            if (at < 0 && parts.Length == 2 && Array.IndexOf(Groups, parts[0]) >= 0)
             {
-                first = parts[0];
-                second = parts[1];
+                head = parts[0];
+                title = parts[1];
+                return true;
             }
-            else return shown;
-            return first.Length <= 8 && second.Length > 0 ? first + "\n" + second : shown;
+            return false;
         }
 
         // Reads the section head of a chapter caption: every piece before the chapter marker must
@@ -177,7 +213,7 @@ namespace XianJie.Korean
                 request = true;
             }
             if (!Owned(___curTask, request, out int id)) return;
-            UiTreeLocalizer.Label(___TitleText, Translate);
+            UiTreeLocalizer.Label(___TitleText, TrackerTitle);
             UiTreeLocalizer.Label(___TaskText, text =>
             {
                 if (!request && Published.TryGetValue(id, out var fields))

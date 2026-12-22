@@ -240,7 +240,7 @@ namespace XianJie.Korean
         {
             try
             {
-                string source = (string)conditionText.GetValue(____tiaoJian);
+                string source = UiTreeLocalizer.Source(____tiaoJian, (string)conditionText.GetValue(____tiaoJian));
                 string text = display.Condition(__1, source);
                 if (source == text) return;
                 conditionText.SetValue(____tiaoJian, text);

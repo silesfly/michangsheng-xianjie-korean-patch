@@ -93,6 +93,39 @@ namespace XianJie.Korean
             return Unit.Replace(s, m => "억만년월층단일"["亿万年月层阶日".IndexOf(m.Value[0])].ToString());
         }
 
+        private const string ProgressMark = "\n查证进度 ";
+
+        // Step text the mod publishes as «标题\n场景路径\n目标：…\n境界：…\n查证进度 0/2\n· …». Labels
+        // come from the reviewed story.choice rows and findings from story.info; a missing row keeps
+        // the whole original block instead of composing new Korean from the pieces.
+        private static string Progress(string source, Func<string,string,string> lookup)
+        {
+            int at = source.IndexOf(ProgressMark, StringComparison.Ordinal);
+            string head = Compose("task", source.Substring(0, at), lookup);
+            string mark = lookup("dll.literal", ProgressMark);
+            if (HasHan(head) || mark == ProgressMark) return null;
+            string[] rows = source.Substring(at + ProgressMark.Length).Split('\n');
+            if (!Regex.IsMatch(rows[0], @"\A[0-9]+/[0-9]+\z")) return null;
+            for (int i = 1; i < rows.Length; i++)
+            {
+                bool done = rows[i].StartsWith("✓ ", StringComparison.Ordinal);
+                if (!done && !rows[i].StartsWith("· ", StringComparison.Ordinal)) return null;
+                int colon = done ? rows[i].IndexOf('：') : rows[i].Length;
+                if (colon < 3) return null;
+                string label = lookup("story.choice", rows[i].Substring(2, colon - 2));
+                if (HasHan(label) || label.Length == 0 || label == rows[i].Substring(2, colon - 2)) return null;
+                if (!done)
+                {
+                    rows[i] = "· " + label;
+                    continue;
+                }
+                string finding = lookup("story.info", rows[i].Substring(colon + 1));
+                if (HasHan(finding) || finding.Length == 0 || finding == rows[i].Substring(colon + 1)) return null;
+                rows[i] = "✓ " + label + ": " + finding;
+            }
+            return head + mark + string.Join("\n", rows);
+        }
+
         internal static bool HasHan(string value) => !string.IsNullOrEmpty(value) && Han.IsMatch(value);
 
         internal static string Units(string value) =>
@@ -125,6 +158,15 @@ namespace XianJie.Korean
 
         private static string Compose(string context, string source, Func<string,string,string> lookup)
         {
+            // ImmortalInvestigations.Progress appends the investigation block to the step text
+            // (XianTi.HeTi.decompiled.cs:14265): «\n查证进度 N/M\n» and then one line per item,
+            // «· 라벨» until its evidence is found and «✓ 라벨：결과» afterwards. The detail window
+            // and the tracker read the same registered step text, so one rule covers both.
+            if (context == "task" && source.IndexOf(ProgressMark, StringComparison.Ordinal) > 0)
+            {
+                string block = Progress(source, lookup);
+                if (block != null) return block;
+            }
             if (context == "journal.rank")
             {
                 string ranked = Regex.Replace(source, @"\A([^\r\n]+) · 第([0-9]+)名\z", "$1 · $2위");

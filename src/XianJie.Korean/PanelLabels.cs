@@ -5,12 +5,9 @@ namespace XianJie.Korean
     // Shared Unity panel captions, keyed only by the original UTF-8 SHA-256.
     internal static class PanelLabels
     {
-        // 论道 selection hint (base patch UIText.txt:61). The base auto-translator's
-        // honorific rule (extra.txt:181) rewrites 道友 before the dictionary is reached,
-        // so the screen keeps the half-translated variant. Both accepted forms share
-        // the already reviewed sentence; this addon does not compose a new translation.
+        // 论道 selection hint (base patch UIText.txt:61). XUnity's original text is read back, so
+        // the base auto-translator's 道友 rule (extra.txt:181) no longer reaches this compare.
         internal const string DiscussionHint = "60e1414d2039e0c1e8573dff77fdb97ca0fe16f96081e6e675e281c8bdea98c0";
-        internal const string DiscussionHintPreempted = "d9317be374d8b1eaa6a203ea673d54d1f697caf557514e0ae16f38caea3f162e";
         internal const string DiscussionHintKorean = "선택이 많을수록 난이도가 높아지니, 도우는 신중하게 선택하십시오.";
 
         internal static readonly Dictionary<string,string> Korean = new Dictionary<string,string>
@@ -97,7 +94,6 @@ namespace XianJie.Korean
             { "d439e9f936c5706560a522231f26b82e99fcf76c986250fc91ff108898723a11", "제3회전" },
             { "d7d45684be35c8c1451fcb04966a9f505c5673c3188d3c9425b795fa0489fe25", "위키 백과" },
             { "d8b1ecffb7a7bcb2f06d113d17621e552152af3196c337dd5ea469b74f65df39", "과거 신분" },
-            { DiscussionHintPreempted, DiscussionHintKorean },
             { "daac8c048e7ce01d2000f3f834eea2679b2c676f6cf36b044af66f2cb277e3f1", "저희 게임을 즐겨 주셔서 감사합니다. 현재 테스트 단계라 재미있거나 이상한 문제부터 불편을 드리는 오류까지 발생할 수 있습니다. QQ 그룹 715413658에 가입하거나 오른쪽 QR 코드를 스캔해 제보해 주세요. (그룹 가입 시 깜짝 선물 교환 코드를 드립니다!)\n테스트 기간: 2019.1.1~2019.3.1\n(2019.3.15 재개 예정이며, 다시 내려받을 필요 없이 최신 버전으로 자동 업데이트됩니다.)" },
             { "db8db0530432bd1596cd1ef21016dfc12392548a4b82019f1b1d7a315e0a55c0", "살펴보기" },
             { "dd65c3d243844ec346accd1d970f06a8cf7bc7bfec3725ebf79673a6c86dad13", "장면 이름" },

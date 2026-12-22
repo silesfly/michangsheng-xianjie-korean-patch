@@ -26,8 +26,8 @@ namespace XianJie.Korean
             if (!(__instance is Component selector) || !selector) return;
             // One root only: the parent contains the selector, so walking both trees touched the
             // cells twice. The hint label is a static prefab label of the panel that sits next to
-            // the cells rather than under the selector, and Hint accepts only the two reviewed
-            // sources, so nothing else in the panel changes.
+            // the cells rather than under the selector, and Hint accepts only the reviewed sentence,
+            // so nothing else in the panel changes.
             var parent = selector.transform.parent;
             var root = parent ? parent : selector.transform;
             Component[] widgets;
@@ -56,14 +56,14 @@ namespace XianJie.Korean
         internal static string TopicName(int id, string source) =>
             id >= FirstUpperTopic && id <= LastUpperTopic ? Plugin.Show("UpperDao.name1", source) : source;
 
-        // The base patch already translates the original sentence (UIText.txt:61). The base
-        // auto-translator's 道友 rule (extra.txt:181) can rewrite it first, so the pre-empted
-        // half form is accepted as well. Any other text is returned unchanged.
+        // The base patch already translates the original sentence (UIText.txt:61). The label is read
+        // from XUnity's original text, so only that sentence is accepted; any other text returns
+        // unchanged.
         internal static string Hint(string source)
         {
             if (string.IsNullOrEmpty(source) || Plugin.Catalog == null) return source;
             string hash = Plugin.Catalog.Hash(source);
-            if (hash != PanelLabels.DiscussionHint && hash != PanelLabels.DiscussionHintPreempted) return source;
+            if (hash != PanelLabels.DiscussionHint) return source;
             return Plugin.Show("panel", source);
         }
     }
