@@ -17,6 +17,16 @@ namespace XianJie.Korean
         // The base chapters use Korean numerals and the continuations Arabic ones.
         private static readonly Regex Chapter = new Regex(
             @"\A제[0-9일이삼사오육칠팔구십백천]+장\z", RegexOptions.CultureInvariant);
+        // The list cell caption separates its pieces with « · » in the catalog rows and with «·» in
+        // the KOPATCH rows, so both split a caption into the same pieces.
+        private static readonly Regex Caption = new Regex(@"\s*·\s*", RegexOptions.CultureInvariant);
+        // Section heads the list may break a caption after, as the catalog publishes them for
+        // 灵界 / 仙界 / 支线 (kept), for 主线 / 仙路长明 (dropped because the realm places the
+        // chapter; «주선» is DynamicTextTranslator's fragment for 主线) and for 仙界委托 /
+        // 宗门事务 (the whole head is kept). A caption with any other head piece keeps its shape.
+        private static readonly string[] Realms = { "영계", "선계", "지선" };
+        private static readonly string[] Tags = { "메인 스토리", "주선", "선로장명" };
+        private static readonly string[] Groups = { "선계 의뢰", "종문 사무" };
         private static FieldInfo database;
         internal static void Install(PresentationHooks hooks)
         {
@@ -95,22 +105,49 @@ namespace XianJie.Korean
         }
 
         // The list cell is one narrow label and the unread badge sits over its top-right corner,
-        // so a chapter caption wraps exactly where the badge is. Only the list drops everything
-        // before the chapter marker and breaks there: «제일장» / «영계에 첫발을 딛다», and
-        // «제5장» / «백봉의 단절» for the continuation chapters that also carry a realm tag (the
-        // realm stays in the detail and tracker windows). The detail and tracker windows keep the
-        // whole caption (they use Translate), and applying this twice is a no-op because the
-        // result no longer splits into three pieces.
+        // so a long caption wraps exactly where the badge is. Every owned caption the mod publishes
+        // therefore breaks after its section head, and the first line stays within the eight
+        // characters the badge leaves:
+        //   «메인 스토리 · 제일장 · 영계에 첫발을 딛다»  → «제일장»  / «영계에 첫발을 딛다»
+        //   «메인 스토리 · 영계 · 제5장 · 백봉의 단절»  → «영계 제5장» / «백봉의 단절»
+        //   «지선 · 선로장명 · 제이장 · 안개 바다의 손님» → «지선 제이장» / «안개 바다의 손님»
+        //   «선계 의뢰·태허 진수», «종문 사무·능소검종» → head / title on two lines
+        // A caption whose shape matches no rule keeps its old translation, and the detail and
+        // tracker windows keep the whole caption (they use Translate). A second pass is a no-op:
+        // the shaped result has no separator left, and the untouched captions match no rule.
         internal static string ListTitle(string source)
         {
             string shown = Translate(source);
-            string[] parts = shown.Split(new[] { " · " }, StringSplitOptions.None);
-            if (parts.Length < 3 || parts[0] != Translate("主线")) return shown;
-            int marker = 1;
-            while (marker < parts.Length - 1 && !Chapter.IsMatch(parts[marker])) ++marker;
-            if (marker >= parts.Length - 1 || !Chapter.IsMatch(parts[marker])) return shown;
-            return parts[marker] + "\n" +
-                string.Join(" · ", parts, marker + 1, parts.Length - marker - 1);
+            string[] parts = Caption.Split(shown);
+            int marker = Array.FindIndex(parts, Chapter.IsMatch);
+            string first, second;
+            if (marker > 0 && marker < parts.Length - 1 && Head(parts, marker, out string realm))
+            {
+                first = realm == null ? parts[marker] : realm + " " + parts[marker];
+                second = string.Join(" · ", parts, marker + 1, parts.Length - marker - 1);
+            }
+            else if (marker < 0 && parts.Length == 2 && Array.IndexOf(Groups, parts[0]) >= 0)
+            {
+                first = parts[0];
+                second = parts[1];
+            }
+            else return shown;
+            return first.Length <= 8 && second.Length > 0 ? first + "\n" + second : shown;
+        }
+
+        // Reads the section head of a chapter caption: every piece before the chapter marker must
+        // be a realm (kept) or a campaign tag (dropped). An unknown piece means the caption is a
+        // title that happens to contain «·», so it keeps its old shape.
+        private static bool Head(string[] parts, int marker, out string realm)
+        {
+            realm = null;
+            for (int i = 0; i < marker; i++)
+            {
+                if (Array.IndexOf(Tags, parts[i]) >= 0) continue;
+                if (Array.IndexOf(Realms, parts[i]) < 0) return false;
+                if (realm == null) realm = parts[i];
+            }
+            return true;
         }
 
         private static void Details(MethodBase __originalMethod, object __0, object ___Name, object ___Desc,

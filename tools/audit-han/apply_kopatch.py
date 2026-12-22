@@ -47,6 +47,41 @@ def cs_string(value):
     return json.dumps(value, ensure_ascii=False)
 
 
+# Chapter captions came back in the short dictionary form this tool's own naming uses
+# ("지선·선로장명·제1장·명부 무명", "선계·제6장·수궐구사"), so the list cell and the story window
+# disagreed on the same chapter: workbatches 05/07 carry the reviewed titles (명부에서 사라진 이름,
+# 잊힌 맹약, 수궐의 옛일, 영계에 첫발을 딛다, 현황에서 흔적을 찾다, 종문을 골라 도를 묻다). The
+# composed caption keeps the reviewed title and the catalog's " · " separator; the chapter marker
+# follows the source (第一章 → 제일장, 第1章 → 제1장). Rows are keyed by the unchanged source hash.
+CHAPTER_CAPTIONS = {
+    "支线·仙路长明·第一章·名册无名": "지선 · 선로장명 · 제일장 · 명부에서 사라진 이름",
+    "支线·仙路长明·第二章·择门问道": "지선 · 선로장명 · 제이장 · 종문을 골라 도를 묻다",
+    "支线·仙路长明·第三章·被遗忘的旧约": "지선 · 선로장명 · 제삼장 · 잊힌 맹약",
+    "支线·仙路长明·第六章·守阙旧事": "지선 · 선로장명 · 제육장 · 수궐의 옛일",
+    "支线·仙路长明·第八章·仙路长明": "지선 · 선로장명 · 제팔장 · 선로장명",
+    "支线·第一章·名册无名": "지선 · 제일장 · 명부에서 사라진 이름",
+    "支线·第六章·守阙旧事": "지선 · 제6장 · 수궐의 옛일",
+    "灵界·第1章·初入灵界": "영계 · 제1장 · 영계에 첫발을 딛다",
+    "灵界·第2章·择门问道": "영계 · 제2장 · 종문을 골라 도를 묻다",
+    "灵界·第4章·玄荒寻踪": "영계 · 제4장 · 현황에서 흔적을 찾다",
+    "仙界·第1章·名册无名": "선계 · 제1장 · 명부에서 사라진 이름",
+    "仙界·第6章·守阙旧事": "선계 · 제6장 · 수궐의 옛일",
+}
+
+
+def apply_chapter_captions(universal, contexts):
+    """Replace the short KOPATCH form of the reviewed chapter captions."""
+    fixed = {sha(source): ko for source, ko in CHAPTER_CAPTIONS.items()}
+    for h, ko in fixed.items():
+        if h not in universal:
+            raise ValueError(f"reviewed chapter caption not in PASS rows: {h}")
+        universal[h] = ko
+        for key in contexts:
+            if key.endswith(":" + h):
+                contexts[key] = ko
+    return len(fixed)
+
+
 def lookup_context(route, context):
     if route == "registered-display":
         return "__kopatch"
@@ -218,6 +253,8 @@ def main():
             key = lookup_context(item["route"], item["context"]) + ":" + h
             contexts[key] = item["translation"]
 
+    chapter_captions = apply_chapter_captions(universal, contexts)
+
     # 5. Emit tracked KopatchLabels.cs (hash-only dictionary, same guard style as PanelLabels).
     out_cs = root / "src/XianJie.Korean/KopatchLabels.cs"
     lines = [
@@ -294,6 +331,7 @@ def main():
         "raw_hashes": len(universal),
         "context_overrides": len(contexts),
         "source_hash_conflicts": len(conflicts),
+        "chapter_captions": chapter_captions,
         "rerun_rows": len(rerun),
         "rerun_ids": [r["raw_id"] for r in rerun],
     }

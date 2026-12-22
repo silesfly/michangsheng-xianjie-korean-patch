@@ -286,6 +286,19 @@ void Inspect()
             .SequenceEqual(new[] { 0f, -36f, 1110f, 600f }) ||
         factory.Last().Operand is not MethodReference empty || empty.Name != "Empty")
         throw new InvalidDataException("BeastCards factory or controller drift");
+    // The mod publishes its tasks through ImmortalNativeTasks.Register into TaskJsonData with
+    // Type = 1 only, so the request/rumour tab (NTaskAllType) never holds a mod title and the list
+    // caption table needs no request-space row. RequestSpace() keeps the two ID spaces apart.
+    var nativeTasks = world.MainModule.GetType("XianTiHeTiMod.ImmortalNativeTasks")
+        ?? throw new InvalidDataException("ImmortalNativeTasks missing");
+    var taskRegister = nativeTasks.Methods.Single(m => m.Name == "Register" && m.Parameters.Count == 4 && m.IsStatic);
+    var taskBody = taskRegister.Body.Instructions;
+    if (!taskBody.Any(i => i.Operand is FieldReference field && field.Name == "TaskJsonData") ||
+        !taskBody.Any(i => i.OpCode == OpCodes.Stfld && i.Operand is FieldReference type && type.Name == "Type" &&
+            i.Previous?.OpCode == OpCodes.Ldc_I4_1) ||
+        taskBody.Any(i => i.Operand is string literal && literal == "NTaskAllType"))
+        throw new InvalidDataException("Task registration space");
+    Console.WriteLine("Task registration PASS: Request(Int32,String,String,List`1) stores TaskJsonData Type 1, no request-space row.");
     var panels = plugin.GetType("XianJie.Korean.PanelHooks", true);
     var height = panels.GetMethod("BeastHeight", BindingFlags.NonPublic | BindingFlags.Static);
     float Height(float y) => (float)height.Invoke(null, new object[] { y });
@@ -1831,57 +1844,89 @@ void Catalog()
     foreach (string baseLine in new[] { "主线·第一章·初入灵界", "支线·雪岭旧事", "不限时" })
         if (Task(baseLine, false) != baseLine) throw new InvalidDataException("Base task changed: " + baseLine);
 
-    // v0.2.3 badge fix: the list cell drops the campaign prefix and breaks after the chapter
-    // marker, so its first line stays clear of the unread badge. The detail and tracker captions
-    // keep the whole title, and a second pass through the list must not reshape the result.
+    // v0.2.3 badge fix: every caption the mod publishes breaks after its section head so the first
+    // line stays clear of the unread badge, while the detail and tracker captions keep the whole
+    // title. The list cell, the detail window and the story window must name the same chapter the
+    // same way: the KOPATCH rows and the catalog rows used to disagree on the chapter title.
     string ListTitle(string value) => (string)Pure("TaskHooks", "ListTitle", value);
-    const string fullChapter = "메인 스토리 · 제일장 · 영계에 첫발을 딛다";
-    string list = ListTitle("主线·第一章·初入灵界");
-    if (list != "제일장\n영계에 첫발을 딛다" || Chinese(list) || Task("主线·第一章·初入灵界", true) != fullChapter)
-        throw new InvalidDataException("Task list caption: " + list);
-    if (Task("主线·第一章·初入灵界", true).Contains('\n'))
-        throw new InvalidDataException("Detail caption broke: " + Task("主线·第一章·初入灵界", true));
-    // A label the list already holds in Korean (a re-opened list or a tab switch) takes the same
-    // path, and neither that label nor the shaped result changes on a second pass.
-    foreach (string again in new[] { fullChapter, list })
-        if (ListTitle(again) != list) throw new InvalidDataException("Second list pass changed: " + ListTitle(again));
-    // Every chapter this mod registers, straight from the shipped story packs.
+    var sep = new System.Text.RegularExpressions.Regex(@"\s*·\s*");
+    string[] Pieces(string caption) => sep.Split(caption);
+    string Title(string caption) => Pieces(caption).Last();
+    bool Marker(string piece) => System.Text.RegularExpressions.Regex.IsMatch(piece, "^제[0-9일이삼사오육칠팔구십백천]+장$");
+    // The realm words the catalog publishes for 灵界 / 仙界 / 支线. A caption whose head piece is not
+    // one of them (or one of the two campaign tags) keeps its old shape, so these are a spec.
+    string[] realmWords = { "영계", "선계", "지선" };
+    // The story-window title of every chapter, from the reviewed workbatches the package ships.
+    if (project == null) throw new InvalidDataException("PROJECT_ROOT is required for the story caption check");
+    var story = new Dictionary<string, string>();
+    foreach (string name in new[] { "05_mainline_spirit.json", "06_mainline_immortal.json", "07_sideline_storypacks.json" })
+    {
+        using var batchFile = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(project, "localization/workbatches", name)));
+        foreach (var row in batchFile.RootElement.EnumerateArray())
+        {
+            string zh = row.GetProperty("zh").GetString(), ko = row.GetProperty("ko").GetString();
+            // A chapter title row wins over a step row that reuses the same source string.
+            if (row.GetProperty("key").GetString().EndsWith(".title", StringComparison.Ordinal) || !story.ContainsKey(zh))
+                story[zh] = ko;
+        }
+    }
+    int captions = 0;
+    void Caption(string zh, string storyZh)
+    {
+        string full = Task(zh, true), list = ListTitle(zh);
+        string[] pieces = Pieces(full), lines = list.Split('\n');
+        string marker = Array.Find(pieces, Marker);
+        string realm = Array.Find(pieces, p => Array.IndexOf(realmWords, p) >= 0);
+        string head = marker == null ? pieces[0] : realm == null ? marker : realm + " " + marker;
+        string expected = storyZh == null ? Title(full)
+            : story.TryGetValue(storyZh, out var ko) ? Title(ko) : throw new InvalidDataException("Story title: " + storyZh);
+        if (lines.Length != 2 || lines[0] != head || head.Length > 8 || lines[1] != expected ||
+            Title(full) != lines[1] || Chinese(list) || Chinese(full) || full.Contains('\n') ||
+            ListTitle(list) != list || ListTitle(full) != list || ListTitle(full.Replace(" · ", "·")) != list)
+            throw new InvalidDataException("List caption: " + zh + " -> " + list);
+        captions++;
+    }
+    // Every title the mod publishes: the story pack chapters, the side campaign, the world quests
+    // and the sect duties. The chapter rows also prove the list cell, the detail window and the
+    // story window name the same chapter the same way.
     using var mainline = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/StoryPacks/SpiritMainline/mainline.json")));
     using var continuation = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/StoryPacks/SpiritMainline/continuation.draft.json")));
     using var immortalPack = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/StoryPacks/ImmortalMainlineNew/mainline.draft.json")));
+    using var sidePack = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/StoryPacks/ImmortalMainline/mainline.json")));
+    using var world = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/config/XianTi.ImmortalWorld.json")));
+    using var maps = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/config/XianTi.ImmortalLocalMaps.json")));
     int chapters = 0;
-    void EachChapter(JsonDocument pack, Func<JsonElement, string> source, string head)
+    void Chapters(JsonDocument pack, Func<JsonElement, string> source)
     {
         foreach (var c in pack.RootElement.GetProperty("chapters").EnumerateArray())
         {
-            string text = source(c);
-            string shown = ListTitle(text), intact = Task(text, true);
-            string[] lines = shown.Split('\n');
-            if (lines.Length != 2 || lines[0].Length > 8 || Chinese(shown) || intact.Contains('\n') ||
-                !intact.StartsWith(head, StringComparison.Ordinal) || ListTitle(shown) != shown)
-                throw new InvalidDataException("Chapter caption: " + text + " -> " + shown);
+            Caption(source(c), c.GetProperty("title").GetString());
             chapters++;
         }
     }
-    EachChapter(mainline, c => "主线·" + c.GetProperty("title").GetString(), "메인 스토리 · 제");
-    EachChapter(continuation, c => "主线·灵界·第" + c.GetProperty("number").GetInt32() + "章·" +
-        c.GetProperty("title").GetString(), "메인 스토리 · 영계 · 제");
-    EachChapter(immortalPack, c => "主线·仙界·第" + c.GetProperty("number").GetInt32() + "章·" +
-        c.GetProperty("title").GetString(), "메인 스토리 · 선계 · 제");
+    Chapters(mainline, c => "主线·" + c.GetProperty("title").GetString());
+    Chapters(continuation, c => "主线·灵界·第" + c.GetProperty("number").GetInt32() + "章·" + c.GetProperty("title").GetString());
+    Chapters(immortalPack, c => "主线·仙界·第" + c.GetProperty("number").GetInt32() + "章·" + c.GetProperty("title").GetString());
     if (chapters != 19) throw new InvalidDataException("Campaign chapter inventory: " + chapters);
-    // Short captions, the side campaign and the quests keep the old single line: they carry no
-    // mainline marker, and the reported badge overlap was on a mainline chapter, so these must
-    // not be reshaped.
-    using var campaignPack = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/StoryPacks/ImmortalMainline/mainline.json")));
-    using var immortalWorld = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/config/XianTi.ImmortalWorld.json")));
-    var kept = new List<string> { "비승 신화", "수련의 길", "천지 감오" };
-    kept.AddRange(campaignPack.RootElement.GetProperty("chapters").EnumerateArray()
-        .Select(c => "支线·仙路长明·" + c.GetProperty("title").GetString()));
-    kept.AddRange(immortalWorld.RootElement.GetProperty("quests").EnumerateArray()
-        .Select(q => "仙界委托·" + q.GetProperty("name").GetString()));
-    foreach (string source in kept)
-        if (ListTitle(source) != Task(source, true))
-            throw new InvalidDataException("List caption reshaped outside the mainline: " + source);
+    Chapters(sidePack, c => "支线·仙路长明·" + c.GetProperty("title").GetString());
+    foreach (var quest in world.RootElement.GetProperty("quests").EnumerateArray())
+        Caption("仙界委托·" + quest.GetProperty("name").GetString(), null);
+    var placeNames = world.RootElement.GetProperty("nodes").EnumerateArray()
+        .ToDictionary(n => n.GetProperty("id").GetString(), n => n.GetProperty("name").GetString());
+    foreach (var duty in maps.RootElement.GetProperty("sects").EnumerateArray())
+        Caption("宗门事务·" + placeNames[duty.GetProperty("node").GetString()], null);
+    if (captions != 52) throw new InvalidDataException("Task caption inventory: " + captions);
+    // The three base tasks the game adds are not ours, and a caption whose head is no known section
+    // head keeps its old single line even when it is short enough.
+    foreach (string baseTitle in new[] { "비승 신화", "수련의 길", "천지 감오" })
+    {
+        string shown = ListTitle(baseTitle);
+        if (shown != Task(baseTitle, true) || Chinese(shown) || shown.Contains('\n'))
+            throw new InvalidDataException("Base task caption: " + shown);
+    }
+    foreach (string plain in new[] { "支线·雪岭旧事" })
+        if (ListTitle(plain) != Task(plain, true) || ListTitle(plain).Contains('\n') || ListTitle(Task(plain, true)) != Task(plain, true))
+            throw new InvalidDataException("Caption reshaped outside the rule: " + plain);
 
     // Ownership goes through the real TaskHooks.Owned: inject only the row shape it reads, then
     // prove a marked XianTi task is owned, request space is a separate ID space, and a base task is
@@ -1903,8 +1948,9 @@ void Catalog()
     if (!Owned(marked, false)) throw new InvalidDataException("Ownership lost for a marked XianTi task");
     if (Owned(marked, true)) throw new InvalidDataException("Request and mainline ID spaces were merged");
     if (Owned(new ProbeTask { id = new ProbeId { I = 7 } }, false)) throw new InvalidDataException("Ownership granted without a row");
-    Console.WriteLine($"v0.2.3 display PASS: 3 upper topics, both hint forms, {chapters} shaped list captions, " +
-        "base topics, campaign captions and base task list unchanged.");
+    Console.WriteLine($"v0.2.3 display PASS: 3 upper topics, both hint forms, {captions} two-line list captions " +
+        $"({chapters} chapters and {captions - chapters} quest/sect groups), story-window titles match, " +
+        "base topics and base task list unchanged.");
 }
 
 sealed class ProbeId { public int I { get; set; } }
