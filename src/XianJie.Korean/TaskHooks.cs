@@ -124,27 +124,28 @@ namespace XianJie.Korean
             return head.Length <= 8 && title.Length > 0 ? head + "\n" + title : shown;
         }
 
-        // The tracker title cell is 300 wide (21 per Korean glyph, 10.5 per space at the label's
-        // 21 point size), which cuts «지선 · 선로장명 · 제일장 · 명부에서 사라진 이름» (525) on
-        // the right edge. A chapter caption keeps only its chapter marker and title, and a quest or
-        // sect caption keeps its whole name. The title alone is the second stage, used only when
-        // a later caption grows past the cell. The detail window keeps the whole caption.
+        // The tracker title cell is 300 wide but the quest scroll icon covers its right end, so
+        // only 235 stays visible (live preferredWidth: 232.5 is clear, 252 is covered). A chapter
+        // caption keeps only its chapter marker and title, and a quest or sect caption keeps its
+        // whole name; the name alone is used when that caption still exceeds the visible width.
+        // The detail window keeps the whole caption.
         internal static string TrackerTitle(string source)
         {
             if (string.IsNullOrEmpty(source)) return source;
             string shown = Translate(source);
             if (!Shape(shown, out _, out string title, out string marker)) return shown;
-            if (marker == null) return shown;
-            string caption = marker + " " + title;
+            string caption = marker == null ? shown : marker + " " + title;
             return Width(caption) <= TitleWidth ? caption : title;
         }
 
-        // The tracker title cell draws at 21 point; these are its measured glyph widths.
-        private const double TitleWidth = 300, GlyphWidth = 21, SpaceWidth = 10.5;
+        // The tracker title draws at 21 point: Korean glyphs measure 21, digits 12 (제10장) and
+        // spaces 10.5, which reproduces the live label's preferredWidth.
+        private const double TitleWidth = 235, GlyphWidth = 21, DigitWidth = 12, SpaceWidth = 10.5;
         private static double Width(string caption)
         {
             double width = 0;
-            foreach (char c in caption) width += c == ' ' ? SpaceWidth : GlyphWidth;
+            foreach (char c in caption)
+                width += c == ' ' ? SpaceWidth : c >= '0' && c <= '9' ? DigitWidth : GlyphWidth;
             return width;
         }
 

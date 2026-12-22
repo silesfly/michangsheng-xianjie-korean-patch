@@ -42,7 +42,9 @@ def decode(line):
 
 
 def load_translations(root):
-    folder = os.path.join(root, 'plugins/Translations')
+    # XUnity reads the rule files from Translation/en/Text, not from plugins/Translations, which
+    # only holds the dictionary the base patch ships (UIText.txt and the per-scene tables).
+    folder = os.path.join(root, 'Translation/en/Text')
     files = [f for f in os.listdir(folder) if f.endswith('.txt') and not f.startswith('_') and f != 'resizer.txt']
     files.sort(key=str.upper, reverse=True)
     exact, r, sr, seen, bad = {}, [], [], set(), 0
@@ -58,6 +60,13 @@ def load_translations(root):
             pat = k[len(kind) + 1:]
             if len(pat) > 1 and pat[0] == pat[-1] == '"': pat = pat[1:-1]
             if len(v) > 1 and v[0] == v[-1] == '"': v = v[1:-1]
+            if kind == 'sr':
+                # XUnity wraps a whole-string rule in ^...$ itself, keeping any inline flags
+                # first (RegexTranslation.cs: the pattern is built as "^(?flags)...$").
+                if not pat.startswith('^'): pat = '^' + pat
+                if not pat.endswith('$'): pat += '$'
+                fl = re.match(r'\^((?:\(\?[a-z]+\))+)', pat)
+                if fl: pat = fl.group(1) + r'\A' + pat[fl.end():]
             try: (sr if kind == 'sr' else r).append((re.compile(pat), v, f'{f}:{no}'))
             except re.error: bad += 1
     return files, exact, r, sr, bad
@@ -158,23 +167,24 @@ def guard(root, rows_path, out, tr):
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument('--data', default=DATA)
-    ap.add_argument('--root', default=os.path.join(DATA, 'raw_koreapatch'))
+    ap.add_argument('--root')
     ap.add_argument('--scan')
     ap.add_argument('--guard')
     ap.add_argument('--out')
     args = ap.parse_args(argv)
-    files, exact, r, sr, bad = load_translations(args.root)
+    root = args.root or os.path.join(args.data, 'raw_koreapatch')
+    files, exact, r, sr, bad = load_translations(root)
     print('files', files)
     print('exact', len(exact), 'r', len(r), 'sr', len(sr), 'bad', bad)
     tr = make_translate(exact, r, sr)
     if args.guard:
         out = args.out or os.path.join(HERE, '.local/rc-evidence/rule-order/guard.tsv')
-        return guard(args.root, args.guard, out, tr)
+        return guard(root, args.guard, out, tr)
     if args.scan:
         out = args.out or os.path.join(HERE, '.local/rc-evidence/rule-order/scan-replay.tsv')
-        return scan(args.root, args.scan, out, tr)
+        return scan(root, args.scan, out, tr)
     out = args.out or os.path.join(HERE, '.local/rc-evidence/rule-order/uitext-preempted.tsv')
-    dump_uitext(args.root, out, tr)
+    dump_uitext(root, out, tr)
     return 0
 
 

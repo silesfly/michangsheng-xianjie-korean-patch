@@ -2371,15 +2371,16 @@ void Catalog()
     const string discussionNotice = "选择越多难度越高,道友谨慎选择";
     Scan("논도", "hint", Hint, discussionNotice);
 
-    // The tracker title cell: 59 captions at 21 point in a 300 wide rect.
+    // The tracker title cell: 59 captions at 21 point in a 300 wide rect whose right 65 is hidden
+    // under the quest scroll icon, so 235 is the visible width.
     if (trackerTitles.Count != 59) throw new InvalidDataException("Tracker title inventory: " + trackerTitles.Count);
-    double Wide(string caption) => caption.Sum(c => c == ' ' ? 10.5 : 21.0);
+    double Wide(string caption) => caption.Sum(c => c == ' ' ? 10.5 : c >= '0' && c <= '9' ? 12.0 : 21.0);
     int wideTitles = 0;
     foreach (string caption in trackerTitles)
     {
         string title = TrackerTitle(caption);
         Scan("추적", "task.title", TrackerTitle, caption);
-        if (string.IsNullOrEmpty(title) || Wide(title) > 300)
+        if (string.IsNullOrEmpty(title) || Wide(title) > 235)
             scanBad.Add("width|" + caption + "|" + Wide(title));
         if (TrackerTitle(title) != title) scanBad.Add("title repeat|" + caption);
         wideTitles++;
@@ -2392,10 +2393,14 @@ void Catalog()
     var mangledRows = new List<string>();
     var infoRows = new List<string>();
     string DisplayOf(string site, string value) =>
-        site == "경계" ? Message(value) : site == "논도" ? Hint(value) : Task(value, true);
-    if (!string.IsNullOrEmpty(dumpFolder) && Directory.Exists(dumpFolder))
+        site == "tracker.title" ? TrackerTitle(value) : site == "list" ? ListTitle(value)
+        : site == "경계" ? Message(value) : site == "논도" ? Hint(value) : Task(value, true);
+    var names = new Dictionary<string, string>();
+    var dumpFolders = (dumpFolder ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries)
+        .Where(f => Directory.Exists(f)).ToList();
+    foreach (string dump in dumpFolders)
     {
-        string publishedFile = Path.Combine(dumpFolder, "published.tsv");
+        string publishedFile = Path.Combine(dump, "published.tsv");
         if (File.Exists(publishedFile))
             foreach (string line in File.ReadLines(publishedFile).Skip(1))
             {
@@ -2403,6 +2408,7 @@ void Catalog()
                 if (cells.Length < 3 || cells[2].Length == 0) continue;
                 string source = cells[2].Replace("\\n", "\n");
                 int field = int.TryParse(cells[1], out var number) ? number : 9;
+                if (field == 0) names[cells[0]] = source;
                 if (field == 0)
                 {
                     Scan("dump", "list", ListTitle, source);
@@ -2416,7 +2422,7 @@ void Catalog()
                 }
                 dumped++;
             }
-        string labelsFile = Path.Combine(dumpFolder, "labels.tsv");
+        string labelsFile = Path.Combine(dump, "labels.tsv");
         if (File.Exists(labelsFile))
             foreach (string line in File.ReadLines(labelsFile).Skip(1))
             {
@@ -2439,8 +2445,19 @@ void Catalog()
                 if (!string.IsNullOrEmpty(xunityOriginal)) resetInfo.Invoke(info, new object[] { xunityOriginal });
                 if (was && !string.IsNullOrEmpty(xunityTranslated)) setTranslated.Invoke(info, new object[] { xunityTranslated });
                 string recovered = Source(label, current);
-                string shown = DisplayOf(site, recovered);
-                Guard("label", site, recovered, shown);
+                // A tracker title the previous build already shortened keeps no Chinese original on
+                // the label (IsTranslated=false, OriginalText=current). The game's own name for that
+                // id is the published field 0 of the same dump; without it the cell keeps the old
+                // width and the check would judge our own pre-fix text.
+                if (site == "tracker.title" && recovered == current && names.TryGetValue(cells[0], out string name))
+                    recovered = name;
+                string ko = DisplayOf(site, recovered);
+                Guard("label", site, recovered, ko);
+                // The hook writes ko only when Write accepts it; otherwise the label keeps what
+                // the screen already showed.
+                string shown = Write(recovered, current, ko) ? ko : current;
+                if (site == "tracker.title" && !string.IsNullOrEmpty(shown) && Wide(shown) > 235)
+                    scanBad.Add("title width|" + current + "|" + shown);
                 // A text XUnity never translated is this build's own pre-fix output; keep it out of
                 // the asserted table so the replay check only judges the promised path.
                 var table = was || !Chinese(current) ? scanRows : infoRows;
@@ -2486,7 +2503,7 @@ void Catalog()
         File.WriteAllLines(scanOut + ".guard.tsv", new[] { "site\tcontext\tsource\tko" }.Concat(guardRows));
     }
     Console.WriteLine($"Scan PASS: {tasks} registered tasks ({storySteps} story steps), {trackerTitles.Count} tracker titles " +
-        $"<= 300, {statuses} boundary rows, {dumped} dumped fields, {liveRows} live labels " +
+        $"<= 235, {statuses} boundary rows, {dumped} dumped fields, {liveRows} live labels " +
         $"({labelHan} with Han, {mixedLeft} pre-fix mixes, {mangled} XUnity-mixed inputs), " +
         $"{guardRows.Count} guard pairs ({catalogPairs} multi-line catalog originals), missing={scanBad.Count}.");
     if (scanBad.Count != 0)
