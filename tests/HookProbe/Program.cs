@@ -2038,11 +2038,18 @@ void Catalog()
     string dumpFolder = Environment.GetEnvironmentVariable("XJ_DUMP_DIR");
     var scanRows = new List<string>();
     var scanBad = new List<string>();
+    // The write-guard count: pairs of the original text and the label function's output. The
+    // replay tool replays XUnity over the original and counts rows whose output has Han while the
+    // XUnity result has none, i.e. rows the new condition now keeps from being written.
+    var guardRows = new List<string>();
+    void Guard(string site, string context, string source, string ko) =>
+        guardRows.Add(string.Join("\t", site, context, source.Replace("\n", "\\n"), (ko ?? "").Replace("\n", "\\n")));
     void Scan(string site, string context, Func<string, string> show, string source)
     {
         if (string.IsNullOrEmpty(source)) return;
         string once = show(source), again = show(once);
         scanRows.Add(string.Join("\t", site, context, source.Replace("\n", "\\n"), (once ?? "").Replace("\n", "\\n")));
+        Guard(site, context, source, once);
         if (string.IsNullOrEmpty(once) || Chinese(once)) scanBad.Add("Han|" + site + "|" + context + "|" + source);
         else if (again != once) scanBad.Add("repeat|" + site + "|" + context + "|" + source);
     }
@@ -2210,6 +2217,18 @@ void Catalog()
     if (Source(TranslatedLabel(trackerLine, "境界: 태을 초기"), "경지: 태을 초기") != "경지: 태을 초기")
         throw new InvalidDataException("Source kept a stale original");
     Console.WriteLine("Source PASS: 3 XUnity states (no info, translated match, translated mismatch).");
+
+    // The write condition: the label function must not put a partly translated caption over a
+    // label the base patch already shows in Korean, but a shown text that itself carries Han
+    // (player or sect names) is still written.
+    bool Write(string raw, string shown, string ko) => (bool)Pure("UiTreeLocalizer", "Write", raw, shown, ko);
+    if (Write(trackerLine, "경지: 태을 초기", "경지: 太乙 초기"))
+        throw new InvalidDataException("Write overwrote Korean with a mixed caption");
+    if (!Write(trackerLine, "境界: 태을 초기", "境界：太乙 초기"))
+        throw new InvalidDataException("Write dropped a caption whose shown text had Han");
+    if (!Write(trackerLine, "境界：太乙初期", "경지：태을 초기"))
+        throw new InvalidDataException("Write refused a full translation over the Chinese original");
+    Console.WriteLine("Write PASS: Korean shown kept over mixed output, Han shown still written, full translation written.");
 
     // 支线·仙路长明·<chapter>: the name, the summary, and every step with the progress block of
     // every evidence count its investigations can have.
@@ -2419,7 +2438,9 @@ void Catalog()
                 object info = createInfo.Invoke(null, new[] { label });
                 if (!string.IsNullOrEmpty(xunityOriginal)) resetInfo.Invoke(info, new object[] { xunityOriginal });
                 if (was && !string.IsNullOrEmpty(xunityTranslated)) setTranslated.Invoke(info, new object[] { xunityTranslated });
-                string shown = DisplayOf(site, Source(label, current));
+                string recovered = Source(label, current);
+                string shown = DisplayOf(site, recovered);
+                Guard("label", site, recovered, shown);
                 // A text XUnity never translated is this build's own pre-fix output; keep it out of
                 // the asserted table so the replay check only judges the promised path.
                 var table = was || !Chinese(current) ? scanRows : infoRows;
@@ -2443,15 +2464,31 @@ void Catalog()
             }
     }
 
+    // The catalog originals the label hooks (Panels, discussion, conditions, task labels, world
+    // messages) can receive with more than one line, through the same Format path.
+    int catalogPairs = 0;
+    foreach (string file in Directory.GetFiles(Path.Combine(project, "localization/workbatches"), "*.json"))
+        using (var doc = JsonDocument.Parse(File.ReadAllBytes(file)))
+            foreach (var row in doc.RootElement.EnumerateArray())
+            {
+                string zh = Text(row, "zh");
+                if (zh == null || zh.IndexOf('\n') < 0) continue;
+                Guard("catalog", "task", zh, Task(zh, true));
+                Guard("catalog", "panel", zh, Panel(zh));
+                catalogPairs++;
+            }
+
     if (!string.IsNullOrEmpty(scanOut))
     {
         File.WriteAllLines(scanOut, new[] { "site\tcontext\tsource\toutput" }.Concat(scanRows));
         File.WriteAllLines(scanOut + ".mangled.tsv", new[] { "site\tlabel\toutput" }.Concat(mangledRows));
         File.WriteAllLines(scanOut + ".info.tsv", new[] { "site\tcontext\tsource\toutput" }.Concat(infoRows));
+        File.WriteAllLines(scanOut + ".guard.tsv", new[] { "site\tcontext\tsource\tko" }.Concat(guardRows));
     }
     Console.WriteLine($"Scan PASS: {tasks} registered tasks ({storySteps} story steps), {trackerTitles.Count} tracker titles " +
         $"<= 300, {statuses} boundary rows, {dumped} dumped fields, {liveRows} live labels " +
-        $"({labelHan} with Han, {mixedLeft} pre-fix mixes, {mangled} XUnity-mixed inputs), missing={scanBad.Count}.");
+        $"({labelHan} with Han, {mixedLeft} pre-fix mixes, {mangled} XUnity-mixed inputs), " +
+        $"{guardRows.Count} guard pairs ({catalogPairs} multi-line catalog originals), missing={scanBad.Count}.");
     if (scanBad.Count != 0)
         throw new InvalidDataException("Scan: " + string.Join(" | ", scanBad.Take(6)));
 }

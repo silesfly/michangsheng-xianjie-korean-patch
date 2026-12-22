@@ -41,13 +41,19 @@ namespace XianJie.Korean
                 if (string.IsNullOrEmpty(shown)) return;
                 string raw = Source(component, shown);
                 string ko = translate(raw);
-                // Both conditions matter: when the catalog has no row we keep the shown Korean that
-                // XUnity supplied (writing the Chinese original over it would undo the base patch),
-                // and a caption we already wrote is left alone.
-                if (ko != raw && ko != shown && !string.IsNullOrEmpty(ko)) text.SetValue(component, ko);
+                if (Write(raw, shown, ko)) text.SetValue(component, ko);
             }
             catch (Exception) { /* Unity can destroy the panel during a refresh. */ }
         }
+
+        // When the catalog has no row we keep the shown Korean that XUnity supplied (writing the
+        // Chinese original over it would undo the base patch), and a caption we already wrote is
+        // left alone. Reading the original no longer means the screen is Chinese, so a partly
+        // translated caption must not overwrite a label the base patch already shows in Korean;
+        // a shown text that carries Han is still written (player and sect names keep Chinese).
+        internal static bool Write(string raw, string shown, string ko) =>
+            ko != raw && ko != shown && !string.IsNullOrEmpty(ko) &&
+            !(DynamicTextTranslator.HasHan(ko) && !DynamicTextTranslator.HasHan(shown));
 
         // The game's own text behind the label, or the shown text when XUnity is absent, has not
         // translated it yet, or no longer shows exactly its last translation (cell reuse).

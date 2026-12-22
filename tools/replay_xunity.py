@@ -11,6 +11,10 @@ Usage:
   python3 tools/replay_xunity.py --scan ROWS.tsv
         ROWS.tsv is the HookProbe scan table (site, context, source, output). Every output row
         is replayed and a row fails when the replay leaves Han or changes the output.
+  python3 tools/replay_xunity.py --guard ROWS.tsv
+        ROWS.tsv is the HookProbe guard table (site, context, source, ko). The source is replayed
+        through XUnity to get the text the screen would show without the addon, and rows whose ko
+        keeps Han while that replay has none are counted and listed (the new write guard).
   --data DIR    game data root (default: ~/workspace/무협위키/.local/graph/michangsheng-xianjie-data)
   --out FILE    report path (default: .local/rc-evidence/rule-order/<mode>.tsv)
 """
@@ -130,17 +134,42 @@ def scan(root, rows_path, out, tr):
     return 0 if not bad else 1
 
 
+def guard(root, rows_path, out, tr):
+    stat, hits = collections.Counter(), []
+    with open(rows_path, encoding='utf-8') as h:
+        for row in csv.DictReader(h, delimiter='\t'):
+            src, ko = unescape(row['source']), unescape(row['ko'])
+            shown, rule = tr(src)
+            stat['rows'] += 1
+            if not ko.strip():
+                stat['empty ko'] += 1; continue
+            if HAN.search(ko) and not HAN.search(shown):
+                stat['guard hits'] += 1
+                hits.append((row['site'], row['context'], src.replace('\n', '\\n'),
+                             shown.replace('\n', '\\n'), ko.replace('\n', '\\n'), rule or 'no rule'))
+    with open(out, 'w', encoding='utf-8', newline='') as h:
+        w = csv.writer(h, delimiter='\t')
+        w.writerow(['site', 'context', 'source', 'xunity_result', 'ko', 'rule']); w.writerows(hits)
+    print('GUARD', dict(stat), 'hits', len(hits))
+    for r in hits[:20]: print(' ', r[0], '|', r[1], '|', r[2][:60], '|', r[3][:60], '|', r[4][:60])
+    return 0
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument('--data', default=DATA)
     ap.add_argument('--root', default=os.path.join(DATA, 'raw_koreapatch'))
     ap.add_argument('--scan')
+    ap.add_argument('--guard')
     ap.add_argument('--out')
     args = ap.parse_args(argv)
     files, exact, r, sr, bad = load_translations(args.root)
     print('files', files)
     print('exact', len(exact), 'r', len(r), 'sr', len(sr), 'bad', bad)
     tr = make_translate(exact, r, sr)
+    if args.guard:
+        out = args.out or os.path.join(HERE, '.local/rc-evidence/rule-order/guard.tsv')
+        return guard(args.root, args.guard, out, tr)
     if args.scan:
         out = args.out or os.path.join(HERE, '.local/rc-evidence/rule-order/scan-replay.tsv')
         return scan(args.root, args.scan, out, tr)
