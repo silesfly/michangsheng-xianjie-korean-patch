@@ -901,6 +901,12 @@ void Inspect()
             throw new InvalidDataException("Missing postfix handler: " + host + "." + postfix);
     }
     RequireInstall("TaskHooks", "TaskUIManager", "Void initTaskList(Int32)", "List");
+    // The list postfix must shape captions itself; Translate alone is the old v0.2.3 behaviour
+    // that still wrapped under the unread badge.
+    var listPostfix = output.MainModule.GetType("XianJie.Korean.TaskHooks").Methods.Single(m => m.Name == "List" && m.HasBody);
+    if (!listPostfix.Body.Instructions.Any(i => i.Operand is MethodReference c &&
+            c.DeclaringType.Name == "TaskHooks" && c.Name == "ListTitle"))
+        throw new InvalidDataException("initTaskList postfix does not shape list captions");
     RequireInstall("DiscussionHooks", "SelectLunTi", "Void Init()", "Init");
     var awake = output.MainModule.GetType("XianJie.Korean.Plugin").Methods.Single(m => m.Name == "Awake" && m.HasBody);
     int CallIndex(string host) => awake.Body.Instructions.ToList().FindIndex(i => i.Operand is MethodReference c &&
@@ -1825,6 +1831,58 @@ void Catalog()
     foreach (string baseLine in new[] { "主线·第一章·初入灵界", "支线·雪岭旧事", "不限时" })
         if (Task(baseLine, false) != baseLine) throw new InvalidDataException("Base task changed: " + baseLine);
 
+    // v0.2.3 badge fix: the list cell drops the campaign prefix and breaks after the chapter
+    // marker, so its first line stays clear of the unread badge. The detail and tracker captions
+    // keep the whole title, and a second pass through the list must not reshape the result.
+    string ListTitle(string value) => (string)Pure("TaskHooks", "ListTitle", value);
+    const string fullChapter = "메인 스토리 · 제일장 · 영계에 첫발을 딛다";
+    string list = ListTitle("主线·第一章·初入灵界");
+    if (list != "제일장\n영계에 첫발을 딛다" || Chinese(list) || Task("主线·第一章·初入灵界", true) != fullChapter)
+        throw new InvalidDataException("Task list caption: " + list);
+    if (Task("主线·第一章·初入灵界", true).Contains('\n'))
+        throw new InvalidDataException("Detail caption broke: " + Task("主线·第一章·初入灵界", true));
+    // A label the list already holds in Korean (a re-opened list or a tab switch) takes the same
+    // path, and neither that label nor the shaped result changes on a second pass.
+    foreach (string again in new[] { fullChapter, list })
+        if (ListTitle(again) != list) throw new InvalidDataException("Second list pass changed: " + ListTitle(again));
+    // Every chapter this mod registers, straight from the shipped story packs.
+    using var mainline = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/StoryPacks/SpiritMainline/mainline.json")));
+    using var continuation = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/StoryPacks/SpiritMainline/continuation.draft.json")));
+    using var immortalPack = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/StoryPacks/ImmortalMainlineNew/mainline.draft.json")));
+    int chapters = 0;
+    void EachChapter(JsonDocument pack, Func<JsonElement, string> source, string head)
+    {
+        foreach (var c in pack.RootElement.GetProperty("chapters").EnumerateArray())
+        {
+            string text = source(c);
+            string shown = ListTitle(text), intact = Task(text, true);
+            string[] lines = shown.Split('\n');
+            if (lines.Length != 2 || lines[0].Length > 8 || Chinese(shown) || intact.Contains('\n') ||
+                !intact.StartsWith(head, StringComparison.Ordinal) || ListTitle(shown) != shown)
+                throw new InvalidDataException("Chapter caption: " + text + " -> " + shown);
+            chapters++;
+        }
+    }
+    EachChapter(mainline, c => "主线·" + c.GetProperty("title").GetString(), "메인 스토리 · 제");
+    EachChapter(continuation, c => "主线·灵界·第" + c.GetProperty("number").GetInt32() + "章·" +
+        c.GetProperty("title").GetString(), "메인 스토리 · 영계 · 제");
+    EachChapter(immortalPack, c => "主线·仙界·第" + c.GetProperty("number").GetInt32() + "章·" +
+        c.GetProperty("title").GetString(), "메인 스토리 · 선계 · 제");
+    if (chapters != 19) throw new InvalidDataException("Campaign chapter inventory: " + chapters);
+    // Short captions, the side campaign and the quests keep the old single line: they carry no
+    // mainline marker, and the reported badge overlap was on a mainline chapter, so these must
+    // not be reshaped.
+    using var campaignPack = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/StoryPacks/ImmortalMainline/mainline.json")));
+    using var immortalWorld = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(data, "raw_mod/config/XianTi.ImmortalWorld.json")));
+    var kept = new List<string> { "비승 신화", "수련의 길", "천지 감오" };
+    kept.AddRange(campaignPack.RootElement.GetProperty("chapters").EnumerateArray()
+        .Select(c => "支线·仙路长明·" + c.GetProperty("title").GetString()));
+    kept.AddRange(immortalWorld.RootElement.GetProperty("quests").EnumerateArray()
+        .Select(q => "仙界委托·" + q.GetProperty("name").GetString()));
+    foreach (string source in kept)
+        if (ListTitle(source) != Task(source, true))
+            throw new InvalidDataException("List caption reshaped outside the mainline: " + source);
+
     // Ownership goes through the real TaskHooks.Owned: inject only the row shape it reads, then
     // prove a marked XianTi task is owned, request space is a separate ID space, and a base task is
     // not. Render(text, owned) alone cannot catch a broken ownership check.
@@ -1845,7 +1903,8 @@ void Catalog()
     if (!Owned(marked, false)) throw new InvalidDataException("Ownership lost for a marked XianTi task");
     if (Owned(marked, true)) throw new InvalidDataException("Request and mainline ID spaces were merged");
     if (Owned(new ProbeTask { id = new ProbeId { I = 7 } }, false)) throw new InvalidDataException("Ownership granted without a row");
-    Console.WriteLine("v0.2.3 display PASS: 3 upper topics, both hint forms, base topics and base task list unchanged.");
+    Console.WriteLine($"v0.2.3 display PASS: 3 upper topics, both hint forms, {chapters} shaped list captions, " +
+        "base topics, campaign captions and base task list unchanged.");
 }
 
 sealed class ProbeId { public int I { get; set; } }

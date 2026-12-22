@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Text.RegularExpressions;
 using HarmonyLib;
 
 namespace XianJie.Korean
@@ -12,6 +13,10 @@ namespace XianJie.Korean
         // NTaskAllType (rumours/requests) and TaskJsonData are different ID spaces.
         // In the pinned HeTi version Register publishes only the latter, Type=1.
         private static readonly Dictionary<int, string[]> Published = new Dictionary<int, string[]>();
+        // The chapter marker the title builder writes after the campaign prefix (제일장, 제5장…).
+        // The base chapters use Korean numerals and the continuations Arabic ones.
+        private static readonly Regex Chapter = new Regex(
+            @"\A제[0-9일이삼사오육칠팔구십백천]+장\z", RegexOptions.CultureInvariant);
         private static FieldInfo database;
         internal static void Install(PresentationHooks hooks)
         {
@@ -83,10 +88,29 @@ namespace XianJie.Korean
                     object task = RegisteredText.Member(cell, "CurTask");
                     if (task == null) continue;
                     if (!Owned(task, RequestSpace(__0, true.Equals(RegisteredText.Member(cell, "isChuanWen"))), out _)) continue;
-                    UiTreeLocalizer.Label(RegisteredText.Member(cell, "TaskName"), Translate);
+                    UiTreeLocalizer.Label(RegisteredText.Member(cell, "TaskName"), ListTitle);
                 }
             }
             catch (Exception) { /* A tab switch can replace the list while it is being read. */ }
+        }
+
+        // The list cell is one narrow label and the unread badge sits over its top-right corner,
+        // so a chapter caption wraps exactly where the badge is. Only the list drops everything
+        // before the chapter marker and breaks there: «제일장» / «영계에 첫발을 딛다», and
+        // «제5장» / «백봉의 단절» for the continuation chapters that also carry a realm tag (the
+        // realm stays in the detail and tracker windows). The detail and tracker windows keep the
+        // whole caption (they use Translate), and applying this twice is a no-op because the
+        // result no longer splits into three pieces.
+        internal static string ListTitle(string source)
+        {
+            string shown = Translate(source);
+            string[] parts = shown.Split(new[] { " · " }, StringSplitOptions.None);
+            if (parts.Length < 3 || parts[0] != Translate("主线")) return shown;
+            int marker = 1;
+            while (marker < parts.Length - 1 && !Chapter.IsMatch(parts[marker])) ++marker;
+            if (marker >= parts.Length - 1 || !Chapter.IsMatch(parts[marker])) return shown;
+            return parts[marker] + "\n" +
+                string.Join(" · ", parts, marker + 1, parts.Length - marker - 1);
         }
 
         private static void Details(MethodBase __originalMethod, object __0, object ___Name, object ___Desc,
