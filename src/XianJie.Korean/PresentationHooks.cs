@@ -102,13 +102,16 @@ namespace XianJie.Korean
             lock (counted) if (!counted.Add(method)) return;
             try
             {
-                string key = Key(method);
-                lock (hits) if (!hits.ContainsKey(key)) hits.Add(key, 0);
-                lock (hitKeys) hitKeys[method] = key;
                 harmony.Patch(method, prefix: new HarmonyMethod(typeof(PresentationHooks), nameof(Counted))
                 {
                     priority = Priority.First
                 });
+                // Register only after the patch is in place: a counter that failed to install must
+                // not stay in the zero list, and a hook that runs before registration is ignored
+                // by Counted instead of throwing.
+                string key = Key(method);
+                lock (hitKeys) hitKeys[method] = key;
+                lock (hits) if (!hits.ContainsKey(key)) hits.Add(key, 0);
             }
             catch (Exception ex)
             {

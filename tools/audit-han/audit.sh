@@ -25,7 +25,8 @@ python3 "$A/inventory.py" "$W" "$D" "$T"
 r=$W/$v/pkg/plugins
 # Probe the archived candidate against the same game and base map as the scorer.
 dotnet build "$W/$v/tests/HookProbe" --artifacts-path "$W/probe" -p:XjData="$D" -p:RestoreSources="$HOME/.nuget/packages" -v:q
-# The probe finds Managed/UnityEngine.dll first and otherwise the built
+# The probe resolves Managed from XJ_MANAGED, then from XJ_GAME's folder, then the snapshot.
+# It uses that folder's UnityEngine.dll, and only when that file is absent the built
 # bin/UnityEngine.Forwarder/<config>/UnityEngine.dll from its working directory.
 export XJ_UI_BINDINGS="$W/ui-bindings.json" XJ_GAME="$T/Managed/Assembly-CSharp.dll"
 dotnet "$W/probe/bin/HookProbe/debug/HookProbe.dll" "$D" "$r/XianJie.Korean.dll" "$W/probe-fixture" "$W/$v" < "$T/base.json"

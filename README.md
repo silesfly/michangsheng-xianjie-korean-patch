@@ -11,9 +11,7 @@
 
 ## v0.2.3 · 소스 릴리스 (미배포)
 
-- 표시 훅 수정: 임무 목록 장 제목(`TaskUIManager.initTaskList`), 상계 논도 주제 201–203(`SelectLunTi.Init`), 논도 안내문 절반형을 외곽 메서드 postfix로 처리한다. 소형 callee는 훅하지 않고, HookProbe가 본문 20 B 미만 대상과 설치 연결을 IL로 검사한다.
-- 진단: `BepInEx/config/…`에서 `Diagnostics.HookHits=true`일 때만 훅 적중 카운터를 켠다(기본 꺼짐, 추가 패치 없음).
-- 창작마당 항목 번호 `3858664520`은 그대로다.
+한자로 남아 있던 상계 논도 주제(시간의 도·공간의 도·윤회의 도), 임무 목록의 장 제목, 논도 안내문을 한국어로 표시합니다. 기존 구독자는 같은 창작마당 항목을 업데이트해 주세요.
 
 ## v0.2.2 · 소스 릴리스
 
@@ -92,7 +90,7 @@
 
 Linux 저장소 루트에서 Bash, `uv` 오프라인 캐시(Python 3.14.8, [dnfile](https://github.com/malwarefrank/dnfile) 0.18.0/MIT), .NET SDK 8.0.428 및 로컬 NuGet `net472` 참조 팩 1.0.3을 사용했다. `XJ_DATA`에는 승인된 `raw_mod`(config·StoryPacks·embedded_resources·plugins·release-manifest.json), `raw_koreapatch`, `raw_bepinex`, `raw_xunity_en` 스냅샷이 필요하다. 실게임 후보를 재현하려면 같은 버전 본편의 `觅长生_Data/Managed` 전체 사본이 필요하다. 라이브러리와 검사 입력은 로컬 참조만 하며 배포하지 않는다.
 
-`UnityEngine.dll` 전달 어셈블리는 `src/UnityEngine.Forwarder`가 빌드한다. 전체 Managed 사본이 없으면 `UnityEngine.dll` 참조만 이 빌드 산출물로 대체되고, `UnityEngine.CoreModule.dll`은 스냅샷의 `DumpedAssemblies/觅长生`을 쓴다. 검사기는 이 경로를 스스로 찾으므로 `XJ_UNITY`를 지정할 필요가 없다.
+`UnityEngine.dll` 전달 어셈블리는 `src/UnityEngine.Forwarder`가 빌드한다. 전체 Managed 사본이 없으면 `UnityEngine.dll` 참조만 이 빌드 산출물로 대체되고, `UnityEngine.CoreModule.dll`은 스냅샷의 `DumpedAssemblies/觅长生`을 쓴다. 실제 Managed 사본으로 빌드하면 전달 어셈블리는 만들지 않고 그 사본의 `UnityEngine.dll`을 쓴다. HookProbe는 `XJ_MANAGED` 폴더, `XJ_GAME` 파일이 있는 폴더, 스냅샷 순으로 Managed를 찾고, 그 폴더에 `UnityEngine.dll`이 없을 때만 빌드 산출물에서 찾으므로 `XJ_UNITY`를 지정할 필요가 없다. 훅 적중 진단은 `BepInEx/config/…`의 `Diagnostics.HookHits=true`일 때만 켜진다(기본 꺼짐, 추가 패치 없음).
 
 **Git 사본만으로는 배포 패키지를 재현할 수 없다.** 검수된 `localization/workbatches/*.json` 9개는 비공개 입력이다. `generate.py`는 일반 번역이 비어 있는 작업 배치를 만들므로 기존 배치를 대체하면 안 된다. 아래 명령은 새 임시 폴더에 생성하고, 비공개 원장·템플릿은 없을 때만 설치한다. 기존 파일과 다르면 검토가 필요하다.
 
@@ -104,9 +102,9 @@ export XJ_GAME="$XJ_MANAGED/Assembly-CSharp.dll"
 for dll in Assembly-CSharp UnityEngine.CoreModule; do
   test -f "$XJ_MANAGED/$dll.dll"
 done
-# UnityEngine.dll은 Managed에 있으면 그것을, 없으면 빌드가 만든 전달 어셈블리를 쓴다.
-# HookProbe는 XJ_UNITY 없이 Managed 경로를 먼저 찾고, 없을 때
-# bin/UnityEngine.Forwarder/<config>/UnityEngine.dll을 스스로 찾는다.
+# HookProbe는 XJ_MANAGED 폴더, XJ_GAME 파일이 있는 폴더, 스냅샷 순으로 Managed를 찾는다.
+# 그 폴더에 UnityEngine.dll이 있으면 그것을, 없으면 빌드가 만든
+# bin/UnityEngine.Forwarder/<config>/UnityEngine.dll을 스스로 찾으므로 XJ_UNITY는 필요 없다.
 export PYTHONDONTWRITEBYTECODE=1
 export BUILD="$(mktemp -d "${TMPDIR:?}/xjko.XXXXXXXX")"
 mkdir -p .local

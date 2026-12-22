@@ -15,24 +15,48 @@ var addon = Path.GetFullPath(args[1]);
 var scratch = Path.GetFullPath(args[2]);
 var project = args.Length == 4 ? Path.GetFullPath(args[3]) : null;
 var approved = new HashSet<string>();
+// The game's Managed directory is the real assembly set. XJ_MANAGED names it, XJ_GAME names one
+// file inside it, and the snapshot's DumpedAssemblies is the fallback that ships only the
+// CoreModule. On a real Managed copy the plugin build takes Managed/UnityEngine.dll and therefore
+// never builds the forwarder, so that copy must be used here as well.
+string ManagedCopy()
+{
+    if (Environment.GetEnvironmentVariable("XJ_MANAGED") is string managed && managed.Length != 0)
+        return Path.GetFullPath(managed);
+    if (Environment.GetEnvironmentVariable("XJ_GAME") is string game && game.Length != 0)
+        return Path.GetDirectoryName(Path.GetFullPath(game));
+    return null;
+}
+string Dumped() => Path.GetFullPath(Path.Combine(data, "raw_bepinex/BepInEx/DumpedAssemblies/觅长生"));
+string Managed(string file) => Path.Combine(ManagedCopy() ?? Dumped(), file);
+string GameFile()
+{
+    if (Environment.GetEnvironmentVariable("XJ_GAME") is string given && given.Length != 0)
+        return Path.GetFullPath(given);
+    if (ManagedCopy() is string managed) return Path.Combine(managed, "Assembly-CSharp.dll");
+    return Path.GetFullPath(Path.Combine(data, "../michangsheng-data/raw/Managed/Assembly-CSharp.dll"));
+}
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name switch
 {
     "Mono.Cecil" or "0Harmony" or "MonoMod.Utils" or "MonoMod.RuntimeDetour" or "BepInEx" =>
         Assembly.LoadFrom(Path.Combine(data, "raw_bepinex/BepInEx/core", name.Name + ".dll")),
     "LitJson" => Assembly.LoadFrom(Path.Combine(data, "raw_mod/plugins/LitJson.dll")),
-    // The snapshot's Managed directory ships only the CoreModule, so the facade comes from the
-    // build that resolved it (src/UnityEngine.Forwarder) and, on a full-Managed copy, from
-    // Managed/UnityEngine.dll. XJ_UNITY still overrides both.
+    // Managed first, then the forwarder that only exists when Managed lacked the facade.
+    // XJ_UNITY still overrides everything.
     "UnityEngine" => Assembly.LoadFrom(Facade()),
-    "UnityEngine.CoreModule" => Assembly.LoadFrom(Path.Combine(data,
-        "raw_bepinex/BepInEx/DumpedAssemblies/觅长生/UnityEngine.CoreModule.dll")),
+    "UnityEngine.CoreModule" => Assembly.LoadFrom(Managed("UnityEngine.CoreModule.dll")),
     _ => null
 };
+// One parse of the game's WuDao type table: the base-topic check below reads the shipped names
+// from it instead of repeating names that can drift from the data.
+using var wuDaoTypes = JsonDocument.Parse(File.ReadAllBytes(
+    Path.Combine(data, "../michangsheng-data/Res/Effect/json/d_WuDao.py.wudaoType.json")));
+string WuDaoName(int id) => wuDaoTypes.RootElement.GetProperty(id.ToString()).GetProperty("name1").GetString();
 string Facade()
 {
     var candidates = new List<string>();
     if (Environment.GetEnvironmentVariable("XJ_UNITY") is string chosen && chosen.Length != 0) candidates.Add(chosen);
-    candidates.Add(Path.Combine(data, "raw_bepinex/BepInEx/DumpedAssemblies/觅长生/UnityEngine.dll"));
+    candidates.Add(Managed("UnityEngine.dll"));
     // The facade is a build artifact, so walk up from the probe and from the addon until the
     // artifacts bin directory that holds bin/UnityEngine.Forwarder/<config>/UnityEngine.dll.
     foreach (string start in new[] { Environment.CurrentDirectory, project ?? Environment.CurrentDirectory,
@@ -119,9 +143,7 @@ void Inspect()
     using var core = AssemblyDefinition.ReadAssembly(Path.Combine(data, "raw_mod/plugins/XianTi.dll"));
     using var eng = AssemblyDefinition.ReadAssembly(Path.Combine(data, "raw_xunity_en/plugins/EngTranslatorMod.dll"));
     using var output = AssemblyDefinition.ReadAssembly(addon);
-    string gameFile = Environment.GetEnvironmentVariable("XJ_GAME") ??
-        Path.GetFullPath(Path.Combine(data, "../michangsheng-data/raw/Managed/Assembly-CSharp.dll"));
-    using var game = AssemblyDefinition.ReadAssembly(gameFile);
+    using var game = AssemblyDefinition.ReadAssembly(GameFile());
     var publisher = output.MainModule.GetType("XianJie.Korean.RegistrationHooks");
     var observer = publisher.Methods.Single(m => m.Name == "ObserveRealm");
     if (!observer.Body.Instructions.Any(i => i.OpCode == OpCodes.Ldstr && (string)i.Operand == "Personal") ||
@@ -129,7 +151,7 @@ void Inspect()
             .SelectMany(m => m.Body.Instructions).Any(i => i.Operand is MethodReference call &&
                 call.DeclaringType.Name == "RegisteredText" && call.Name == "PersonalRows"))
         throw new InvalidDataException("Personal registration observer missing");
-    var dll = File.ReadAllBytes(gameFile);
+    var dll = File.ReadAllBytes(game.MainModule.FileName);
     if (project != null)
     {
         using var spec = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Path.ChangeExtension(addon, null), "compatibility.json")));
@@ -581,6 +603,7 @@ void Inspect()
     }
     var hookTargets = new HashSet<(string Type, string Sig)>();
     var unresolved = new List<string>();
+    var watchPairs = new List<(string Type, string Sig)>();
     foreach (var owner in output.MainModule.Types.Where(t => t.Methods.Any(m => m.Name is "Install" or "ObserveRealm")))
     foreach (var method in owner.Methods.Where(m => m.HasBody && (m.Name == "Install" || m.Name == "ObserveRealm")))
     {
@@ -695,6 +718,46 @@ void Inspect()
                 string asm4 = call.Name == "Core" ? "core" : "world";
                 foreach (string item in arrays[arrays.Count - 1]) pendingTypes.Add((asm4, item + suffix));
             }
+            // Watch(name, marker, tables, params signatures) hands the type through a local
+            // function, so the literal pairs are read from the call site instead: the signature
+            // array is the last string[] (its `newarr` is nearest to the call) and the type and
+            // marker are the two plain literals before it. Leaving them unresolved would hide the
+            // owner type that each of the nine patches targets.
+            if (call.Name == "Watch" || call.Name.Contains(">g__Watch"))
+            {
+                // Walk back over the argument pushes: array items are the literals followed by
+                // stelem.ref, the owner and marker are the two remaining literals, and a previous
+                // call marks the start of this statement.
+                var plain = new List<string>();
+                for (var back = op.Previous; back != null; back = back.Previous)
+                {
+                    if (back.OpCode == OpCodes.Ldstr && back.Next?.OpCode != OpCodes.Stelem_Ref)
+                        plain.Add((string)back.Operand);
+                    if (plain.Count == 2) break;
+                    if (back.OpCode.Code is Code.Call or Code.Callvirt or Code.Calli or Code.Ret ||
+                        back.OpCode.Code is Code.Stloc_0 or Code.Stloc_1 or Code.Stloc_2 or Code.Stloc_3 or
+                            Code.Stloc_S or Code.Stloc or Code.Stsfld)
+                        break;
+                }
+                if (plain.Count != 2) throw new InvalidDataException("Watch owner name not found: " + owner.Name);
+                if (arrays.Count == 0) throw new InvalidDataException("Watch signature array not found: " + owner.Name);
+                foreach (string signature in arrays[^1])
+                {
+                    // The signature literals were first seen as unattributed; this call site is
+                    // their owner, so they must not stay in the unresolved list.
+                    unresolved.Remove(owner.Name + ":" + signature);
+                    var pair = (Type: Full("core", plain[1]), Sig: signature);
+                    watchPairs.Add(pair);
+                    hookTargets.Add(pair);
+                }
+                // Those arrays belonged to this call only; keeping them would let a later
+                // Concat helper read a stale table list.
+                arrays.Clear();
+                pending = null;
+                pendingTargets.Clear();
+                pendingTypes.Clear();
+                continue;
+            }
             if (call.DeclaringType.Name == "PresentationHooks" && call.Name == "Patch")
             {
                 foreach (var target in pendingTargets) hookTargets.Add(target);
@@ -747,25 +810,30 @@ void Inspect()
         }
     }
     // Every assembly these hooks patch is named by the installer IL. A literal we cannot attribute
-    // is a target the guard cannot inspect, so the guard fails instead of skipping it. The one
-    // allowed entry selects its type from the Fragments data rows, which are checked separately.
-    // Only two shapes stay unresolved, both because the type is handed to a local helper as an
-    // argument the IL does not carry as a literal. Each pair is enumerated in the metadata
-    // inventory instead (PanelHooks.Fragments, RegistrationHooks registrations and Watch calls).
-    var unresolvedAllowed = new (string Literal, string Why)[]
+    // is a target the guard cannot inspect, so the guard fails instead of skipping it.
+    if (unresolved.Count != 0)
+        throw new InvalidDataException("Unresolved hook target literal: " + string.Join("; ", unresolved));
+    // The nine Watch registrations are pinned as type+signature pairs: a renamed signature, a new
+    // owner type or a dropped pair fails here, where a signature list that is only counted would
+    // still look plausible.
+    var expectedWatchPairs = new (string Type, string Sig)[]
     {
-        ("RegistrationHooks:Void RegisterRaw()", "Watch(name, ...) arguments: pairs are in the registrations inventory below"),
-        ("RegistrationHooks:Void EnsureRegistered()", "Watch(name, ...) arguments: pairs are in the registrations inventory below"),
-        ("RegistrationHooks:Void Ensure()", "Watch(name, ...) arguments: pairs are in the registrations inventory below"),
-        ("RegistrationHooks:Void RegisterBuffs()", "Watch(name, ...) arguments: pairs are in the registrations inventory below"),
-        ("RegistrationHooks:Void Register(jsonData)", "Watch(name, ...) arguments: pairs are in the registrations inventory below"),
+        ("XianTiMod.ImmortalItemApi", "Void RegisterRaw()"),
+        ("XianTiMod.ImmortalItemApi", "Void EnsureRegistered()"),
+        ("XianTiMod.ImmortalCraftingApi", "Void RegisterRaw()"),
+        ("XianTiMod.ImmortalCraftingApi", "Void EnsureRegistered()"),
+        ("XianTiMod.ImmortalLegacyApi", "Void RegisterRaw()"),
+        ("XianTiMod.ImmortalLegacyApi", "Void EnsureRegistered()"),
+        ("XianTiMod.NativeSkillGrowth", "Void Ensure()"),
+        ("XianTiMod.NativeTechniqueGrowth", "Void RegisterBuffs()"),
+        ("XianTiMod.UpperDao", "Void Register(jsonData)"),
     };
-    foreach (string literal in unresolved)
-        if (!unresolvedAllowed.Any(a => a.Literal == literal)) throw new InvalidDataException("Unresolved hook target literal: " + literal);
-    foreach (var allowedLiteral in unresolvedAllowed)
-        if (!unresolved.Contains(allowedLiteral.Literal)) throw new InvalidDataException("Stale unresolved-literal exception: " + allowedLiteral.Literal);
+    if (watchPairs.Count != expectedWatchPairs.Length || watchPairs.Distinct().Count() != watchPairs.Count ||
+        !expectedWatchPairs.All(expected => watchPairs.Contains(expected)))
+        throw new InvalidDataException("Watch hook pairs changed: " +
+            string.Join("; ", watchPairs.Select(p => p.Type + " " + p.Sig)));
     Console.WriteLine("Targets resolved by installer IL: " + hookTargets.Count + "; display tokens: " + displayBoundaries.Count +
-        "; documented unattributed literals: " + unresolved.Count + " (" + string.Join("; ", unresolved) + ").");
+        "; Watch pairs pinned: " + watchPairs.Count + "; unresolved literals: " + unresolved.Count + ".");
 
     int smallTargets = 0;
     var smallOffenders = new List<string>();
@@ -1266,8 +1334,7 @@ void Catalog()
         .CreateDelegate<Func<string,string>>();
     var etc = File.ReadLines(Path.Combine(data, "raw_koreapatch/plugins/Translations/etc.txt"))
         .Select(x => x.Split('¤')).Where(x => x.Length == 2).ToLookup(x => x[0], x => x[1]);
-    using var baseGame = AssemblyDefinition.ReadAssembly(Environment.GetEnvironmentVariable("XJ_GAME") ??
-        Path.GetFullPath(Path.Combine(data, "../michangsheng-data/raw/Managed/Assembly-CSharp.dll")));
+    using var baseGame = AssemblyDefinition.ReadAssembly(GameFile());
     string[] Literals(string type, string method) => baseGame.MainModule.GetType(type).Methods
         .Single(m => m.Name == method).Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr)
         .Select(i => (string)i.Operand).ToArray();
@@ -1283,7 +1350,7 @@ void Catalog()
         throw new InvalidDataException("Recheck discussion IL and etc.txt");
     string Thought(string s) => (string)Pure("DisplayPatterns", "Insight", s, resolve);
     string gameTables = Path.Combine(data, "../michangsheng-data/Res/Effect/json");
-    using var topics = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(gameTables, "d_WuDao.py.wudaoType.json")));
+    var topics = wuDaoTypes;
     using var rates = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(gameTables, "d_LunDao.py.LunDaoLingGuangXiaoLv.json")));
     int cases = 0;
     // DaoDiscussionSafety.IsTopic -> UpperDao.IsType (not base-only 21/22).
@@ -1732,12 +1799,16 @@ void Catalog()
         (203, "轮回之道", "윤회의 도") })
         if (Topic(id, zh) != ko || Chinese(Topic(id, zh)) || Topic(id, ko) != ko)
             throw new InvalidDataException("Upper topic " + id + ": " + Topic(id, zh));
-    // Base topics 1-10 stay as the game set them. The names below are the WuDao type names the
-    // game resources actually contain (id 10 is 阵道; the earlier 剑之道 was invented). The guard
-    // is the id range, so a source outside 201-203 is returned unchanged whatever its name.
-    foreach (var (id, zh) in new[] { (1, "金之道"), (2, "木之道"), (3, "水之道"), (4, "火之道"), (5, "土之道"),
-        (6, "气之道"), (7, "体之道"), (8, "剑道"), (9, "丹道"), (10, "阵道"),
-        (200, "时间之道"), (204, "时间之道"), (200, "未知道") })
+    // Base topics 1-10 stay as the game set them. Their names come from the shipped
+    // d_WuDao.py.wudaoType.json rows (神之道, 体道, 气道, ...), never from a hand-written list, so
+    // a data change cannot make this check pass on a stale name. The guard is the id range, so a
+    // source outside 201-203 is returned unchanged whatever its name.
+    foreach (int id in Enumerable.Range(1, 10))
+    {
+        string zh = WuDaoName(id);
+        if (Topic(id, zh) != zh) throw new InvalidDataException("Base topic touched " + id + ": " + Topic(id, zh));
+    }
+    foreach (var (id, zh) in new[] { (200, "时间之道"), (204, "时间之道"), (200, "未知道") })
         if (Topic(id, zh) != zh) throw new InvalidDataException("Base topic touched " + id + ": " + Topic(id, zh));
     foreach (string source in new[] { "选择越多难度越高,道友谨慎选择", "选择越多难度越高, 도우谨慎选择" })
         if (Hint(source) != hintKorean) throw new InvalidDataException("Hint: " + Hint(source));
