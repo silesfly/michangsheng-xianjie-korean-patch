@@ -20,14 +20,41 @@ AssemblyLoadContext.Default.Resolving += (_, name) => name.Name switch
     "Mono.Cecil" or "0Harmony" or "MonoMod.Utils" or "MonoMod.RuntimeDetour" or "BepInEx" =>
         Assembly.LoadFrom(Path.Combine(data, "raw_bepinex/BepInEx/core", name.Name + ".dll")),
     "LitJson" => Assembly.LoadFrom(Path.Combine(data, "raw_mod/plugins/LitJson.dll")),
-    // The snapshot ships only the CoreModule. UnityEngine is a forwarder and the base
-    // plugin type is BepInEx, both referenced by metadata the regressions touch.
-    "UnityEngine" => Assembly.LoadFrom(Environment.GetEnvironmentVariable("XJ_UNITY") ??
-        Path.Combine(data, "raw_bepinex/BepInEx/core/UnityEngine.dll")),
+    // The snapshot's Managed directory ships only the CoreModule, so the facade comes from the
+    // build that resolved it (src/UnityEngine.Forwarder) and, on a full-Managed copy, from
+    // Managed/UnityEngine.dll. XJ_UNITY still overrides both.
+    "UnityEngine" => Assembly.LoadFrom(Facade()),
     "UnityEngine.CoreModule" => Assembly.LoadFrom(Path.Combine(data,
         "raw_bepinex/BepInEx/DumpedAssemblies/觅长生/UnityEngine.CoreModule.dll")),
     _ => null
 };
+string Facade()
+{
+    var candidates = new List<string>();
+    if (Environment.GetEnvironmentVariable("XJ_UNITY") is string chosen && chosen.Length != 0) candidates.Add(chosen);
+    candidates.Add(Path.Combine(data, "raw_bepinex/BepInEx/DumpedAssemblies/觅长生/UnityEngine.dll"));
+    // The facade is a build artifact, so walk up from the probe and from the addon until the
+    // artifacts bin directory that holds bin/UnityEngine.Forwarder/<config>/UnityEngine.dll.
+    foreach (string start in new[] { Environment.CurrentDirectory, project ?? Environment.CurrentDirectory,
+                 AppContext.BaseDirectory, Path.GetDirectoryName(addon) })
+    {
+        string root = Path.GetFullPath(start);
+        for (int up = 0; up < 4 && root != null; up++)
+        {
+            // The forwarder sits under the build artifacts, so allow <root>/build/bin and <root>/bin
+            // as well as <root> itself, then walk up to the directory that contains them.
+            foreach (string prefix in new[] { "", "build/bin/", "bin/" })
+                foreach (string config in new[] { "release", "debug", "Release", "Debug" })
+                    candidates.Add(Path.Combine(root, prefix, "UnityEngine.Forwarder", config, "UnityEngine.dll"));
+            root = Path.GetDirectoryName(root.TrimEnd(Path.DirectorySeparatorChar));
+        }
+    }
+    string found = candidates.FirstOrDefault(File.Exists);
+    if (found == null)
+        throw new InvalidDataException("UnityEngine facade not found; build src/UnityEngine.Forwarder or set XJ_UNITY. Tried: " +
+            string.Join("; ", candidates));
+    return found;
+}
 var plugin = Assembly.LoadFrom(addon);
 Inspect();
 Order();
@@ -463,6 +490,14 @@ void Inspect()
          "the UI key is the identity argument to ImmortalDialogueLine.Speech; moving it changes the rank order (StoryHooks.cs:35)"),
         ("NpcController", "Void NpcSayWord(String)", "existing discussion prefix, not moved this change (RegistrationHooks.cs:135)"),
         ("PlayerController", "Void PlayerSayWord(String)", "existing discussion prefix, not moved this change (RegistrationHooks.cs:134)"),
+        // Six display boundaries are small on purpose. The risk table has no caller hooked by us
+        // or by a dependency, and the order test below re-derives that instead of trusting it.
+        ("XianTiHeTiMod.ImmortalEncounters", "Void Tip(String)", "display boundary: inline-risk.tsv lists no hooked caller and the order test below enforces it"),
+        ("XianTiHeTiMod.ImmortalWorldController", "Void Tip(String)", "display boundary: inline-risk.tsv lists no hooked caller and the order test below enforces it"),
+        ("XianTiHeTiMod.ImmortalLocalDiscoveries", "Void Tip(String)", "display boundary: inline-risk.tsv lists no hooked caller and the order test below enforces it"),
+        ("XianTiHeTiMod.ImmortalProduction", "Void Tip(String)", "display boundary: inline-risk.tsv lists no hooked caller and the order test below enforces it"),
+        ("XianTiHeTiMod.ImmortalRealmSects", "Void Tip(String)", "display boundary: inline-risk.tsv lists no hooked caller and the order test below enforces it"),
+        ("XianTiHeTiMod.ImmortalResidences", "Void Tip(String)", "display boundary: inline-risk.tsv lists no hooked caller and the order test below enforces it"),
         // MainUIMag.OpenTuJian() (11 bytes), CreatedArtPanel.Awake() (7) and UIBase.GetTransform()
         // (12) are small, but no installer patches them: the codex postfix targets
         // YSGame.TuJian.TuJianManager and the other two are Target lookups. They stay off this
@@ -522,7 +557,7 @@ void Inspect()
         return null;
     }
     MethodDefinition FindMethod(AssemblyDefinition asm, MethodReference reference) =>
-        asm.MainModule.Types.SelectMany(t => t.Methods).FirstOrDefault(m => m.Name == reference.Name &&
+        asm.MainModule.GetTypes().SelectMany(t => t.Methods).FirstOrDefault(m => m.Name == reference.Name &&
             m.DeclaringType.FullName.Replace('/', '+') == reference.DeclaringType.FullName.Replace('/', '+') &&
             m.Parameters.Count == reference.Parameters.Count);
     string HelperAsm(MethodDefinition helper)
@@ -553,6 +588,12 @@ void Inspect()
         var fields = new Dictionary<string, (string Asm, string Type)>();
         (string Asm, string Type)? pending = null;
         var pendingTargets = new List<(string Type, string Sig)>();
+        // Observer targets: Core(name + "Table") / World(...) take an item from a literal string
+        // array in the same installer, so the type list is recovered from that array, not guessed.
+        var pendingTypes = new List<(string Asm, string Type)>();
+        var arrays = new List<List<string>>();
+        bool arrayOpen = false;
+        string lastLiteral = null;
         int LocalIndex(Instruction i) => i.OpCode.Code switch
         {
             Code.Ldloc_0 or Code.Stloc_0 => 0, Code.Ldloc_1 or Code.Stloc_1 => 1,
@@ -564,22 +605,60 @@ void Inspect()
             if (op.OpCode == OpCodes.Ldstr)
             {
                 string name = (string)op.Operand;
+                lastLiteral = name;
+                if (arrayOpen && arrays.Count > 0) arrays[arrays.Count - 1].Add(name);
                 var consumer = FollowingCall(op);
                 if (consumer?.DeclaringType?.Name == "PresentationHooks" && consumer.Name is "Core" or "World")
+                {
                     pending = (consumer.Name == "Core" ? "core" : "world", name);
-                else if (consumer?.DeclaringType?.FullName == "System.Type" && consumer.Name == "GetType")
-                    pending = ("game", name);
-                else if (consumer != null && consumer.Name != "Patch" &&
-                         HelperAsm(FindMethod(output, consumer)) is string asm2)
+                    continue;
+                }
+                if (consumer?.DeclaringType?.Name == "Assembly" && consumer.Name == "GetType")
+                {
+                    pending = pending?.Asm is string asm0 ? (asm0, name) : ((string, string)?)null;
+                    continue;
+                }
+                if (consumer != null && consumer.Name != "Patch" &&
+                    HelperAsm(FindMethod(output, consumer)) is string asm2)
+                {
                     pending = (asm2, name);
-                else if (consumer?.DeclaringType?.Name == "PresentationHooks" && consumer.Name == "Target")
+                    continue;
+                }
+                if (consumer?.DeclaringType?.Name == "PresentationHooks" && consumer.Name == "Target")
+                {
                     pendingTargets.Clear();
-                else if (Signature_Shape(name) && pending is { } typed)
-                    pendingTargets.Add((Full(pending.Value.Asm, typed.Type), name));
-                else if (Signature_Shape(name) && pending is null)
-                    unresolved.Add(owner.Name + ":" + name);
+                    pending = null;
+                    continue;
+                }
+                if (Signature_Shape(name))
+                {
+                    // A signature with no resolved owner is a wiring gap, not a hook we may skip.
+                    if (pendingTypes.Count != 0)
+                    {
+                        foreach (var (asm3, host3) in pendingTypes) pendingTargets.Add((Full(asm3, host3), name));
+                        pendingTypes.Clear();
+                    }
+                    else if (pending is { Type: string host }) pendingTargets.Add((Full(pending.Value.Asm, host), name));
+                    else unresolved.Add(owner.Name + ":" + name);
+                    // Never let one signature's type leak into the next call's arguments.
+                    pending = null;
+                    continue;
+                }
+                // A literal that feeds an ordinary call (GetField("id"), a comparison, a table name)
+                // ends the type chain; carrying it forward attributed later signatures to that type.
+                pending = null;
                 continue;
             }
+            else if (op.OpCode == OpCodes.Newarr && op.Operand is TypeReference element && element.Name == "String")
+            {
+                arrays.Add(new List<string>());
+                arrayOpen = true;
+            }
+            // The initialiser is "newarr; dup; ldc.i4.N; ldstr item; stelem.ref ..."; anything else
+            // ends it, so later literals in the method cannot join the array.
+            else if (op.OpCode != OpCodes.Dup && op.OpCode != OpCodes.Stelem_Ref &&
+                     !op.OpCode.Name.StartsWith("ldc", StringComparison.Ordinal))
+                arrayOpen = false;
             if (op.OpCode.Code is Code.Ldloc_0 or Code.Ldloc_1 or Code.Ldloc_2 or Code.Ldloc_3 or Code.Ldloc_S or Code.Ldloc)
             {
                 int index = LocalIndex(op);
@@ -603,20 +682,41 @@ void Inspect()
             else if (op.OpCode == OpCodes.Ldfld && op.Operand is FieldReference chain &&
                      chain.DeclaringType.Name == "Compatibility" && chain.Name == "Main")
                 pending = ("eng", "EngTranslatorMod.Main");
+            else if (op.OpCode == OpCodes.Ldfld && op.Operand is FieldReference face &&
+                     face.DeclaringType.Name == "Compatibility" && face.Name is "Game" or "Core" or "World")
+                // The assembly is the field, so the type name is the next GetType literal.
+                // Treating every Assembly.GetType as the game assembly misnamed Core/World targets.
+                pending = (face.Name.ToLowerInvariant(), null);
             if (op.Operand is not MethodReference call) continue;
+            if (call.DeclaringType.Name == "PresentationHooks" && call.Name is "Core" or "World" &&
+                pending is null && arrays.Count > 0 && lastLiteral is string suffix &&
+                op.Previous?.Operand is MethodReference concat && concat.Name == "Concat")
+            {
+                string asm4 = call.Name == "Core" ? "core" : "world";
+                foreach (string item in arrays[arrays.Count - 1]) pendingTypes.Add((asm4, item + suffix));
+            }
             if (call.DeclaringType.Name == "PresentationHooks" && call.Name == "Patch")
             {
                 foreach (var target in pendingTargets) hookTargets.Add(target);
                 pending = null;
                 pendingTargets.Clear();
+                pendingTypes.Clear();
             }
             else if (Carries(FindMethod(output, call)))
             {
                 foreach (var target in pendingTargets) hookTargets.Add(target);
                 pending = null;
                 pendingTargets.Clear();
+                pendingTypes.Clear();
             }
         }
+        // A type or signature left mid-flight is a resolver gap, never something to drop.
+        if (pendingTypes.Count != 0)
+            throw new InvalidDataException("Computed hook target without a signature: " +
+                string.Join(",", pendingTypes.Select(t => t.Type)));
+        if (pendingTargets.Count != 0)
+            throw new InvalidDataException("Hook signature left without its Patch call: " +
+                string.Join(",", pendingTargets.Select(t => t.Type + " " + t.Sig)));
     }
     foreach (string route in routes)
     {
@@ -629,16 +729,57 @@ void Inspect()
         string[] parts = fragment.Split('|');
         hookTargets.Add((parts[0], parts[1]));
     }
-    Console.WriteLine("Targets resolved by installer IL: " + hookTargets.Count + "; unattributed literals: " + unresolved.Count);
+    // PatchDisplay is called from WorldUiHooks with MethodDef tokens, not signature literals. The
+    // token arrays are the inventory, so resolve every token instead of trusting the comment.
+    var displayBoundaries = new List<(string Type, string Sig)>();
+    foreach (var (field, module) in new[] { ("CoreSites", core.MainModule), ("WorldSites", world.MainModule) })
+    {
+        int[] tokens = (int[])plugin.GetType("XianJie.Korean.WorldUiHooks", true)
+            .GetField(field, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+        foreach (int token in tokens)
+        {
+            MethodDefinition target = null;
+            try { target = module.GetTypes().SelectMany(t => t.Methods).FirstOrDefault(m => m.MetadataToken.ToInt32() == token); }
+            catch (Exception ex) { throw new InvalidDataException("Display token " + field + " 0x" + token.ToString("x8") + ": " + ex.GetType().Name); }
+            var spot = (Type: target.DeclaringType.FullName, Sig: Signature(target));
+            hookTargets.Add(spot);
+            displayBoundaries.Add(spot);
+        }
+    }
+    // Every assembly these hooks patch is named by the installer IL. A literal we cannot attribute
+    // is a target the guard cannot inspect, so the guard fails instead of skipping it. The one
+    // allowed entry selects its type from the Fragments data rows, which are checked separately.
+    // Only two shapes stay unresolved, both because the type is handed to a local helper as an
+    // argument the IL does not carry as a literal. Each pair is enumerated in the metadata
+    // inventory instead (PanelHooks.Fragments, RegistrationHooks registrations and Watch calls).
+    var unresolvedAllowed = new (string Literal, string Why)[]
+    {
+        ("RegistrationHooks:Void RegisterRaw()", "Watch(name, ...) arguments: pairs are in the registrations inventory below"),
+        ("RegistrationHooks:Void EnsureRegistered()", "Watch(name, ...) arguments: pairs are in the registrations inventory below"),
+        ("RegistrationHooks:Void Ensure()", "Watch(name, ...) arguments: pairs are in the registrations inventory below"),
+        ("RegistrationHooks:Void RegisterBuffs()", "Watch(name, ...) arguments: pairs are in the registrations inventory below"),
+        ("RegistrationHooks:Void Register(jsonData)", "Watch(name, ...) arguments: pairs are in the registrations inventory below"),
+    };
+    foreach (string literal in unresolved)
+        if (!unresolvedAllowed.Any(a => a.Literal == literal)) throw new InvalidDataException("Unresolved hook target literal: " + literal);
+    foreach (var allowedLiteral in unresolvedAllowed)
+        if (!unresolved.Contains(allowedLiteral.Literal)) throw new InvalidDataException("Stale unresolved-literal exception: " + allowedLiteral.Literal);
+    Console.WriteLine("Targets resolved by installer IL: " + hookTargets.Count + "; display tokens: " + displayBoundaries.Count +
+        "; documented unattributed literals: " + unresolved.Count + " (" + string.Join("; ", unresolved) + ").");
+
     int smallTargets = 0;
     var smallOffenders = new List<string>();
     foreach (var (type, sig) in hookTargets)
     {
-        var owner = type.StartsWith("XianTiMod.", StringComparison.Ordinal) ? core.MainModule.GetType(type)
-            : type.StartsWith("XianTiHeTiMod.", StringComparison.Ordinal) ? world.MainModule.GetType(type)
-            : game.MainModule.GetType(type.Replace('+', '/'));
+        // Every module the installers patch must be searched; EngTranslatorMod lives in the base
+        // translator assembly, not in the game or in the XianTi modules.
+        var owner = new[] { core.MainModule, world.MainModule, eng.MainModule, game.MainModule }
+            .Select(module => module.GetType(type.Replace('+', '/')))
+            .FirstOrDefault(t => t != null);
         var member = owner?.Methods.FirstOrDefault(m => Signature(m) == sig);
-        if (member == null || !Inlinable(member)) continue;
+        // An uninspectable target is a missing hook or a resolver bug; never skip it silently.
+        if (member == null) throw new InvalidDataException("Hook target not found: " + type + " " + sig);
+        if (!Inlinable(member)) continue;
         if (!inlineAllowed.Contains((owner.FullName, sig))) smallOffenders.Add(owner.FullName + " " + sig);
         else smallTargets++;
 
@@ -648,6 +789,64 @@ void Inspect()
         if (!hookTargets.Contains((exception.Type, exception.Signature)) ||
             !methods.Any(m => m.DeclaringType.FullName == exception.Type && Signature(m) == exception.Signature && Inlinable(m)))
             throw new InvalidDataException("Stale small-hook exception: " + exception.Type + " " + exception.Signature);
+    // Order condition for the small display boundaries. PatchDisplay runs inside
+    // WorldUiHooks.Install, after every hook installer, so any caller we patch would be compiled
+    // before its callee's transpiler is attached. Re-derive: no caller of a Tip page may be a hook
+    // target (which would have to move first), and PatchDisplay must only be called from there.
+    var smallBoundaries = inlineExceptions.Where(e => e.Type.StartsWith("XianTiHeTiMod.Immortal", StringComparison.Ordinal) &&
+        e.Signature == "Void Tip(String)").Select(e => e.Type).ToArray();
+    foreach (string boundary in smallBoundaries)
+    {
+        string simple = boundary.Substring(boundary.LastIndexOf('.') + 1);
+        foreach (var module in new[] { core.MainModule, world.MainModule, eng.MainModule, game.MainModule })
+            foreach (var caller in module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
+            {
+                bool calls = caller.Body.Instructions.Any(i => i.Operand is MethodReference call && call.Name == "Tip" &&
+                    call.DeclaringType.Name == simple && call.DeclaringType.Namespace == "XianTiHeTiMod" &&
+                    call.Parameters.Count == 1 && call.Parameters[0].ParameterType.Name == "String");
+                if (calls && hookTargets.Contains((caller.DeclaringType.FullName, Signature(caller))))
+                    throw new InvalidDataException("Caller of " + boundary + ".Tip is hooked earlier: " + caller.FullName);
+            }
+    }
+    var displayCallers = output.MainModule.GetType("XianJie.Korean.WorldUiHooks").Methods
+        .Where(m => m.HasBody && m.Body.Instructions.Any(i => i.Operand is MethodReference c && c.Name == "PatchDisplay"))
+        .Select(m => m.Name).ToArray();
+    if (displayCallers.Length != 1 || displayCallers[0] != "Install")
+        throw new InvalidDataException("PatchDisplay is not confined to WorldUiHooks.Install: " + string.Join(",", displayCallers));
+    // Installers must patch the outer method they claim, with the named postfix, and the plugin
+    // start path must call them. Registration inventory alone cannot prove a live connection.
+    void RequireInstall(string host, string typeLiteral, string sig, string postfix)
+    {
+        var type = output.MainModule.GetType("XianJie.Korean." + host);
+        var install = type?.Methods.SingleOrDefault(m => m.Name == "Install" && m.HasBody);
+        if (install == null) throw new InvalidDataException("Missing installer: " + host + ".Install");
+        var codes = install.Body.Instructions.ToList();
+        int ti = codes.FindIndex(i => i.OpCode == OpCodes.Ldstr && (string)i.Operand == typeLiteral);
+        int si = codes.FindIndex(i => i.OpCode == OpCodes.Ldstr && (string)i.Operand == sig);
+        if (ti < 0 || si <= ti) throw new InvalidDataException(host + ".Install does not patch " + typeLiteral + " " + sig);
+        int patch = codes.FindIndex(si, i => i.Operand is MethodReference c && c.Name == "Patch" && c.DeclaringType.Name == "PresentationHooks");
+        if (patch < 0 || patch - si > 8) throw new InvalidDataException(host + ".Install does not call Patch after " + sig);
+        var strings = codes.Skip(si + 1).Take(patch - si - 1).Where(i => i.OpCode == OpCodes.Ldstr).ToList();
+        if (strings.Count != 1 || (string)strings[0].Operand != postfix)
+            throw new InvalidDataException(host + ".Install wiring drift: expected postfix " + postfix);
+        if (!type.Methods.Any(m => m.Name == postfix && m.IsStatic))
+            throw new InvalidDataException("Missing postfix handler: " + host + "." + postfix);
+    }
+    RequireInstall("TaskHooks", "TaskUIManager", "Void initTaskList(Int32)", "List");
+    RequireInstall("DiscussionHooks", "SelectLunTi", "Void Init()", "Init");
+    var awake = output.MainModule.GetType("XianJie.Korean.Plugin").Methods.Single(m => m.Name == "Awake" && m.HasBody);
+    int CallIndex(string host) => awake.Body.Instructions.ToList().FindIndex(i => i.Operand is MethodReference c &&
+        c.Name == "Install" && c.DeclaringType.Name == host);
+    int taskIndex = CallIndex("TaskHooks"), discussionIndex = CallIndex("DiscussionHooks"),
+        worldIndex = CallIndex("WorldUiHooks"), assetIndex = CallIndex("AssetHooks");
+    if (taskIndex < 0 || discussionIndex < 0) throw new InvalidDataException("Plugin.Awake does not call the display installers");
+    if (!(taskIndex < worldIndex && discussionIndex < worldIndex && worldIndex < assetIndex))
+        throw new InvalidDataException("Install order changed: display boundaries must be last but for assets");
+    if (!awake.Body.Instructions.Any(i => i.OpCode == OpCodes.Ldstr && (string)i.Operand == "HookHits") ||
+        !awake.Body.Instructions.Any(i => i.Operand is MethodReference c && c.Name == "EnableCounting") ||
+        !output.MainModule.GetType("XianJie.Korean.PresentationHooks").Methods.Single(m => m.Name == "Count")
+            .Body.Instructions.Any(i => i.OpCode == OpCodes.Ldsfld && i.Operand is FieldReference f && f.Name == "counting"))
+        throw new InvalidDataException("Hook hit counting is not opt-in");
     if (!output.MainModule.GetType("XianJie.Korean.PresentationHooks").Methods.Any(m => m.Name == "ReportHits") ||
         !output.MainModule.GetType("XianJie.Korean.Plugin").Methods.Single(m => m.Name == "LateUpdate")
             .Body.Instructions.Any(i => i.Operand is MethodReference call && call.Name == "ReportHits"))
@@ -1533,8 +1732,12 @@ void Catalog()
         (203, "轮回之道", "윤회의 도") })
         if (Topic(id, zh) != ko || Chinese(Topic(id, zh)) || Topic(id, ko) != ko)
             throw new InvalidDataException("Upper topic " + id + ": " + Topic(id, zh));
-    foreach (var (id, zh) in new[] { (1, "金之道"), (2, "木之道"), (10, "剑之道"), (200, "时间之道"),
-        (204, "时间之道"), (200, "未知道") })
+    // Base topics 1-10 stay as the game set them. The names below are the WuDao type names the
+    // game resources actually contain (id 10 is 阵道; the earlier 剑之道 was invented). The guard
+    // is the id range, so a source outside 201-203 is returned unchanged whatever its name.
+    foreach (var (id, zh) in new[] { (1, "金之道"), (2, "木之道"), (3, "水之道"), (4, "火之道"), (5, "土之道"),
+        (6, "气之道"), (7, "体之道"), (8, "剑道"), (9, "丹道"), (10, "阵道"),
+        (200, "时间之道"), (204, "时间之道"), (200, "未知道") })
         if (Topic(id, zh) != zh) throw new InvalidDataException("Base topic touched " + id + ": " + Topic(id, zh));
     foreach (string source in new[] { "选择越多难度越高,道友谨慎选择", "选择越多难度越高, 도우谨慎选择" })
         if (Hint(source) != hintKorean) throw new InvalidDataException("Hint: " + Hint(source));
@@ -1550,7 +1753,45 @@ void Catalog()
         throw new InvalidDataException("Task list owned title");
     foreach (string baseLine in new[] { "主线·第一章·初入灵界", "支线·雪岭旧事", "不限时" })
         if (Task(baseLine, false) != baseLine) throw new InvalidDataException("Base task changed: " + baseLine);
+
+    // Ownership goes through the real TaskHooks.Owned: inject only the row shape it reads, then
+    // prove a marked XianTi task is owned, request space is a separate ID space, and a base task is
+    // not. Render(text, owned) alone cannot catch a broken ownership check.
+    var taskType = plugin.GetType("XianJie.Korean.TaskHooks", true);
+    var owned = taskType.GetMethod("Owned", BindingFlags.NonPublic | BindingFlags.Static)
+        ?? throw new InvalidDataException("TaskHooks.Owned missing");
+    taskType.GetField("database", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, ProbeRows.Instance);
+    bool Owned(object task, bool request)
+    {
+        var argv = new object[] { task, request, 0 };
+        if (!(bool)owned.Invoke(null, argv)) return false;
+        if ((int)argv[2] != ((ProbeId)((ProbeTask)task).id).I) throw new InvalidDataException("Owned returned a wrong id");
+        return true;
+    }
+    var marked = new ProbeTask { id = new ProbeId { I = 42 } };
+    ProbeRows.Data["TaskJsonData"] = new ProbeTable { ["42"] = new ProbeRow { XianTiImmortalTask = new ProbeFlag { b = true } } };
+    ProbeRows.Data["NTaskAllType"] = new ProbeTable { ["42"] = new ProbeRow() };
+    if (!Owned(marked, false)) throw new InvalidDataException("Ownership lost for a marked XianTi task");
+    if (Owned(marked, true)) throw new InvalidDataException("Request and mainline ID spaces were merged");
+    if (Owned(new ProbeTask { id = new ProbeId { I = 7 } }, false)) throw new InvalidDataException("Ownership granted without a row");
     Console.WriteLine("v0.2.3 display PASS: 3 upper topics, both hint forms, base topics and base task list unchanged.");
+}
+
+sealed class ProbeId { public int I { get; set; } }
+
+sealed class ProbeTask { public object id; }
+
+sealed class ProbeRow { public object XianTiImmortalTask; }
+
+sealed class ProbeFlag { public bool b; }
+
+sealed class ProbeTable : System.Collections.Generic.Dictionary<string, object> { }
+
+sealed class ProbeRows : System.Collections.Generic.Dictionary<string, object>
+{
+    public static readonly ProbeRows Data = new ProbeRows();
+    public static readonly System.Reflection.FieldInfo Instance =
+        typeof(ProbeRows).GetField(nameof(Data), BindingFlags.Public | BindingFlags.Static);
 }
 
 static class OrderFixture

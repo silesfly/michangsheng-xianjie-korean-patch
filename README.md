@@ -13,7 +13,7 @@
 
 논도에서 얻는 오도 점수와 감오 설명, 상계 논도 내용을 한국어로 번역했습니다. 공법 진척도와 비급·아이템 설명에서 한국어 표시가 빠지던 부분을 보완하고, 일부 화면에서 글자가 칸 밖으로 넘치던 문제를 고쳤습니다. 기존 구독자는 같은 창작마당 항목을 업데이트해 주세요.
 
-- 정정(미배포 후보 `fix/xj-v023-display`): v0.2.2 화면 캡처(`.labels` 142건)에는 논도 주제 선택 화면과 임무 목록이 없었다. 상계 논도 주제 201–203 제목, 주선·소전·위탁 장 제목, 논도 안내문의 절반 번역은 v0.2.2 소스에 표시 훅이 없어 실화면에서 처리되지 않았다. 이 후보에서 세 곳을 수정했고 5090 실기 확인은 아직 하지 않았다.
+- 정정: v0.2.2에도 상계 논도 주제 세 개(시간의 도·공간의 도·윤회의 도), 임무 목록의 장 제목, 논도 안내문 일부에 한자가 남아 있습니다. v0.2.3에서 수정할 예정입니다.
 
 ## v0.2.1 · 이전 소스 릴리스
 
@@ -86,6 +86,8 @@
 
 Linux 저장소 루트에서 Bash, `uv` 오프라인 캐시(Python 3.14.8, [dnfile](https://github.com/malwarefrank/dnfile) 0.18.0/MIT), .NET SDK 8.0.428 및 로컬 NuGet `net472` 참조 팩 1.0.3을 사용했다. `XJ_DATA`에는 승인된 `raw_mod`(config·StoryPacks·embedded_resources·plugins·release-manifest.json), `raw_koreapatch`, `raw_bepinex`, `raw_xunity_en` 스냅샷이 필요하다. 실게임 후보를 재현하려면 같은 버전 본편의 `觅长生_Data/Managed` 전체 사본이 필요하다. 라이브러리와 검사 입력은 로컬 참조만 하며 배포하지 않는다.
 
+`UnityEngine.dll` 전달 어셈블리는 `src/UnityEngine.Forwarder`가 빌드한다. 전체 Managed 사본이 없으면 `UnityEngine.dll` 참조만 이 빌드 산출물로 대체되고, `UnityEngine.CoreModule.dll`은 스냅샷의 `DumpedAssemblies/觅长生`을 쓴다. 검사기는 이 경로를 스스로 찾으므로 `XJ_UNITY`를 지정할 필요가 없다.
+
 **Git 사본만으로는 배포 패키지를 재현할 수 없다.** 검수된 `localization/workbatches/*.json` 9개는 비공개 입력이다. `generate.py`는 일반 번역이 비어 있는 작업 배치를 만들므로 기존 배치를 대체하면 안 된다. 아래 명령은 새 임시 폴더에 생성하고, 비공개 원장·템플릿은 없을 때만 설치한다. 기존 파일과 다르면 검토가 필요하다.
 
 ```bash
@@ -93,9 +95,12 @@ set -euo pipefail
 export XJ_DATA="${XJ_DATA:-$HOME/workspace/무협위키/.local/graph/michangsheng-xianjie-data}"
 export XJ_MANAGED="${XJ_MANAGED:?본편 Managed 전체 사본의 절대 경로를 지정하세요}"
 export XJ_GAME="$XJ_MANAGED/Assembly-CSharp.dll"
-for dll in Assembly-CSharp UnityEngine UnityEngine.CoreModule; do
+for dll in Assembly-CSharp UnityEngine.CoreModule; do
   test -f "$XJ_MANAGED/$dll.dll"
 done
+# UnityEngine.dll은 Managed에 있으면 그것을, 없으면 빌드가 만든 전달 어셈블리를 쓴다.
+# HookProbe는 XJ_UNITY 없이 Managed 경로를 먼저 찾고, 없을 때
+# bin/UnityEngine.Forwarder/<config>/UnityEngine.dll을 스스로 찾는다.
 export PYTHONDONTWRITEBYTECODE=1
 export BUILD="$(mktemp -d "${TMPDIR:?}/xjko.XXXXXXXX")"
 mkdir -p .local

@@ -31,7 +31,7 @@ namespace XianJie.Korean
         // Audit active text components only. No overlay, no raw names, input fields or saved text in logs.
         private void LateUpdate()
         {
-            if (UnityEngine.Time.frameCount >= nextHookReport)
+            if (PresentationHooks.CountEnabled && UnityEngine.Time.frameCount >= nextHookReport)
             {
                 nextHookReport = UnityEngine.Time.frameCount + 900;
                 PresentationHooks.ReportHits();
@@ -77,6 +77,8 @@ namespace XianJie.Korean
                 var runtime = new Compatibility(folder);
                 runtime.CheckBase();
                 Catalog = new TranslationCatalog(folder, runtime.Lookup);
+                PresentationHooks.EnableCounting(
+                    Config.Bind("Diagnostics", "HookHits", false, "Count installed hook invocations and log hooks that never fired.").Value);
                 var hooks = new PresentationHooks(harmony, runtime);
                 hooks.Install();
                 StoryHooks.Install(hooks);

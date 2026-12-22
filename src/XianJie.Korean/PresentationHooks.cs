@@ -17,7 +17,10 @@ namespace XianJie.Korean
         private static PresentationHooks active;
         private readonly Dictionary<Type, Action<object>> publishers = new Dictionary<Type, Action<object>>();
         private static readonly Dictionary<string,int> hits = new Dictionary<string,int>(StringComparer.Ordinal);
+        // Key strings are built once at registration; a hit is a dictionary lookup and an increment.
+        private static readonly Dictionary<MethodBase,string> hitKeys = new Dictionary<MethodBase,string>();
         private static readonly HashSet<MethodBase> counted = new HashSet<MethodBase>();
+        private static bool counting;
         private static int reportedFired, reported;
         private readonly Dictionary<string, Dictionary<string, string>> index =
             new Dictionary<string, Dictionary<string, string>>();
@@ -82,6 +85,12 @@ namespace XianJie.Korean
                 throw new InvalidOperationException("Missing display boundary: " + method.Name);
         }
 
+        // Opt-in diagnostics (Diagnostics/HookHits). Off by default: no extra Harmony patch, no
+        // prefix on a per-frame Update and no dictionary work on a player's machine.
+        internal static bool CountEnabled => counting;
+
+        internal static void EnableCounting(bool enabled) => counting = enabled;
+
         // Count target invocations so a live log can name hooks that never fired. The counting
         // prefix runs first and only increments a counter; it never changes arguments or skips.
         private static string Key(MethodBase method) => method.DeclaringType?.Name + "." + method.Name + "(" +
@@ -89,18 +98,28 @@ namespace XianJie.Korean
 
         private void Count(MethodBase method)
         {
+            if (!counting) return;
             lock (counted) if (!counted.Add(method)) return;
-            string key = Key(method);
-            lock (hits) if (!hits.ContainsKey(key)) hits.Add(key, 0);
-            harmony.Patch(method, prefix: new HarmonyMethod(typeof(PresentationHooks), nameof(Counted))
+            try
             {
-                priority = Priority.First
-            });
+                string key = Key(method);
+                lock (hits) if (!hits.ContainsKey(key)) hits.Add(key, 0);
+                lock (hitKeys) hitKeys[method] = key;
+                harmony.Patch(method, prefix: new HarmonyMethod(typeof(PresentationHooks), nameof(Counted))
+                {
+                    priority = Priority.First
+                });
+            }
+            catch (Exception ex)
+            {
+                // Diagnostics must never take the translation hooks down with them.
+                Plugin.Log.LogWarning("Hook hit counter skipped: " + method.Name + " " + ex.GetType().Name);
+            }
         }
 
         private static void Counted(MethodBase __originalMethod)
         {
-            string key = Key(__originalMethod);
+            if (!counting || !hitKeys.TryGetValue(__originalMethod, out string key)) return;
             lock (hits) hits[key] = (hits.TryGetValue(key, out int count) ? count : 0) + 1;
         }
 
@@ -109,6 +128,7 @@ namespace XianJie.Korean
         // in the zero list of the next report.
         internal static void ReportHits()
         {
+            if (!counting) return;
             int count, fired = 0;
             var zero = new List<string>();
             lock (hits)
@@ -121,8 +141,11 @@ namespace XianJie.Korean
             if (count == 0 || (reported != 0 && fired == reportedFired)) return;
             reported++;
             reportedFired = fired;
-            Plugin.Log.LogInfo("Hook hits " + fired + "/" + count + " fired; zero: " +
-                (zero.Count == 0 ? "none" : string.Join(", ", zero.Take(60)) + (zero.Count > 60 ? " …(+" + (zero.Count - 60) + ")" : "")));
+            Plugin.Log.LogInfo("Hook hits " + fired + "/" + count + " fired; zero (" + zero.Count + "):");
+            // One long line is hard to read in a log pane; list every zero-hit hook, a few per line.
+            const int perLine = 8;
+            for (int start = 0; start < zero.Count; start += perLine)
+                Plugin.Log.LogInfo("  zero: " + string.Join(", ", zero.GetRange(start, Math.Min(perLine, zero.Count - start))));
         }
 
         internal void Install()

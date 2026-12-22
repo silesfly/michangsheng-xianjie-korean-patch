@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace XianJie.Korean
@@ -25,20 +24,26 @@ namespace XianJie.Korean
         private static void Init(object __instance)
         {
             if (!(__instance is Component selector) || !selector) return;
-            try
+            // One root only: the parent contains the selector, so walking both trees touched the
+            // cells twice. The hint label is a static prefab label of the panel that sits next to
+            // the cells rather than under the selector, and Hint accepts only the two reviewed
+            // sources, so nothing else in the panel changes.
+            var parent = selector.transform.parent;
+            var root = parent ? parent : selector.transform;
+            Component[] widgets;
+            try { widgets = root.GetComponentsInChildren<Component>(true); }
+            catch (Exception) { return; /* The panel can close while the grid rebuilds. */ }
+            foreach (Component widget in widgets)
             {
-                // The hint label is a static prefab label of the discussion panel, next to the
-                // cells rather than parented by the selector. Read both roots once; Hint accepts
-                // only the two reviewed sources, so nothing else in the panel is touched.
-                var roots = new List<GameObject> { selector.gameObject };
-                var parent = selector.transform.parent;
-                if (parent) roots.Add(parent.gameObject);
-                foreach (GameObject root in roots)
-                    foreach (Component widget in root.GetComponentsInChildren<Component>(true))
-                        if (widget.GetType().Name == "LunTiCell") Topic(widget);
-                        else UiTreeLocalizer.Label(widget, Hint);
+                // A prefab can miss a script; a null entry used to skip every remaining cell.
+                if (!widget) continue;
+                try
+                {
+                    if (widget.GetType().Name == "LunTiCell") Topic(widget);
+                    else UiTreeLocalizer.Label(widget, Hint);
+                }
+                catch (Exception) { /* Keep the other cells of this build. */ }
             }
-            catch (Exception) { /* The panel can close while the grid rebuilds. */ }
         }
 
         private static void Topic(object cell)
